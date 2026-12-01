@@ -31,6 +31,6 @@ namespace Blueprint41.Core
 
         CollectionItem NewCollectionItem(OGM parent, OGM item, DateTime? startDate, DateTime? endDate);
 
-        Transaction? Transaction { get; set; }
+        TransactionBase? Transaction { get; set; }
     }
 }

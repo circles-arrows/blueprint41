@@ -19,6 +19,7 @@ using Datastore.Query;
 using NUnit.Framework;
 
 using node = Datastore.Query.Node;
+using Blueprint41.Async;
 
 namespace Blueprint41.UnitTest.Tests.Async
 {
@@ -42,7 +43,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 // Insert
                 Person a;
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
 
                     a = new Person()
@@ -50,7 +51,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         Name = "Joe Smith",
                     };
                     await a.SetCityAsync(new City() { Name = "New York" }, null);
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
 
                 output.AssertNodeCreated("Person");
@@ -68,7 +69,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 Assert.ThrowsAsync<InvalidOperationException>(async () => await Person.LoadAsync(key));
 
                 Person? b;
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Load
                     b = await Person.LoadAsync(key);
@@ -77,20 +78,20 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     // Update
                     b!.Name = "Jaden Smith";
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
 
                 Assert.AreEqual(b.Name, "Jaden Smith");
                 output.AssertNodeUpdated("Person");
 
                 Person? c;
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     c = await Person.LoadAsync(key);
                     Assert.IsNotNull(c);
 
                     c!.Delete();
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
 
                 output.AssertNodeDeleted("Person");
@@ -98,7 +99,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 output.AssertRelationshipDeleted("Person", "EATS_AT", "Restaurant");
 
                 Person? d;
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     // Load
                     d = await Person.LoadAsync(key);
@@ -118,7 +119,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 Restaurant r1, r2;
 
                 // adding relationships per entity
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     p1 = new Person()
                     {
@@ -139,13 +140,13 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await r1.SetCityAsync(c1);
                     (await p1.RestaurantsAsync()).Add(r1);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     Assert.AreEqual(await p1.GetCityAsync(), c1);
                     Assert.AreEqual(await r1.GetCityAsync(), c1);
                     Assert.AreEqual((await p1.RestaurantsAsync())[0], r1);
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
 
 
@@ -162,7 +163,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 string key4 = GetAndCheckKey(r1);
 
 
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     p2 = new Person()
                     {
@@ -183,7 +184,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await r2.SetCityAsync(c2);
                     (await p2.RestaurantsAsync()).Add(r2);
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
 
                 output.AssertNodeCreated("Person");
@@ -200,7 +201,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
 
                 // Update
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
 
                     Person? person = await Person.LoadAsync(key5);
@@ -214,7 +215,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.IsNotEmpty(await person.RestaurantsAsync());
                     Restaurant restaurant = (await person.RestaurantsAsync())[0]!;
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
 
                 output.AssertNodeLoaded("Person");
@@ -225,7 +226,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 output.AssertNodeUpdated("Restaurant");
 
                 // Check properties are updated after reloading
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? p = await Person.LoadAsync(key5);
                     Assert.IsNotNull(p);
@@ -240,19 +241,19 @@ namespace Blueprint41.UnitTest.Tests.Async
                 }
 
                 // Removing relationships by setting
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person? p = await Person.LoadAsync(key5);
                     Assert.IsNotNull(p);
                     await p!.SetCityAsync(null, null);
                     (await p.RestaurantsAsync()).Clear();
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     Assert.IsNull(await p.GetCityAsync());
                     Assert.IsTrue((await p.RestaurantsAsync()).Count == 0);
 
-                    await Transaction.RollbackAsync();
+                    await AsyncTransaction.RollbackAsync();
                 }
 
                 output.AssertTimeDependentRelationshipDeleted("Person", "LIVES_IN", "City");
@@ -260,7 +261,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
 
                 // Removing relationships via properties
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person? p = await Person.LoadAsync(key5);
                     Assert.IsNotNull(p);
@@ -272,7 +273,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await p.SetCityAsync(null, null);
                     (await p.RestaurantsAsync()).Remove(r!);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     Assert.IsTrue(c.PersistenceState == PersistenceState.Loaded);
                     Assert.IsTrue(r!.PersistenceState == PersistenceState.Loaded);
@@ -280,7 +281,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.IsNull(await p.GetCityAsync());
                     Assert.True((await p.RestaurantsAsync()).Count == 0);
 
-                    await Transaction.RollbackAsync();
+                    await AsyncTransaction.RollbackAsync();
                 }
 
                 output.AssertTimeDependentRelationshipDeleted("Person", "LIVES_IN", "City");
@@ -288,7 +289,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
 
                 // Removing relationships and nodes via properties
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person? p = await Person.LoadAsync(key5);
                     Assert.IsNotNull(p);
@@ -302,7 +303,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     c.Delete();
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     Assert.IsTrue(c.PersistenceState == PersistenceState.Deleted);
                     Assert.Throws<InvalidOperationException>(() => c.Name = "New Name", "The object has been deleted, you cannot make changes to it anymore.");
@@ -313,7 +314,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.IsNull(await p.GetCityAsync());
                     //Assert.True(p.Restaurants.Count == 0); //TODO: Expected 0?
 
-                    await Transaction.RollbackAsync();
+                    await AsyncTransaction.RollbackAsync();
                 }
 
                 output.AssertTimeDependentRelationshipDeleted("Person", "LIVES_IN", "City");
@@ -325,13 +326,13 @@ namespace Blueprint41.UnitTest.Tests.Async
 
 
                 // Removing node with existing relationship
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     //load before deleting
                     Person? p = await Person.LoadAsync(key5);
 
                     (await City.LoadAsync(key6))?.ForceDelete(); // Side-effect Person NOT lazy loaded here yet, because it's properties were never accessed.
-                    await Transaction.FlushAsync(); // Persist in DB & change PersistenceState from Delete to Deleted
+                    await AsyncTransaction.FlushAsync(); // Persist in DB & change PersistenceState from Delete to Deleted
 
                     //load after deleting
                     Restaurant? r = await Restaurant.LoadAsync(key7);
@@ -342,7 +343,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.IsNull(p is null ? null : await p.GetCityAsync());
                     Assert.IsNull(r is null ? null : await r.GetCityAsync());
 
-                    await Transaction.RollbackAsync();
+                    await AsyncTransaction.RollbackAsync();
                 }
 
                 output.AssertTimeDependentRelationshipDeleted("Person", "LIVES_IN", "City");
@@ -359,7 +360,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -395,11 +396,11 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await p2.RestaurantsAsync()).AddRange(await (await p2.GetCityAsync()).RestaurantsAsync());
                     (await p3.RestaurantsAsync()).AddRange(await (await p1.GetCityAsync()).RestaurantsAsync());
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
 #pragma warning disable CS0168 // Variable is declared but never used
                 ICompiled compiled;
@@ -490,7 +491,7 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -531,13 +532,13 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await p3.DirectedMoviesAsync()).Add(wallstreet);
                     (await p4.DirectedMoviesAsync()).Add(tap);
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     ICompiled compiled = Cypher
                                 .Match(node.Person.Alias(out PersonAlias p))
@@ -643,7 +644,7 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -684,13 +685,13 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await p3.DirectedMoviesAsync()).Add(wallstreet);
                     (await p4.DirectedMoviesAsync()).Add(tap);
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     // Force to use index
                     ICompiled compiled = Cypher

@@ -17,6 +17,7 @@ using NUnit.Framework;
 using NUnit.Framework.Internal;
 
 using ClientException = Neo4j.Driver.ClientException;
+using Blueprint41.Async;
 
 namespace Blueprint41.UnitTest.Tests.Async
 {
@@ -64,7 +65,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
             public static Uids SetupDb()
             {
-                using (MockModel.BeginTransaction())
+                using (global::Blueprint41.Blocking.Transaction.Begin<MockModel>())
                 {
                     #region Movies
 
@@ -258,7 +259,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     #endregion
 
-                    Transaction.Commit();
+                    global::Blueprint41.Blocking.Transaction.Commit();
 
                     return new Uids(
                         new MovieUids()
@@ -626,15 +627,6 @@ namespace Blueprint41.UnitTest.Tests.Async
 
         #region Helper Methods
 
-        private void CleanupRelations(Relationship relationship)
-        {
-            string cypher = $"""
-                MATCH (:{relationship.InEntity.Label.Name})-[r:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name})
-                DELETE r
-                """;
-
-            Transaction.Run(cypher);
-        }
         private Task CleanupRelationsAsync(Relationship relationship)
         {
             string cypher = $"""
@@ -642,12 +634,12 @@ namespace Blueprint41.UnitTest.Tests.Async
                 DELETE r
                 """;
 
-            return Transaction.RunAsync(cypher);
+            return AsyncTransaction.RunAsync(cypher);
         }
 
         private async Task SetupTestDataSetAsync()
         {
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 // Person lives in
                 foreach ((a.Person person, List<(DateTime from, DateTime till)> relations, a.City city, Dictionary<string, object> properties) data in await SampleDataLivesInAsync())
@@ -695,40 +687,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await watched.person.AddWatchedMovieAsync(watched.movie, MinutesWatched: watched.minutes);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
         }
 
-        private void WriteRelation(OGM @in, Relationship relationship, OGM @out, DateTime? from, DateTime? till) => WriteRelation(@in, relationship, @out, from, till, new Dictionary<string, object>());
-        private void WriteRelation(OGM @in, Relationship relationship, OGM @out, DateTime? from, DateTime? till, Dictionary<string, object> properties)
-        {
-            Entity inEntity = @in.GetEntity();
-            Entity outEntity = @out.GetEntity();
-
-            if (inEntity.Key is null || outEntity.Key is null)
-                throw new InvalidOperationException("No key has been defined for this entity.");
-
-            Dictionary<string, object> map = new Dictionary<string, object>(properties);
-            map!.AddOrSet(relationship.StartDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(from));
-            map!.AddOrSet(relationship.EndDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(till));
-            map!.AddOrSet(relationship.CreationDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(Transaction.RunningTransaction.TransactionDate));
-
-            string cypher = $"""
-                MATCH (in:{relationship.InEntity.Label.Name}), (out:{relationship.OutEntity.Label.Name})
-                WHERE in.{inEntity.Key.Name} = $in AND out.{outEntity.Key.Name} = $out
-                CREATE (in)-[r:{relationship.Neo4JRelationshipType}]->(out)
-                SET r = $map
-                """;
-
-            Dictionary<string, object> parameters = new Dictionary<string, object>()
-            {
-                { "in", @in.GetKey()! },
-                { "out", @out.GetKey()! },
-                { "map", map },
-            };
-
-            Transaction.Run(cypher, parameters!);
-        }
         private Task WriteRelationAsync(OGM @in, Relationship relationship, OGM @out, DateTime? from, DateTime? till) => WriteRelationAsync(@in, relationship, @out, from, till, new Dictionary<string, object>());
         private Task WriteRelationAsync(OGM @in, Relationship relationship, OGM @out, DateTime? from, DateTime? till, Dictionary<string, object> properties)
         {
@@ -741,7 +703,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             Dictionary<string, object> map = new Dictionary<string, object>(properties);
             map!.AddOrSet(relationship.StartDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(from));
             map!.AddOrSet(relationship.EndDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(till));
-            map!.AddOrSet(relationship.CreationDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(Transaction.RunningTransaction.TransactionDate));
+            map!.AddOrSet(relationship.CreationDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(AsyncTransaction.RunningTransaction.TransactionDate));
 
             string cypher = $"""
                 MATCH (in:{relationship.InEntity.Label.Name}), (out:{relationship.OutEntity.Label.Name})
@@ -757,101 +719,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 { "map", map },
             };
 
-            return Transaction.RunAsync(cypher, parameters!);
-        }
-
-        private List<(DateTime from, DateTime till)> ReadRelations(OGM @in, Relationship relationship, OGM @out)
-        {
-            Entity inEntity = @in.GetEntity();
-            Entity outEntity = @out.GetEntity();
-
-            if (inEntity.Key is null || outEntity.Key is null)
-                throw new InvalidOperationException("No key has been defined for this entity.");
-
-            string cypher = $"""
-                MATCH (in:{relationship.InEntity.Label.Name})-[r:{relationship.Neo4JRelationshipType}]->(out:{relationship.OutEntity.Label.Name})
-                WHERE in.{inEntity.Key.Name} = $in AND out.{outEntity.Key.Name} = $out
-                RETURN r.StartDate AS `From`, r.EndDate AS `Till`
-                """;
-
-            var parameters = new Dictionary<string, object>()
-            {
-                { "in", @in.GetKey()! },
-                { "out", @out.GetKey()! },
-            };
-
-            ResultCursor result = Transaction.Run(cypher, parameters!);
-
-            return result.ToList().Select(delegate (Record record)
-            {
-                DateTime from = Conversion<long?, DateTime?>.Convert(record["From"]?.As<long?>()) ?? Conversion.MinDateTime;
-                DateTime till = Conversion<long?, DateTime?>.Convert(record["Till"]?.As<long?>()) ?? Conversion.MaxDateTime;
-
-                return (from, till);
-            }).ToList();
-        }
-        private List<(DateTime from, DateTime till, Dictionary<string, object> properties)> ReadRelationsWithProperties(OGM @in, Relationship relationship, OGM @out)
-        {
-            //TODO: REMOVE BLOCKING METHOD
-
-            Entity inEntity = @in.GetEntity();
-            Entity outEntity = @out.GetEntity();
-
-            if (inEntity.Key is null || outEntity.Key is null)
-                throw new InvalidOperationException("No key has been defined for this entity.");
-
-            string cypher = $"""
-                             MATCH (in:{relationship.InEntity.Label.Name})-[r:{relationship.Neo4JRelationshipType}]->(out:{relationship.OutEntity.Label.Name})
-                             WHERE in.{inEntity.Key.Name} = $in AND out.{outEntity.Key.Name} = $out
-                             RETURN r.StartDate AS `From`, r.EndDate AS `Till`, properties(r) AS Properties
-                             """;
-
-            var parameters = new Dictionary<string, object>()
-            {
-                { "in", @in.GetKey()! },
-                { "out", @out.GetKey()! },
-            };
-
-            ResultCursor result = Transaction.Run(cypher, parameters!);
-
-            return result.ToList().Select(delegate (Record record)
-            {
-                DateTime from = Conversion<long?, DateTime?>.Convert(record["From"]?.As<long?>()) ?? Conversion.MinDateTime;
-                DateTime till = Conversion<long?, DateTime?>.Convert(record["Till"]?.As<long?>()) ?? Conversion.MaxDateTime;
-                Dictionary<string, object> properties = record["Properties"]
-                    .As<Dictionary<string, object>>()
-                    .Where(item => item.Key != relationship.StartDate && item.Key != relationship.EndDate && item.Key != relationship.CreationDate)
-                    .ToDictionary(item => item.Key, item => item.Value);
-
-                return (from, till, properties);
-            }).ToList();
-        }
-        private List<(object inNodeKey, string[] inNodeLabels, object outNodeKey, string[] outNodeLabels, Dictionary<string, object> properties)> ReadAllRelations(Relationship relationship)
-        {
-            if (relationship.InEntity.Key is null || relationship.OutEntity.Key is null)
-                throw new InvalidOperationException("No key has been defined for this entity.");
-
-            string cypher = $"""
-                MATCH (in:{relationship.InEntity.Label.Name})-[r:{relationship.Neo4JRelationshipType}]->(out:{relationship.OutEntity.Label.Name})
-                RETURN  in.{relationship.InEntity.Key.Name} AS InNodeKey,
-                        labels(in) AS InNodeLabels,
-                        out.{relationship.OutEntity.Key.Name} AS OutNodeKey,
-                        labels(out) AS OutNodeLabels,
-                        properties(r) AS Properties
-                """;
-
-            ResultCursor result = Transaction.Run(cypher);
-
-            return result.ToList().Select(delegate (Record record)
-            {
-                object inNodeKey = record["InNodeKey"];
-                string[] inNodeLabels = record["InNodeLabels"].As<List<string>>().ToArray();
-                object outNodeKey = record["OutNodeKey"];
-                string[] outNodeLabels = record["OutNodeLabels"].As<List<string>>().ToArray();
-                Dictionary<string, object> properties = record["Properties"].As<Dictionary<string, object>>();
-
-                return (inNodeKey, inNodeLabels, outNodeKey, outNodeLabels, properties);
-            }).ToList();
+            return AsyncTransaction.RunAsync(cypher, parameters!);
         }
 
          private List<(s.Person person, List<(DateTime from, DateTime till)> relations, s.City city, Dictionary<string, object> properties)> SampleDataLivesIn()
@@ -945,7 +813,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 { "out", @out.GetKey()! },
             };
 
-            ResultCursor result = await Transaction.RunAsync(cypher, parameters!);
+            ResultCursor result = await AsyncTransaction.RunAsync(cypher, parameters!);
 
             return (await result.ToListAsync()).Select(delegate (Record record)
             {
@@ -975,7 +843,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 { "out", @out.GetKey()! },
             };
 
-            ResultCursor result = await Transaction.RunAsync(cypher, parameters!);
+            ResultCursor result = await AsyncTransaction.RunAsync(cypher, parameters!);
             List<Record> list = await result.ToListAsync();
 
             return list.Select(delegate (Record record)
@@ -1004,7 +872,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         properties(r) AS Properties
                 """;
 
-            ResultCursor result = await Transaction.RunAsync(cypher);
+            ResultCursor result = await AsyncTransaction.RunAsync(cypher);
 
             return (await result.ToListAsync()).Select(delegate (Record record)
             {

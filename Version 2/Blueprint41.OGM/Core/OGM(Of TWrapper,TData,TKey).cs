@@ -28,11 +28,11 @@ namespace Blueprint41.Core
             if (key is null)
                 return null;
 
-            TWrapper? instance = (TWrapper?)Transaction.RunningTransaction.GetEntityByKey(Entity.Name, key, EntityFlavor.Blocking);
+            TWrapper? instance = (TWrapper?)TransactionBase.RunningTransaction.GetEntityByKey(Entity.Name, key, EntityFlavor.Blocking);
             if (instance is not null)
                 return instance;
 
-            TWrapper item = Transaction.Execute(() => new TWrapper(), EventOptions.GraphEvents);
+            TWrapper item = TransactionBase.Execute(() => new TWrapper(), EventOptions.GraphEvents);
             item.SetKey(key);
 
             if (locked || item.PersistenceState != PersistenceState.DoesntExist)
@@ -53,17 +53,17 @@ namespace Blueprint41.Core
             if (key is null)
                 return null;
 
-            TWrapper? instance = (TWrapper?)Transaction.RunningTransaction.GetEntityByKey(Entity.Name, key, EntityFlavor.Async);
+            TWrapper? instance = (TWrapper?)TransactionBase.RunningTransaction.GetEntityByKey(Entity.Name, key, EntityFlavor.Async);
             if (instance is not null)
                 return instance;
 
-            TWrapper item = Transaction.Execute(() => new TWrapper(), EventOptions.GraphEvents);
+            TWrapper item = TransactionBase.Execute(() => new TWrapper(), EventOptions.GraphEvents);
             item.SetKey(key);
 
             if (item.PersistenceState != PersistenceState.DoesntExist)
                 await item.LazyGetAsync(locked);
 
-            Transaction.RunningTransaction.Register(Entity.Name, EntityFlavor.Async, item, true);
+            TransactionBase.RunningTransaction.Register(Entity.Name, EntityFlavor.Async, item, true);
 
             if (item.PersistenceState != PersistenceState.New && item.PersistenceState != PersistenceState.DoesntExist)
                 return item;
@@ -83,13 +83,13 @@ namespace Blueprint41.Core
             if (key is null)
                 throw new ArgumentException($"The node contains null key '{Entity.Key.Name}' for entity '{Entity.Name}'.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             TWrapper? instance = (TWrapper?)trans.GetEntityByKey(Entity.Name, key, flavor);
             if (!(instance is null))
                 return instance;
 
-            instance = Transaction.Execute(() => new TWrapper(), EventOptions.GraphEvents);
+            instance = TransactionBase.Execute(() => new TWrapper(), EventOptions.GraphEvents);
             instance.SetKey((TKey)key);
             OGM ogm = instance as OGM;
 
@@ -109,7 +109,7 @@ namespace Blueprint41.Core
         public static List<TWrapper> GetAll()
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.GetAll<TWrapper>(Entity);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAll<TWrapper>(Entity);
         }
         public static List<TWrapper> GetAll(int page, int pageSize, params Property[] orderBy)
         {
@@ -119,13 +119,13 @@ namespace Blueprint41.Core
         public static List<TWrapper> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.GetAll<TWrapper>(Entity, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAll<TWrapper>(Entity, page, pageSize, ascending, orderBy);
         }
 
         public static Task<List<TWrapper>> GetAllAsync()
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.GetAllAsync<TWrapper>(Entity);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAllAsync<TWrapper>(Entity);
         }
         public static Task<List<TWrapper>> GetAllAsync(int page, int pageSize, params Property[] orderBy)
         {
@@ -135,7 +135,7 @@ namespace Blueprint41.Core
         public static Task<List<TWrapper>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.GetAllAsync<TWrapper>(Entity, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAllAsync<TWrapper>(Entity, page, pageSize, ascending, orderBy);
         }
 
 
@@ -143,7 +143,7 @@ namespace Blueprint41.Core
         public static List<TWrapper> LoadWhere(string conditions, IParameter[] parameters)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, conditions, parameters, 0, 0);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, conditions, parameters, 0, 0);
         }
         [Obsolete("This method will be made internal in the next release.", false)]
         public static List<TWrapper> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, params Property[] orderBy)
@@ -155,7 +155,7 @@ namespace Blueprint41.Core
         public static List<TWrapper> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
         }
         public static List<TWrapper> LoadWhere(ICompiledQuery query)
         {
@@ -165,7 +165,7 @@ namespace Blueprint41.Core
         public static List<TWrapper> LoadWhere(ICompiledQuery query, params IParameter[] parameters)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, query, parameters);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, query, parameters);
         }
         public static List<TWrapper> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy)
         {
@@ -175,12 +175,12 @@ namespace Blueprint41.Core
         public static List<TWrapper> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, query, parameters, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TWrapper>(Entity, query, parameters, page, pageSize, ascending, orderBy);
         }
         public static List<TWrapper> Search(string text, params Property[] properties)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.Search<TWrapper>(Entity, text, properties);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.Search<TWrapper>(Entity, text, properties);
         }
         public static List<TWrapper> Search(string text, int page = 0, int pageSize = 0, params Property[] properties)
         {
@@ -190,13 +190,13 @@ namespace Blueprint41.Core
         public static List<TWrapper> Search(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.Search<TWrapper>(Entity, text, properties, page, pageSize, ascending, properties);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.Search<TWrapper>(Entity, text, properties, page, pageSize, ascending, properties);
         }
 
         internal static Task<List<TWrapper>> LoadWhereAsync(string conditions, IParameter[] parameters)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, conditions, parameters, 0, 0);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, conditions, parameters, 0, 0);
         }
         internal static Task<List<TWrapper>> LoadWhereAsync(string conditions, IParameter[] parameters, int page, int pageSize, params Property[] orderBy)
         {
@@ -206,7 +206,7 @@ namespace Blueprint41.Core
         internal static Task<List<TWrapper>> LoadWhereAsync(string conditions, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
         }
         public static Task<List<TWrapper>> LoadWhereAsync(ICompiledQuery query)
         {
@@ -216,7 +216,7 @@ namespace Blueprint41.Core
         public static Task<List<TWrapper>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, query, parameters);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, query, parameters);
         }
         public static Task<List<TWrapper>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy)
         {
@@ -226,12 +226,12 @@ namespace Blueprint41.Core
         public static Task<List<TWrapper>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, query, parameters, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TWrapper>(Entity, query, parameters, page, pageSize, ascending, orderBy);
         }
         public static Task<List<TWrapper>> SearchAsync(string text, params Property[] properties)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.SearchAsync<TWrapper>(Entity, text, properties);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.SearchAsync<TWrapper>(Entity, text, properties);
         }
         public static Task<List<TWrapper>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties)
         {
@@ -241,7 +241,7 @@ namespace Blueprint41.Core
         public static Task<List<TWrapper>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties)
         {
             EnsureStaticFlavor(true);
-            return Transaction.RunningTransaction.NodePersistenceProvider.SearchAsync<TWrapper>(Entity, text, properties, page, pageSize, ascending, properties);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.SearchAsync<TWrapper>(Entity, text, properties, page, pageSize, ascending, properties);
         }
 
 
@@ -340,7 +340,7 @@ namespace Blueprint41.Core
             else if (PersistenceState == PersistenceState.Loaded || PersistenceState == PersistenceState.Persisted)
                 PersistenceState = PersistenceState.LoadedAndChanged;
         }
-        internal protected bool LazySet<T>(Property property, T previousValue, T assignValue) => LazySet<T>(property, previousValue, assignValue, Transaction.RunningTransaction.TransactionDate);
+        internal protected bool LazySet<T>(Property property, T previousValue, T assignValue) => LazySet<T>(property, previousValue, assignValue, TransactionBase.RunningTransaction.TransactionDate);
         internal protected bool LazySet<T>(Property property, T previousValue, T assignValue, DateTime? moment)
         {
             if (previousValue is null && assignValue is null)
@@ -403,7 +403,7 @@ namespace Blueprint41.Core
             else if (PersistenceState == PersistenceState.Loaded || PersistenceState == PersistenceState.Persisted)
                 PersistenceState = PersistenceState.LoadedAndChanged;
         }
-        internal protected Task<bool> LazySetAsync<T>(Property property, T previousValue, T assignValue) => LazySetAsync<T>(property, previousValue, assignValue, Transaction.RunningTransaction.TransactionDate);
+        internal protected Task<bool> LazySetAsync<T>(Property property, T previousValue, T assignValue) => LazySetAsync<T>(property, previousValue, assignValue, TransactionBase.RunningTransaction.TransactionDate);
         internal protected async Task<bool> LazySetAsync<T>(Property property, T previousValue, T assignValue, DateTime? moment)
         {
             if (previousValue is null && assignValue is null)
@@ -512,7 +512,7 @@ namespace Blueprint41.Core
             InnerData = new TData();
             InnerData.Initialize(this);
             PersistenceState = PersistenceState.New;
-            GetEntity().RaiseOnNew(this, Transaction.RunningTransaction);
+            GetEntity().RaiseOnNew(this, TransactionBase.RunningTransaction);
             OriginalData = InnerData;
         }
 

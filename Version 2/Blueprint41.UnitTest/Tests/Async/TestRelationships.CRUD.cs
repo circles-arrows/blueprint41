@@ -15,6 +15,7 @@ using NUnit.Framework;
 using NUnit.Framework.Internal;
 
 using ClientException = Neo4j.Driver.ClientException;
+using Blueprint41.Async;
 
 namespace Blueprint41.UnitTest.Tests.Async
 {
@@ -25,7 +26,7 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             #region Set Movie Certification
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 Rating? rating = await Rating.LoadAsync(DatabaseUids.Ratings.PG);
                 Assert.IsNotNull(rating);
@@ -38,17 +39,17 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await certification.movie.SetCertificationAsync(rating);
                 }
 
-                await Transaction.FlushAsync();
+                await AsyncTransaction.FlushAsync();
 
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
                     await certification.movie.SetCertificationAsync(certification.rating);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -61,7 +62,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             #region Set NULL
 
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -69,10 +70,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await certification.movie.SetCertificationAsync(null);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -89,14 +90,14 @@ namespace Blueprint41.UnitTest.Tests.Async
             #region Add Watched Movie
 
 #if NEO4J
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 await CleanupRelationsAsync(WATCHED_MOVIE.Relationship);
 
                 var watched = (await SampleDataWatchedMoviesAsync()).First();
                 (await watched.person.WatchedMoviesAsync()).Add(watched.movie);
 
-                Exception ex = Assert.ThrowsAsync<ClientException>(async () => await Transaction.CommitAsync());
+                Exception ex = Assert.ThrowsAsync<ClientException>(async () => await AsyncTransaction.CommitAsync());
 #if NET5_0_OR_GREATER
                 Assert.That(() => ex.ToString().Contains("`WATCHED` must have the property `MinutesWatched`"));
 #else
@@ -111,7 +112,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             #endregion
 #endif
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 await CleanupRelationsAsync(WATCHED_MOVIE.Relationship);
 
@@ -122,10 +123,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await watched.person.WatchedMoviesAsync()).Add(watched.movie);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var watched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.ToList())))
                 {
@@ -137,14 +138,14 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.AreEqual(0, actual.Except(excpected).Count());
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
             #endregion
 
             #region Remove Watched Movie
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var notWatched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => item.First()))
                 {
@@ -153,10 +154,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await notWatched.person.WatchedMoviesAsync()).Remove(notWatched.movie);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var watched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.Skip(1).ToList())))
                 {
@@ -168,7 +169,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.AreEqual(0, actual.Except(excpected).Count());
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
             #endregion
@@ -179,7 +180,7 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             #region Set Movie Certification
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 Rating? rating = await Rating.LoadAsync(DatabaseUids.Ratings.PG);
                 Assert.IsNotNull(rating);
@@ -198,7 +199,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         ViolenceGore: RatingComponent.None);
                 }
 
-                await Transaction.FlushAsync();
+                await AsyncTransaction.FlushAsync();
 
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -211,10 +212,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                         ViolenceGore: certification.violenceGore);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -236,7 +237,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             #region Set NULL
 
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -250,10 +251,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                         ViolenceGore: certification.violenceGore);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var certification in await DatabaseUids.Movies.MoviesAsync())
                 {
@@ -269,7 +270,7 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             #region Add Watched Movie
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 await CleanupRelationsAsync(WATCHED_MOVIE.Relationship);
 
@@ -280,10 +281,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                     await watched.person.AddWatchedMovieAsync(watched.movie, MinutesWatched: watched.minutes);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var watched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.ToList())))
                 {
@@ -303,14 +304,14 @@ namespace Blueprint41.UnitTest.Tests.Async
                     }
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
             #endregion
 
             #region Remove Watched Movie
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var notWatched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => item.First()))
                 {
@@ -319,10 +320,10 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await notWatched.person.WatchedMoviesAsync()).Remove(notWatched.movie);
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var watched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.Skip(1).ToList())))
                 {
@@ -342,14 +343,14 @@ namespace Blueprint41.UnitTest.Tests.Async
                     }
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
             #endregion
 
             #region Mutate Watched Movie
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var mutate in await SampleDataWatchedMoviesMutationsAsync())
                 {
@@ -360,13 +361,13 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await mutate.person.AddWatchedMovieAsync(mutate.movie, MinutesWatched: relations.First().MinutesWatched + mutate.minutes);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 foreach (var watched in (await SampleDataWatchedMoviesAsync()).GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.Skip(1).ToList())))
                 {
@@ -386,7 +387,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     }
                 }
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
             #endregion
@@ -403,7 +404,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Set City: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -420,11 +421,11 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await person!.SetCityAsync(city, scenario.Moment);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
-                    scenario.SetActual(ReadRelations(person, PERSON_LIVES_IN.Relationship, city!));
+                    scenario.SetActual(await ReadRelationsAsync(person, PERSON_LIVES_IN.Relationship, city!));
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -440,7 +441,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Set NULL: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -457,11 +458,11 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await person!.SetCityAsync(null, scenario.Moment);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
-                    scenario.SetActual(ReadRelations(person, PERSON_LIVES_IN.Relationship, city!));
+                    scenario.SetActual(await ReadRelationsAsync(person, PERSON_LIVES_IN.Relationship, city!));
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -476,7 +477,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             #region Add Same Streaming Service
 
 #if NEO4J
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 await CleanupRelationsAsync(SUBSCRIBED_TO_STREAMING_SERVICE.Relationship);
 
@@ -488,7 +489,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                 (await person!.StreamingServiceSubscriptionsAsync()).Add(netflix!, DateTime.UtcNow);
 
-                Exception ex = Assert.ThrowsAsync<ClientException>(async () => await Transaction.CommitAsync());
+                Exception ex = Assert.ThrowsAsync<ClientException>(async () => await AsyncTransaction.CommitAsync());
 #if NET5_0_OR_GREATER
                 Assert.That(() => ex.ToString().Contains("`SUBSCRIBED_TO` must have the property `MonthlyFee`"));
 #else
@@ -509,7 +510,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Add Streaming Service: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -525,23 +526,23 @@ namespace Blueprint41.UnitTest.Tests.Async
                     foreach (var state in initial)
                     {
                         foreach (var relation in state.relations)
-                            WriteRelation(person!, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target, relation.from, relation.till);
+                            await WriteRelationAsync(person!, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target, relation.from, relation.till);
                     }
 
                     (await person!.StreamingServiceSubscriptionsAsync()).Add(netflix!, scenario.Moment);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     foreach (var state in expected.Skip(1))
                     {
-                        var actual = ReadRelations(person, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target);
+                        var actual = await ReadRelationsAsync(person, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target);
                         var expectedAsciiArt = TestScenario.DrawAsciiArtState(state.relations);
                         var actualAsciiArt = TestScenario.DrawAsciiArtState(actual);
                         Assert.AreEqual(expectedAsciiArt, actualAsciiArt);
                     }
-                    scenario.SetActual(ReadRelations(person, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, netflix!));
+                    scenario.SetActual(await ReadRelationsAsync(person, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, netflix!));
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -557,7 +558,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Remove Streaming Service: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -573,12 +574,12 @@ namespace Blueprint41.UnitTest.Tests.Async
                     foreach (var state in initial)
                     {
                         foreach (var relation in state.relations)
-                            WriteRelation(person!, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target, relation.from, relation.till);
+                            await WriteRelationAsync(person!, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target, relation.from, relation.till);
                     }
 
                     (await person!.StreamingServiceSubscriptionsAsync()).Remove(netflix!, scenario.Moment);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     foreach (var state in expected.Skip(1))
                     {
@@ -589,7 +590,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     }
                     scenario.SetActual(await ReadRelationsAsync(person, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, netflix!));
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -609,7 +610,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Set City: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -629,12 +630,12 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     foreach (var relation in scenario.Initial)
                     {
-                        WriteRelation(person!, PERSON_LIVES_IN.Relationship, city!, relation.from, relation.till, properties);
+                        await WriteRelationAsync(person!, PERSON_LIVES_IN.Relationship, city!, relation.from, relation.till, properties);
                     }
 
                     await person!.SetCityAsync(city, scenario.Moment, AddressLine1: addr1, AddressLine2: addr2);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     var relationsWithProperties = await ReadRelationsWithPropertiesAsync(person, PERSON_LIVES_IN.Relationship, city!);
                     scenario.SetActual(relationsWithProperties.Select(item => (item.from, item.till)).ToList());
@@ -647,7 +648,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                             Assert.AreEqual(value.Value, actual!.GetValue(value.Key));
                     }
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -663,7 +664,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Set City: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -694,7 +695,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await person!.SetCityAsync(city, scenario.Moment, AddressLine1: addr3);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     var relationsWithProperties = await ReadRelationsWithPropertiesAsync(person, PERSON_LIVES_IN.Relationship, city!);
                     scenario.SetActual(relationsWithProperties.Select(item => (item.from, item.till)).ToList());
@@ -713,7 +714,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                             Assert.AreEqual(value.Value, actual.properties!.GetValue(value.Key));
                     }
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -729,7 +730,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Set NULL: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -749,13 +750,13 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     foreach (var relation in scenario.Initial)
                     {
-                        WriteRelation(person!, PERSON_LIVES_IN.Relationship, city!, relation.from, relation.till, properties);
+                        await WriteRelationAsync(person!, PERSON_LIVES_IN.Relationship, city!, relation.from, relation.till, properties);
                     }
 
                     // person.SetCity(null, scenario.Moment); // We could use this overload, in theory it should do the same as below. However, it's already tested in the Legacy tests.
                     await person!.SetCityAsync(null, scenario.Moment, AddressLine1: addr1, AddressLine2: addr2);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     var relationsWithProperties = await ReadRelationsWithPropertiesAsync(person, PERSON_LIVES_IN.Relationship, city!);
                     scenario.SetActual(relationsWithProperties.Select(item => (item.from, item.till)).ToList());
@@ -768,7 +769,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                             Assert.AreEqual(value.Value, actual!.GetValue(value.Key));
                     }
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -788,7 +789,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Add Streaming Service: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -811,7 +812,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     {
                         foreach (var relation in state.relations)
                         {
-                            WriteRelation(person!, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target, relation.from, relation.till, new Dictionary<string, object>()
+                            await WriteRelationAsync(person!, SUBSCRIBED_TO_STREAMING_SERVICE.Relationship, state.target, relation.from, relation.till, new Dictionary<string, object>()
                             {
                                 { nameof(SUBSCRIBED_TO_STREAMING_SERVICE.MonthlyFee), state.price },
                             });
@@ -820,7 +821,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await person!.AddStreamingServiceSubscriptionAsync(netflix, scenario.Moment, MonthlyFee: price);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     foreach (var state in expected.Skip(1))
                     {
@@ -841,7 +842,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                             Assert.AreEqual(value.Value, actual!.GetValue(value.Key));
                     }
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -857,7 +858,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Add Streaming Service: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -894,7 +895,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await person!.AddStreamingServiceSubscriptionAsync(netflix, scenario.Moment, MonthlyFee: price2);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     foreach (var state in expected.Skip(1))
                     {
@@ -920,7 +921,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         foreach (var value in p)
                             Assert.AreEqual(value.Value, actual.properties!.GetValue(value.Key));
                     }
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 
@@ -936,7 +937,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             {
                 Debug.WriteLine($"Remove Streaming Service: {scenario}");
 
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     Person? person = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -963,7 +964,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                     await person!.RemoveStreamingServiceSubscriptionAsync(netflix, scenario.Moment);
 
-                    await Transaction.FlushAsync();
+                    await AsyncTransaction.FlushAsync();
 
                     foreach (var state in expected.Skip(1))
                     {
@@ -984,7 +985,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                             Assert.AreEqual(value.Value, actual!.GetValue(value.Key));
                     }
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             }
 

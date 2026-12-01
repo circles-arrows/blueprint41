@@ -11,6 +11,7 @@ using Datastore.Manipulation.Sync;
 using NUnit.Framework;
 using NUnit.Framework.Internal;
 using ClientException = Neo4j.Driver.ClientException;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -21,7 +22,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             #region Set Movie Certification
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 Rating? rating = Rating.Load(DatabaseUids.Ratings.PG);
                 Assert.IsNotNull(rating);
@@ -44,7 +45,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var certification in DatabaseUids.Movies.Movies)
                 {
@@ -57,7 +58,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             #region Set NULL
 
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var certification in DatabaseUids.Movies.Movies)
                 {
@@ -68,7 +69,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var certification in DatabaseUids.Movies.Movies)
                 {
@@ -85,7 +86,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             #region Add Watched Movie
 
 #if NEO4J
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 CleanupRelations(WATCHED_MOVIE.Relationship);
 
@@ -107,7 +108,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             #endregion
 #endif
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 CleanupRelations(WATCHED_MOVIE.Relationship);
 
@@ -121,7 +122,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var watched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.ToList())))
                 {
@@ -140,7 +141,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             #region Remove Watched Movie
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var notWatched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => item.First()))
                 {
@@ -152,7 +153,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var watched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.Skip(1).ToList())))
                 {
@@ -175,7 +176,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             #region Set Movie Certification
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 Rating? rating = Rating.Load(DatabaseUids.Ratings.PG);
                 Assert.IsNotNull(rating);
@@ -210,7 +211,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var certification in DatabaseUids.Movies.Movies)
                 {
@@ -232,7 +233,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             #region Set NULL
 
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var certification in DatabaseUids.Movies.Movies)
                 {
@@ -249,7 +250,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var certification in DatabaseUids.Movies.Movies)
                 {
@@ -265,7 +266,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             #region Add Watched Movie
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 CleanupRelations(WATCHED_MOVIE.Relationship);
 
@@ -279,7 +280,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var watched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.ToList())))
                 {
@@ -306,7 +307,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             #region Remove Watched Movie
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var notWatched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => item.First()))
                 {
@@ -318,7 +319,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var watched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.Skip(1).ToList())))
                 {
@@ -345,7 +346,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             #region Mutate Watched Movie
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var mutate in SampleDataWatchedMoviesMutations())
                 {
@@ -362,7 +363,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 foreach (var watched in SampleDataWatchedMovies().GroupBy(item => item.person).Select(item => (person: item.Key, watchedMovies: item.Skip(1).ToList())))
                 {
@@ -399,7 +400,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Set City: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -436,7 +437,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Set NULL: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -472,7 +473,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             #region Add Same Streaming Service
 
 #if NEO4J
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 CleanupRelations(SUBSCRIBED_TO_STREAMING_SERVICE.Relationship);
 
@@ -505,7 +506,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Add Streaming Service: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -553,7 +554,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Remove Streaming Service: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -605,7 +606,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Set City: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -659,7 +660,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Set City: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -725,7 +726,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Set NULL: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -784,7 +785,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Add Streaming Service: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -853,7 +854,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Add Streaming Service: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);
@@ -932,7 +933,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Debug.WriteLine($"Remove Streaming Service: {scenario}");
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? person = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                     Assert.IsNotNull(person);

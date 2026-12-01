@@ -34,7 +34,7 @@ namespace Blueprint41.Core
 
             PersistenceState = PersistenceState.HasUid;
             if (Wrapper.Flavor != EntityFlavor.Async)
-                Transaction.RunningTransaction.Register(Wrapper.GetEntity().Name, Wrapper.Flavor, Wrapper);
+                TransactionBase.RunningTransaction.Register(Wrapper.GetEntity().Name, Wrapper.Flavor, Wrapper);
         }
     }
 }

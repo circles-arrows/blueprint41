@@ -15,6 +15,7 @@ using NUnit.Framework;
 using NUnit.Framework.Internal;
 
 using ClientException = Neo4j.Driver.ClientException;
+using Blueprint41.Async;
 
 namespace Blueprint41.UnitTest.Tests.Async
 {
@@ -25,7 +26,7 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             await SetupTestDataSetAsync();
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 Person? linus = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
 
@@ -43,12 +44,12 @@ namespace Blueprint41.UnitTest.Tests.Async
                 List<PERSON_LIVES_IN> livesIn6 = await linus.CityWhereAsync(AddressLine1: "OTHER");
                 List<PERSON_LIVES_IN> livesIn7 = await linus.CityWhereAsync(Moment: DateTime.UtcNow, AddressLine1: "OTHER");
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
             await ExecuteAsync(Blocking.TestRelationships.RenameAddrLine1);
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
                 var linus = await Person.LoadAsync(DatabaseUids.Persons.LinusTorvalds);
                 Assert.IsNotNull(linus);

@@ -4,6 +4,8 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 
+using Blueprint41.Async;
+using Blueprint41.Blocking;
 using Blueprint41.Core;
 using Blueprint41.Persistence;
 using Blueprint41.Config;
@@ -24,6 +26,30 @@ namespace Blueprint41.UnitTest.Mocks
         {
             return MockNeo4jTransaction.Get(DatastoreModel, mode, optimize, AdvancedConfig?.GetLogger());
         }
+        public override AsyncTransaction NewAsyncTransaction(ReadWriteMode mode, OptimizeFor optimize = OptimizeFor.PartialSubGraphAccess)
+        {
+            return MockNeo4jAsyncTransaction.Get(DatastoreModel, mode, optimize, AdvancedConfig?.GetLogger());
+        }
+
+        internal static DriverSession CreateMockSession(TransactionBase transaction, ReadWriteMode readWriteMode, Bookmarks? consistency)
+        {
+            AccessMode accessMode = (readWriteMode == ReadWriteMode.ReadWrite) ? AccessMode.Write : AccessMode.Read;
+
+            DriverSession session = transaction.PersistenceProvider.Driver.Session(c =>
+            {
+                if (transaction.PersistenceProvider.Database is not null)
+                    c.WithDatabase(transaction.PersistenceProvider.Database);
+
+                c.WithFetchSize(ConfigBuilder.Infinite);
+                c.WithDefaultAccessMode(accessMode);
+
+                if (consistency is not null)
+                    c.WithBookmarks(consistency);
+            });
+
+            driver.IAsyncSession neo4jSession = (driver.IAsyncSession)session._instance;
+            return new DriverSession(new MockSession(neo4jSession));
+        }
     }
 
     public class MockNeo4jTransaction : Transaction
@@ -36,28 +62,14 @@ namespace Blueprint41.UnitTest.Mocks
         static internal Transaction Get(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
         {
             MockNeo4jTransaction transaction = new MockNeo4jTransaction(model, readwrite, optimize, logger);
-            transaction.Attach();
-            transaction.TransactionDate = DateTime.UtcNow;
-            transaction.FireEvents = EventOptions.AllEvents;
+            transaction.Activate();
 
             return transaction;
         }
 
         protected override void Initialize()
         {
-            AccessMode accessMode = (ReadWriteMode == ReadWriteMode.ReadWrite) ? AccessMode.Write : AccessMode.Read;
-
-            DriverSession = Swap(PersistenceProvider.Driver.Session(c =>
-            {
-                if (PersistenceProvider.Database is not null)
-                    c.WithDatabase(PersistenceProvider.Database);
-
-                c.WithFetchSize(ConfigBuilder.Infinite);
-                c.WithDefaultAccessMode(accessMode);
-
-                if (Consistency is not null)
-                    c.WithBookmarks(Consistency);
-            }));
+            DriverSession = MockNeo4jPersistenceProvider.CreateMockSession(this, ReadWriteMode, Consistency);
         }
 
         public virtual DriverTransaction? GetDriverTransaction()
@@ -81,17 +93,32 @@ namespace Blueprint41.UnitTest.Mocks
             return _driverTransaction;
         }
 
-        private DriverSession Swap(DriverSession session)
-        {
-            driver.IAsyncSession neo4jSession = (driver.IAsyncSession)session._instance;
-
-            return new DriverSession(new MockSession(neo4jSession));
-        }
         private DriverTransaction Swap(DriverTransaction transaction)
         {
             driver.IAsyncTransaction neo4jTransaction = (driver.IAsyncTransaction)transaction._instance;
 
             return new DriverTransaction(new MockTransaction(neo4jTransaction));
+        }
+    }
+
+    public class MockNeo4jAsyncTransaction : AsyncTransaction
+    {
+        private MockNeo4jAsyncTransaction(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
+            : base(model, readwrite, optimize, logger)
+        {
+        }
+
+        static internal AsyncTransaction Get(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
+        {
+            MockNeo4jAsyncTransaction transaction = new MockNeo4jAsyncTransaction(model, readwrite, optimize, logger);
+            transaction.Activate();
+
+            return transaction;
+        }
+
+        protected override void Initialize()
+        {
+            DriverSession = MockNeo4jPersistenceProvider.CreateMockSession(this, ReadWriteMode, Consistency);
         }
     }
 }

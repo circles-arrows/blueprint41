@@ -24,18 +24,18 @@ namespace Blueprint41.Events
 {
     public sealed class TransactionEventArgs
     {
-        private TransactionEventArgs(EventTypeEnum eventType, Transaction sender)
+        private TransactionEventArgs(EventTypeEnum eventType, TransactionBase sender)
         {
             Transaction = sender;
             EventType = eventType;
         }
 
-        public Transaction? Transaction { get; private set; }
+        public TransactionBase? Transaction { get; private set; }
         public EventTypeEnum EventType { get; private set; }
 
-        internal static TransactionEventArgs CreateInstance(EventTypeEnum eventType, Transaction trans) => new TransactionEventArgs(eventType, trans);
+        internal static TransactionEventArgs CreateInstance(EventTypeEnum eventType, TransactionBase trans) => new TransactionEventArgs(eventType, trans);
 
-        public Type SenderType => typeof(Transaction);
+        public Type SenderType => typeof(TransactionBase);
     }
     public abstract class EntityEventArgs
     {
@@ -77,12 +77,12 @@ namespace Blueprint41.Events
 
         public Entity Entity { get; protected set; }
 
-        public Transaction? Transaction { get; protected set; }
+        public TransactionBase? Transaction { get; protected set; }
         public EventTypeEnum EventType { get; protected set; }
 
         public IDictionary<string, object?> CustomState { get { return SenderInternalBridge.CustomState; } }
 
-        internal static EntityEventArgs CreateInstance(EventTypeEnum eventType, OgmClass sender, Transaction trans, bool locked = false)
+        internal static EntityEventArgs CreateInstance(EventTypeEnum eventType, OgmClass sender, TransactionBase trans, bool locked = false)
         {
             Type? type = sender.GetEntity().EntityEventArgsType.Get(sender.Flavor);
             if (type is null)

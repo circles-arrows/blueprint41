@@ -38,7 +38,7 @@ namespace Blueprint41.Core
             if (key is null)
                 return default;
 
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).FirstOrDefault();
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).FirstOrDefault();
         }
         internal static OGM? Map(driver.NodeResult node, string cypher, Dictionary<string, object?>? parameters, NodeMapping mappingMode, EntityFlavor flavor)
         {
@@ -56,7 +56,7 @@ namespace Blueprint41.Core
             if (key is null)
                 throw new ArgumentException($"The node contains null key '{entity.Key.Name}' for entity '{entity.Name}'.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             TInterface? instance = (TInterface?)trans.GetEntityByKey(entity.Name, key, flavor);
             if (!(instance is null))
@@ -84,7 +84,7 @@ namespace Blueprint41.Core
         public static List<TInterface> GetAll()
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.GetAll<TInterface>(Entity);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAll<TInterface>(Entity);
         }
         public static List<TInterface> GetAll(int page, int pageSize, params Property[] orderBy)
         {
@@ -93,13 +93,13 @@ namespace Blueprint41.Core
         public static List<TInterface> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.GetAll<TInterface>(Entity, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAll<TInterface>(Entity, page, pageSize, ascending, orderBy);
         }
 
         [Obsolete("This method will be made internal in the next release.", false)]
         public static List<TInterface> LoadWhere(string conditions, IParameter[] parameters)
         {
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, conditions, parameters, 0, 0);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, conditions, parameters, 0, 0);
         }
         [Obsolete("This method will be made internal in the next release.", false)]
         public static List<TInterface> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, params Property[] orderBy)
@@ -110,7 +110,7 @@ namespace Blueprint41.Core
         public static List<TInterface> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
         }
         public static List<TInterface> LoadWhere(ICompiledQuery query)
         {
@@ -119,13 +119,13 @@ namespace Blueprint41.Core
         public static List<TInterface> LoadWhere(ICompiledQuery query, params IParameter[] parameters)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, query, parameters);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, query, parameters);
         }
 
         public static List<TInterface> Search(string text, params Property[] properties)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.Search<TInterface>(Entity, text, properties);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.Search<TInterface>(Entity, text, properties);
         }
         public static List<TInterface> Search(string text, int page = 0, int pageSize = 0, params Property[] properties)
         {
@@ -134,7 +134,7 @@ namespace Blueprint41.Core
         public static List<TInterface> Search(string text, int page, int pageSize, bool ascending, params Property[] properties)
         {
             EnsureStaticFlavor(false);
-            return Transaction.RunningTransaction.NodePersistenceProvider.Search<TInterface>(Entity, text, properties, page, pageSize, ascending, properties);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.Search<TInterface>(Entity, text, properties, page, pageSize, ascending, properties);
         }
 
         public static void ForceDelete(TKey key)

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Blueprint41.Persistence;
 using driver = Blueprint41.Persistence;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.Refactoring.Schema
 {
@@ -36,7 +37,7 @@ namespace Blueprint41.Refactoring.Schema
         }
         protected IReadOnlyList<T> LoadData<T>(string procedure, Func<IReadOnlyDictionary<string, object>, T> processor)
         {
-            IStatementRunner runner = Session.Current as IStatementRunner ?? Transaction.Current ?? throw new InvalidOperationException("Either a Session or an Transaction should be started.");
+            IStatementRunner runner = SessionBase.Current as IStatementRunner ?? TransactionBase.Current as IStatementRunner ?? throw new InvalidOperationException("Either a Session or an Transaction should be started.");
 
             bool retry;
             IReadOnlyList<T>? data = null;

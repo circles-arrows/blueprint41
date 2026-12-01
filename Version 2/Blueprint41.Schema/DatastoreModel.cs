@@ -16,6 +16,7 @@ using Blueprint41.Refactoring;
 using Blueprint41.Refactoring.Schema;
 
 using model = Blueprint41.Model;
+using Blueprint41.Blocking;
 
 namespace Blueprint41
 {
@@ -729,26 +730,5 @@ namespace Blueprint41
         /// Whether or not queries should be logged to the debugger
         /// </summary>
         public bool LogToDebugger { get => Parser.LogToDebugger; set => Parser.LogToDebugger= value; }
-
-
-        public static IStatementRunner BeginSession() => BeginSession(ReadWriteMode.ReadWrite, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunner BeginSession(ReadWriteMode readWriteMode) => BeginSession(readWriteMode, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunner BeginSession(OptimizeFor mode) => BeginSession(ReadWriteMode.ReadWrite, mode);
-        public static IStatementRunner BeginSession(ReadWriteMode readWriteMode, OptimizeFor mode) => Model.PersistenceProvider.NewSession(readWriteMode, mode);
-
-        public static IStatementRunnerAsync BeginSessionAsync() => BeginSessionAsync(ReadWriteMode.ReadWrite, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunnerAsync BeginSessionAsync(ReadWriteMode readWriteMode) => BeginSessionAsync(readWriteMode, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunnerAsync BeginSessionAsync(OptimizeFor mode) => BeginSessionAsync(ReadWriteMode.ReadWrite, mode);
-        public static IStatementRunnerAsync BeginSessionAsync(ReadWriteMode readWriteMode, OptimizeFor mode) => Model.PersistenceProvider.NewSession(readWriteMode, mode);
-
-        public static IStatementRunner BeginTransaction() => BeginTransaction(ReadWriteMode.ReadWrite, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunner BeginTransaction(ReadWriteMode readWriteMode) => BeginTransaction(readWriteMode, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunner BeginTransaction(OptimizeFor mode) => BeginTransaction(ReadWriteMode.ReadWrite, mode);
-        public static IStatementRunner BeginTransaction(ReadWriteMode readWriteMode, OptimizeFor mode) => Model.PersistenceProvider.NewTransaction(readWriteMode, mode);
-
-        public static IStatementRunnerAsync BeginTransactionAsync() => BeginTransactionAsync(ReadWriteMode.ReadWrite, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunnerAsync BeginTransactionAsync(ReadWriteMode readWriteMode) => BeginTransactionAsync(readWriteMode, OptimizeFor.PartialSubGraphAccess);
-        public static IStatementRunnerAsync BeginTransactionAsync(OptimizeFor mode) => BeginTransactionAsync(ReadWriteMode.ReadWrite, mode);
-        public static IStatementRunnerAsync BeginTransactionAsync(ReadWriteMode readWriteMode, OptimizeFor mode) => Model.PersistenceProvider.NewTransaction(readWriteMode, mode);
     }
 }

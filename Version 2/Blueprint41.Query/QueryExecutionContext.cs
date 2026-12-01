@@ -20,7 +20,7 @@ namespace Blueprint41
     {
         internal QueryExecutionContext(CompiledQueryInfo query)
         {
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
 
             CompiledQuery = query;
             Errors = query.Errors;
@@ -33,7 +33,7 @@ namespace Blueprint41
 
         public void SetParameter(string parameterName, object? value)
         {
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
             if (value is null)
                 AddOrSet(null);
             else
@@ -58,7 +58,7 @@ namespace Blueprint41
         {
             List<dynamic> items = new List<dynamic>();
 
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
             Dictionary<string, object?> parameters = new Dictionary<string, object?>(QueryParameters.Count);
             foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
             {
@@ -68,7 +68,7 @@ namespace Blueprint41
                     parameters.Add(queryParameter.Key, transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
             }
 
-            ResultCursor? result = Transaction.Run(CompiledQuery.QueryText, parameters);
+            ResultCursor? result = TransactionBase.Run(CompiledQuery.QueryText, parameters);
             if (result is not null)
             {
                 foreach (Record? row in result.ToList())
@@ -169,7 +169,7 @@ namespace Blueprint41
         {
             List<dynamic> items = new List<dynamic>();
 
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
             Dictionary<string, object?> parameters = new Dictionary<string, object?>(QueryParameters.Count);
             foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
             {
@@ -179,7 +179,7 @@ namespace Blueprint41
                     parameters.Add(queryParameter.Key, transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
             }
 
-            ResultCursor? result = await Transaction.RunAsync(CompiledQuery.QueryText, parameters);
+            ResultCursor? result = await TransactionBase.RunAsync(CompiledQuery.QueryText, parameters);
             if (result is not null)
             {
                 foreach (Record? row in await result.ToListAsync())
@@ -284,7 +284,7 @@ namespace Blueprint41
         Dictionary<string, object?> IQueryExecutionContext.GetParameters() => QueryParameters.ToDictionary(item => item.Key, item => item.Value.value);
         public override string ToString()
         {
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
             string cypherQuery = CompiledQuery.QueryText;
             Dictionary<string, object?> parameterValues = new Dictionary<string, object?>();
 

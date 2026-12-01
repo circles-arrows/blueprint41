@@ -88,7 +88,7 @@ namespace Blueprint41.Persistence
             parameters2.Add("key", parent.GetKey());
 
             List<CollectionItem> items = new List<CollectionItem>();
-            var result = Transaction.Run(string.Join(" UNION ", fullMatch), parameters2);
+            var result = TransactionBase.Run(string.Join(" UNION ", fullMatch), parameters2);
 
             foreach (var record in result.ToList())
             {
@@ -153,7 +153,7 @@ namespace Blueprint41.Persistence
             parameters2.Add("key", parent.GetKey());
 
             List<CollectionItem> items = new List<CollectionItem>();
-            var result = await Transaction.RunAsync(string.Join(" UNION ", fullMatch), parameters2);
+            var result = await TransactionBase.RunAsync(string.Join(" UNION ", fullMatch), parameters2);
 
             foreach (var record in await result.ToListAsync())
             {
@@ -232,7 +232,7 @@ namespace Blueprint41.Persistence
                 throw new InvalidOperationException("This code should only load collections of the same concrete parent class.");
 
             string cypher = string.Join(" UNION ", fullMatch);
-            var result = Transaction.Run(cypher, parameters);
+            var result = TransactionBase.Run(cypher, parameters);
             List<CollectionItem> items = new List<CollectionItem>();
             foreach (var record in result.ToList())
             {
@@ -306,7 +306,7 @@ namespace Blueprint41.Persistence
                 throw new InvalidOperationException("This code should only load collections of the same concrete parent class.");
 
             string cypher = string.Join(" UNION ", fullMatch);
-            var result = await Transaction.RunAsync(cypher, parameters);
+            var result = await TransactionBase.RunAsync(cypher, parameters);
             List<CollectionItem> items = new List<CollectionItem>();
             foreach (var record in await result.ToListAsync())
             {
@@ -351,7 +351,7 @@ namespace Blueprint41.Persistence
 
             Dictionary<string, object?> parameters = new Dictionary<string, object?>();
             parameters.Add("keys", keys.Distinct().ToList());
-            var result = Transaction.Run(string.Join(" UNION ", fullMatch), parameters);
+            var result = TransactionBase.Run(string.Join(" UNION ", fullMatch), parameters);
 
             Dictionary<object, List<driver.NodeResult>> retval = new Dictionary<object, List<driver.NodeResult>>();
             foreach (var record in result.ToList())
@@ -392,7 +392,7 @@ namespace Blueprint41.Persistence
             OGM? item = null;
             if (keyObject is not null)
             {
-                item = Transaction.RunningTransaction.GetEntityByKey(entity.Name, keyObject, parent.Flavor);
+                item = TransactionBase.RunningTransaction.GetEntityByKey(entity.Name, keyObject, parent.Flavor);
                 if (item is not null &&
                     (item.PersistenceState == PersistenceState.HasUid
                         ||
@@ -413,7 +413,7 @@ namespace Blueprint41.Persistence
                     }
                     else
                     {
-                        item = new DynamicEntity(Transaction.Current, targetEntity, DatastoreModel.Parser.ShouldExecute);
+                        item = new DynamicEntity(TransactionBase.Current, targetEntity, DatastoreModel.Parser.ShouldExecute);
                     }
 
 #pragma warning disable CS8620 // Argument cannot be used for parameter due to differences in the nullability of reference types.
@@ -433,7 +433,7 @@ namespace Blueprint41.Persistence
 
         public void Add(Relationship relationship, OGM inItem, OGM outItem, DateTime? moment, bool timedependent, Dictionary<string, object>? properties)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             Checks(relationship, inItem, outItem);
 
@@ -443,7 +443,7 @@ namespace Blueprint41.Persistence
                 Add(trans, relationship, inItem, outItem, properties);
 
         }
-        protected void Add(Transaction trans, Relationship relationship, OGM inItem, OGM outItem, Dictionary<string, object>? properties)
+        protected void Add(TransactionBase trans, Relationship relationship, OGM inItem, OGM outItem, Dictionary<string, object>? properties)
         {
             Entity inEntity = inItem.GetEntity();
             Entity outEntity = outItem.GetEntity();
@@ -463,7 +463,7 @@ namespace Blueprint41.Persistence
                 ON MATCH SET outr = $map, outr.CreationDate = $created
                 """;
 
-            long createdDate = Conversion<DateTime, long>.Convert(Transaction.RunningTransaction.TransactionDate);
+            long createdDate = Conversion<DateTime, long>.Convert(TransactionBase.RunningTransaction.TransactionDate);
 
             Dictionary<string, object> map = properties ?? new Dictionary<string, object>();
             map.AddOrSet(relationship.CreationDate, createdDate);
@@ -476,9 +476,9 @@ namespace Blueprint41.Persistence
 
             string query = match + "\r\n" + create;
 
-            driver.ResultCursor result = ((IStatementRunner)trans).Run(query, parameters);
+            driver.ResultCursor result = trans.RunStatement(query, parameters);
         }
-        protected void Add(Transaction trans, Relationship relationship, OGM inItem, OGM outItem, Dictionary<string, object>? properties, DateTime moment)
+        protected void Add(TransactionBase trans, Relationship relationship, OGM inItem, OGM outItem, Dictionary<string, object>? properties, DateTime moment)
         {
             long momentConv = Conversion<DateTime, long>.Convert(moment);
             if (momentConv >= Conversion.MaxDateTimeInMS)
@@ -532,7 +532,7 @@ namespace Blueprint41.Persistence
             Dictionary<string, object> map = properties ?? new Dictionary<string, object>();
             map.AddOrSet(relationship.StartDate, momentConv);
             map.AddOrSet(relationship.EndDate, Conversion.MaxDateTimeInMS);
-            map.AddOrSet(relationship.CreationDate, Conversion<DateTime, long>.Convert(Transaction.RunningTransaction.TransactionDate));
+            map.AddOrSet(relationship.CreationDate, Conversion<DateTime, long>.Convert(TransactionBase.RunningTransaction.TransactionDate));
 
             Dictionary<string, object?> parameters = new Dictionary<string, object?>();
             parameters.Add("inKey", inItem.GetKey());
@@ -547,15 +547,15 @@ namespace Blueprint41.Persistence
 #if DEBUG_QUERY
             Peek("Before Delete");
 #endif
-            driver.ResultCursor deleteResult = ((IStatementRunner)trans).Run(delete, parameters);
+            driver.ResultCursor deleteResult = trans.RunStatement(delete, parameters);
 #if DEBUG_QUERY
             Peek("After Delete & Before Update");
 #endif
-            driver.ResultCursor updateResult = ((IStatementRunner)trans).Run(update, parameters);
+            driver.ResultCursor updateResult = trans.RunStatement(update, parameters);
 #if DEBUG_QUERY
             Peek("After Update & Before Create");
 #endif
-            driver.ResultCursor createResult = ((IStatementRunner)trans).Run(create, parameters);
+            driver.ResultCursor createResult = trans.RunStatement(create, parameters);
 #if DEBUG_QUERY
             Peek("After Create");
 #endif
@@ -592,7 +592,7 @@ namespace Blueprint41.Persistence
 
         public void Remove(Relationship relationship, OGM? inItem, OGM? outItem, DateTime? moment, bool timedependent)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             Checks(relationship, inItem, outItem);
 
@@ -602,7 +602,7 @@ namespace Blueprint41.Persistence
                 Remove(trans, relationship, inItem, outItem);
 
         }
-        protected void Remove(Transaction trans, Relationship relationship, OGM? inItem, OGM? outItem)
+        protected void Remove(TransactionBase trans, Relationship relationship, OGM? inItem, OGM? outItem)
         {
             string cypher;
             Dictionary<string, object?> parameters = new Dictionary<string, object?>();
@@ -623,9 +623,9 @@ namespace Blueprint41.Persistence
             cypher = $"MATCH ({inLabel})-[r:{relationship.Neo4JRelationshipType}]->({outLabel}) DELETE r";
 
 
-            driver.ResultCursor result = ((IStatementRunner)trans).Run(cypher, parameters);
+            driver.ResultCursor result = trans.RunStatement(cypher, parameters);
         }
-        protected void Remove(Transaction trans, Relationship relationship, OGM? inItem, OGM? outItem, DateTime moment)
+        protected void Remove(TransactionBase trans, Relationship relationship, OGM? inItem, OGM? outItem, DateTime moment)
         {
             long momentConv = Conversion<DateTime, long>.Convert(moment);
             if (momentConv >= Conversion.MaxDateTimeInMS)
@@ -670,8 +670,8 @@ namespace Blueprint41.Persistence
             parameters.Add("moment", momentConv);
 
 
-            driver.ResultCursor deleteResult = ((IStatementRunner)trans).Run(delete, parameters);
-            driver.ResultCursor updateResult = ((IStatementRunner)trans).Run(update, parameters);
+            driver.ResultCursor deleteResult = trans.RunStatement(delete, parameters);
+            driver.ResultCursor updateResult = trans.RunStatement(update, parameters);
         }
 
         public void AddUnmanaged(Relationship relationship, OGM inItem, OGM outItem, DateTime? startDate, DateTime? endDate, Dictionary<string, object>? properties, bool fullyUnmanaged = false)
@@ -685,7 +685,7 @@ namespace Blueprint41.Persistence
             if (properties is not null && properties.Count > 0)
                 throw new NotImplementedException("Support for setting properties via the unmanaged relationship interface is not implemented yet.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             Checks(relationship, inItem, outItem);
 
@@ -709,7 +709,7 @@ namespace Blueprint41.Persistence
                 parameters.Add("MinDateTime", Conversion<DateTime, long>.Convert(DateTime.MinValue));
                 parameters.Add("MaxDateTime", Conversion<DateTime, long>.Convert(DateTime.MaxValue));
 
-                driver.ResultCursor result = ((IStatementRunner)trans).Run(find, parameters);
+                driver.ResultCursor result = trans.RunStatement(find, parameters);
                 driver.Record? record = result.FirstOrDefault();
                 int count = record?["Count"].As<int>() ?? 0;
                 if (count > 0)
@@ -733,7 +733,7 @@ namespace Blueprint41.Persistence
                     relationship.StartDate,
                     relationship.EndDate);
 
-                ((IStatementRunner)trans).Run(delete, parameters);
+                trans.RunStatement(delete, parameters);
             }
 
             string match = string.Format("MATCH (in:{0}) WHERE in.{1} = $inKey MATCH (out:{2}) WHERE out.{3} = $outKey",
@@ -744,7 +744,7 @@ namespace Blueprint41.Persistence
             string create = string.Format("CREATE (in)-[outr:{0} $node]->(out)", relationship.Neo4JRelationshipType);
 
             Dictionary<string, object> node = new Dictionary<string, object>();
-            node.Add(relationship.CreationDate, Conversion<DateTime, long>.Convert(Transaction.RunningTransaction.TransactionDate));
+            node.Add(relationship.CreationDate, Conversion<DateTime, long>.Convert(TransactionBase.RunningTransaction.TransactionDate));
             if (relationship.IsTimeDependent)
             {
                 node.Add(relationship.StartDate, Conversion<DateTime, long>.Convert(startDate ?? DateTime.MinValue));
@@ -759,7 +759,7 @@ namespace Blueprint41.Persistence
             string query = match + "\r\n" + create;
 
 
-            ((IStatementRunner)trans).Run(query, parameters2);
+            trans.RunStatement(query, parameters2);
 
         }
         public void RemoveUnmanaged(Relationship relationship, OGM inItem, OGM outItem, DateTime? startDate)
@@ -770,7 +770,7 @@ namespace Blueprint41.Persistence
             if (inEntity.Key is null || outEntity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             Checks(relationship, inItem, outItem);
 
@@ -793,7 +793,7 @@ namespace Blueprint41.Persistence
             parameters.Add("minDateTime", Conversion<DateTime, long>.Convert(DateTime.MinValue));
 
 
-            ((IStatementRunner)trans).Run(match, parameters);
+            trans.RunStatement(match, parameters);
 
         }
         

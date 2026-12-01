@@ -230,7 +230,7 @@ if (!DALModel.IsAbstract)
         }
         private static Lazy<Dictionary<string, <#= DALModel.Key.SystemReturnType #>>> <#= DALModel.ClassName #>CacheBy<#= attr.Name #> = new  Lazy<Dictionary<string, <#= DALModel.Key.SystemReturnType #>>>(delegate()
         {
-            using (Transaction.Begin())
+            using (Blueprint41.Blocking.Transaction.Begin<<#= Datastore.GetType().FullName.Replace("+", ".") #>>())
             {
                 return GetAll().ToDictionary(key => key.<#= attr.Name #>, value => value.<#= DALModel.Key.Name #>);
             }
@@ -645,7 +645,7 @@ if (!DALModel.IsAbstract)
                 if (attr.Relationship.IsTimeDependent)
                 {
 #>
-        public <#= attr.OuterReturnType #> <#= attr.Name #> { get { return Get<#= attr.Name #>(Transaction.Current?.TransactionDate ?? DateTime.UtcNow); } set { Set<#= attr.Name #>(value, Transaction.Current?.TransactionDate ?? DateTime.UtcNow); } }
+        public <#= attr.OuterReturnType #> <#= attr.Name #> { get { return Get<#= attr.Name #>(TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow); } set { Set<#= attr.Name #>(value, TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow); } }
         public <#= attr.OuterReturnType #> Get<#= attr.Name #>(DateTime moment)
         {
             return ((ILookupHelper<<#= attr.OuterReturnType #>>)InnerData.<#= attr.Name #>).GetItem(moment);
@@ -1009,7 +1009,7 @@ if (!DALModel.IsAbstract)
         public void Add<#= attr.Name.ToSingular() #>(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>)
         {
             if (moment is null)
-                moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
+                moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
 <#
@@ -1194,7 +1194,7 @@ if (!DALModel.IsAbstract)
         public <#= attr.Relationship.Name #> <#= attr.Name #>Relation(DateTime? moment = null)
         {
             if (moment is null)
-                moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
+                moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             return <#= attr.Relationship.Name #>.Load(_query<#= attr.Name #>Relation.Value, ("key", <#= DALModel.Key.Name #>), ("moment", moment)).FirstOrDefault();
         }
@@ -1248,7 +1248,7 @@ if (!DALModel.IsAbstract)
         public <#= attr.Relationship.Name #> Get<#= attr.Name #>If(DateTime? moment, Func<<#= attr.Relationship.Name #>.Alias, QueryCondition> expression)
         {
             if (moment is null)
-                moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
+                moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             var query = Cypher
 <#
@@ -1276,7 +1276,7 @@ if (!DALModel.IsAbstract)
         public <#= attr.Relationship.Name #> Get<#= attr.Name #>If(DateTime? moment, Func<<#= attr.Relationship.Name #>.Alias, QueryCondition[]> expression)
         {
             if (moment is null)
-                moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
+                moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             var query = Cypher
 <#
@@ -1387,7 +1387,7 @@ if (!DALModel.IsAbstract)
         public void Set<#= attr.Name #>(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>)
         {
             if (moment is null)
-                moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
+                moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
 <#

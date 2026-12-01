@@ -18,6 +18,7 @@ using Datastore.Query;
 using NUnit.Framework;
 
 using node = Datastore.Query.Node;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -41,7 +42,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 // Insert
                 Person a;
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
 
                     a = new Person()
@@ -67,7 +68,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.Throws<InvalidOperationException>(() => Person.Load(key));
 
                 Person? b;
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Load
                     b = Person.Load(key);
@@ -83,7 +84,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 output.AssertNodeUpdated("Person");
 
                 Person? c;
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     c = Person.Load(key);
                     Assert.IsNotNull(c);
@@ -97,7 +98,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 output.AssertRelationshipDeleted("Person", "EATS_AT", "Restaurant");
 
                 Person? d;
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     // Load
                     d = Person.Load(key);
@@ -117,7 +118,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Restaurant r1, r2;
 
                 // adding relationships per entity
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     p1 = new Person()
                     {
@@ -161,7 +162,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 string key4 = GetAndCheckKey(r1);
 
 
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     p2 = new Person()
                     {
@@ -199,7 +200,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
 
                 // Update
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
 
                     Person? person = Person.Load(key5);
@@ -224,7 +225,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 output.AssertNodeUpdated("Restaurant");
 
                 // Check properties are updated after reloading
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Person? p = Person.Load(key5);
                     Assert.IsNotNull(p);
@@ -239,7 +240,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 }
 
                 // Removing relationships by setting
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person? p = Person.Load(key5);
                     Assert.IsNotNull(p);
@@ -259,7 +260,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
 
                 // Removing relationships via properties
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person? p = Person.Load(key5);
                     Assert.IsNotNull(p);
@@ -287,7 +288,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
 
                 // Removing relationships and nodes via properties
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person? p = Person.Load(key5);
                     Assert.IsNotNull(p);
@@ -324,7 +325,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
 
                 // Removing node with existing relationship
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     //load before deleting
                     Person? p = Person.Load(key5);
@@ -358,7 +359,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -398,7 +399,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 }
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
 #pragma warning disable CS0168 // Variable is declared but never used
                 ICompiled compiled;
@@ -488,7 +489,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -535,7 +536,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     ICompiled compiled = Cypher
                                 .Match(node.Person.Alias(out PersonAlias p))
@@ -641,7 +642,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -688,7 +689,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     // Force to use index
                     ICompiled compiled = Cypher

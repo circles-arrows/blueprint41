@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Collections.Generic;
 using driver = Blueprint41.Persistence;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.Refactoring
 {
@@ -138,7 +139,7 @@ namespace Blueprint41.Refactoring
 
         private void WithStatementRunner(Action<IStatementRunner> action)
         {
-            IStatementRunner? runner = Transaction.Current as IStatementRunner ?? Session.Current;
+            IStatementRunner? runner = TransactionBase.Current as IStatementRunner ?? SessionBase.Current as IStatementRunner;
             if (runner is not null)
             {
                 action(runner);
@@ -153,7 +154,7 @@ namespace Blueprint41.Refactoring
         }
         private T WithStatementRunner<T>(Func<IStatementRunner, T> action)
         {
-            IStatementRunner? runner = Transaction.Current as IStatementRunner ?? Session.Current;
+            IStatementRunner? runner = TransactionBase.Current as IStatementRunner ?? SessionBase.Current as IStatementRunner;
             if (runner is not null)
             {
                 return action(runner);

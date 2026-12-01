@@ -10,21 +10,16 @@ using Blueprint41.Persistence;
 
 namespace Blueprint41
 {
-    public class Session : DisposableScope<Session>, IStatementRunner, IStatementRunnerAsync
+    /// <summary>
+    /// Flavor neutral base class for <see cref="Blocking.Session"/> and <see cref="Async.AsyncSession"/>.
+    /// <para>Members that touch the database are not public here, the derived classes expose either the blocking or the async flavor of them.</para>
+    /// </summary>
+    public abstract class SessionBase : DisposableScope<SessionBase>
     {
         public DriverSession? DriverSession { get; set; }
-        public IQueryRunner? StatementRunner => DriverSession;
+        protected IQueryRunner? StatementRunner => DriverSession;
 
-        static internal Session Get(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
-        {
-            Session session = new Session(model, readwrite, optimize, logger);
-            session.Attach();
-            session.TransactionDate = DateTime.UtcNow;
-
-            return session;
-        }
-
-        private Session(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
+        protected SessionBase(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
         {
             Logger = logger;
             OptimizeFor = optimize;
@@ -32,6 +27,16 @@ namespace Blueprint41
 
             Model = model;
         }
+
+        /// <summary>
+        /// Makes this session the ambient (running) session. Must be called once by the factory method that creates the session.
+        /// </summary>
+        protected void Activate()
+        {
+            Attach();
+            TransactionDate = DateTime.UtcNow;
+        }
+
         protected override void Initialize()
         {
             AccessMode accessMode = (ReadWriteMode == ReadWriteMode.ReadWrite) ? AccessMode.Write : AccessMode.Read;
@@ -58,10 +63,10 @@ namespace Blueprint41
 
         #region Session Logic
 
-        public Session WithConsistency(params Bookmarks[] consistency)
+        protected void ApplyConsistency(Bookmarks[] consistency)
         {
             if (consistency.Length == 0)
-                return this;
+                return;
 
             if (Consistency is null && consistency.Length == 1)
             {
@@ -99,13 +104,11 @@ namespace Blueprint41
 
                 Consistency = PersistenceProvider.FromToken(hashset.ToArray());
             }
-
-            return this;
         }
-        public Session WithConsistency(params string[] consistencyTokens)
+        protected void ApplyConsistency(string[] consistencyTokens)
         {
             if (consistencyTokens.Length == 0)
-                return this;
+                return;
 
             HashSet<string> hashset = new HashSet<string>();
 
@@ -132,36 +135,15 @@ namespace Blueprint41
             }
 
             Consistency = PersistenceProvider.FromToken(hashset.ToArray());
-
-            return this;
         }
         protected internal Bookmarks? Consistency;
 
-        static public Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunnerAsync)RunningSession).RunAsync(cypher, memberName, sourceFilePath,sourceLineNumber);
-        static public Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunnerAsync)RunningSession).RunAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
-        static public ResultCursor Run(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunner)RunningSession).Run(cypher, memberName, sourceFilePath, sourceLineNumber);
-        static public ResultCursor Run(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunner)RunningSession).Run(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal ResultCursor Run(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatement(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal ResultCursor Run(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatement(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
 
-        Task<ResultCursor> IStatementRunnerAsync.RunAsync(string cypher, string memberName, string sourceFilePath, int sourceLineNumber)
-        {
-            if (PersistenceProvider.IsVoidProvider)
-            {
-#if DEBUG
-                Logger?.Start();
-                if (Logger is not null)
-                    Logger.Stop(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-#endif
-                return Task.FromResult(new ResultCursor());
-            }
-            else
-            {
-                if (StatementRunner is null)
-                    throw new InvalidOperationException("The current transaction was already committed or rolled back.");
-
-                return StatementRunner.RunAsync(cypher);
-            }
-        }
-        Task<ResultCursor> IStatementRunnerAsync.RunAsync(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
+        protected internal Task<ResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             if (PersistenceProvider.IsVoidProvider)
             {
@@ -184,26 +166,7 @@ namespace Blueprint41
                     return StatementRunner.RunAsync(cypher, parameters);
             }
         }
-        ResultCursor IStatementRunner.Run(string cypher, string memberName, string sourceFilePath, int sourceLineNumber)
-        {
-            if (PersistenceProvider.IsVoidProvider)
-            {
-#if DEBUG
-                Logger?.Start();
-                if (Logger is not null)
-                    Logger.Stop(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-#endif
-                return new ResultCursor();
-            }
-            else
-            {
-                if (StatementRunner is null)
-                    throw new InvalidOperationException("The current transaction was already committed or rolled back.");
-
-                return StatementRunner.Run(cypher);
-            }
-        }
-        ResultCursor IStatementRunner.Run(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
+        protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             if (PersistenceProvider.IsVoidProvider)
             {
@@ -227,14 +190,18 @@ namespace Blueprint41
             }
         }
 
-        public static Session RunningSession
+        /// <summary>
+        /// The ambient session, regardless of its flavor.
+        /// <para>Use <see cref="Blocking.Session.RunningSession"/> or <see cref="Async.AsyncSession.RunningSession"/> to get it as the flavor you need.</para>
+        /// </summary>
+        public static SessionBase RunningSession
         {
             get
             {
-                Session? session = Current;
+                SessionBase? session = Current;
 
                 if (session is null)
-                    throw new InvalidOperationException("There is no session, you should create one first -> using (DatastoreModel.BeginSession()) { ... }");
+                    throw new InvalidOperationException("There is no session, you should create one first -> using (Session.Begin<TModel>()) { ... } or await using (AsyncSession.Begin<TModel>()) { ... }");
 
                 return session;
             }

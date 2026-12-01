@@ -14,7 +14,7 @@ This folder contains version 2 of Blueprint41. The solution is `Blueprint41 vers
   - schema version control + type-safe queries,
   - or schema version control + entities + type-safe queries.
 - **One package for every Neo4j driver version**: version 1 needed a separate package per Neo4j driver version; version 2 binds at runtime to the driver the application references.
-- **Multiple databases / models**: transactions are started from a model (`MyModel.BeginTransaction()` instead of v1's `Transaction.Begin()`), so an application can use several models, each connected to its own database.
+- **Multiple databases / models**: transactions are started for a model (`Transaction.Begin<MyModel>()` instead of v1's `Transaction.Begin()`), so an application can use several models, each connected to its own database.
 - **Simpler events**: only `OnNew`, `OnBegin` and `OnCommit` are kept (see below).
 
 Planned work is listed in [ROADMAP.md](ROADMAP.md).
@@ -70,7 +70,7 @@ Because the code is generated from the model, the compiler tells you which code 
 
 ### 6. Unit of work with transactions
 
-Data is read and changed inside an ambient `Session` or `Transaction` that is started from a model (`using (MyModel.BeginTransaction())` or `await using (MyModel.BeginTransactionAsync())`). Everything inside that block (same thread or async context) goes to the database of that model. Each model connects to one database, and an application can use several models, and therefore several databases, side by side. Loaded objects are tracked in the transaction, changes are kept in memory and written to the database on `Transaction.Flush()` / `Transaction.Commit()` (or their async counterparts). Features include:
+Data is read and changed inside an ambient session or transaction that is started for a model. Blocking code uses `Session` / `Transaction` from the `Blueprint41.Blocking` namespace (`using (Transaction.Begin<MyModel>()) { ... Transaction.Commit(); }`), async code uses `AsyncSession` / `AsyncTransaction` from the `Blueprint41.Async` namespace (`await using (AsyncTransaction.Begin<MyModel>()) { ... await AsyncTransaction.CommitAsync(); }`). The blocking classes only expose blocking members and the async classes only async members, and each throws when it is used inside a scope of the other flavor. Everything inside that block (same thread or async context) goes to the database of that model. Each model connects to one database, and an application can use several models, and therefore several databases, side by side. Loaded objects are tracked in the transaction, changes are kept in memory and written to the database on `Transaction.Flush()` / `Transaction.Commit()` (or `AsyncTransaction.FlushAsync()` / `AsyncTransaction.CommitAsync()`). Features include:
 
 - Identity map: an object is loaded only once per transaction.
 - Lazy loading of properties and relationship collections (blocking flavor).
@@ -108,8 +108,8 @@ Driver.Configure<Neo4j.Driver.IDriver>();
 // 2. Connect the model; this also upgrades the database to the latest model version.
 MyModel.Connect(new Uri("bolt://localhost:7687"), AuthToken.Basic("neo4j", "password"));
 
-// 3. Work with generated entities inside a transaction.
-using (MyModel.BeginTransaction())
+// 3. Work with generated entities inside a transaction (using Blueprint41.Blocking;).
+using (Transaction.Begin<MyModel>())
 {
 	Person person = new Person() { Name = "Keanu Reeves" };
 	person.ActedInMovies.Add(Movie.Load(matrixUid));

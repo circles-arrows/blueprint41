@@ -698,7 +698,7 @@ namespace Blueprint41
         {
             //Parent.EnsureSchemaMigration();
 
-            DynamicEntity entity = new DynamicEntity(Transaction.Current, this, Parent.Parser.ShouldExecute, node);
+            DynamicEntity entity = new DynamicEntity(TransactionBase.Current, this, Parent.Parser.ShouldExecute, node);
 
             object? key = entity.GetKey();
             if (key is null)
@@ -734,14 +734,14 @@ namespace Blueprint41
                 throw new InvalidCastException(string.Format("The key for entity '{0}' is of type '{1}', but the supplied key is of type '{2}'.", Name, Key.SystemReturnType.Name, key.GetType().Name));
 
             if (Parent.IsDataMigration)
-                return DynamicEntity.Load(Transaction.RunningTransaction, this, key);
+                return DynamicEntity.Load(TransactionBase.RunningTransaction, this, key);
 
             DynamicEntity? value;
             if (!staticData.TryGetValue(key, out value))
                 throw new ArgumentOutOfRangeException($"Only statically created data (via the upgrade script) can be loaded here.");
 
             if (Parent.Parser.ShouldExecute)
-                return DynamicEntity.Load(Transaction.RunningTransaction, this, key);
+                return DynamicEntity.Load(TransactionBase.RunningTransaction, this, key);
             else
                 return value;
         }
@@ -764,13 +764,13 @@ namespace Blueprint41
                 throw new InvalidCastException(string.Format("The key for entity '{0}' is of type '{1}', but the supplied key is of type '{2}'.", Name, Key.SystemReturnType.Name, key.GetType().Name));
 
             if (Parent.IsDataMigration)
-                DynamicEntity.Delete(Transaction.RunningTransaction, this, key);
+                DynamicEntity.Delete(TransactionBase.RunningTransaction, this, key);
 
             if (!staticData.Remove(key))
                 throw new ArgumentOutOfRangeException($"Only statically created data (via the upgrade script) can be deleted here.");
 
             if (Parent.Parser.ShouldExecute)
-                DynamicEntity.Delete(Transaction.RunningTransaction, this, key);
+                DynamicEntity.Delete(TransactionBase.RunningTransaction, this, key);
         }
 
         /// <summary>
@@ -972,7 +972,7 @@ namespace Blueprint41
             add { onNew += value; }
             remove { onNew -= value; }
         }
-        internal void RaiseOnNew(OgmClass sender, Transaction trans)
+        internal void RaiseOnNew(OgmClass sender, TransactionBase trans)
         {
             EntityEventArgs args = EntityEventArgs.CreateInstance(EventTypeEnum.OnNew, sender, trans, true);
             if (!trans.FireEntityEvents)
@@ -1392,7 +1392,7 @@ namespace Blueprint41
             if (method is null)
                 throw new NotSupportedException($"{flavor} code not generated.");
 
-            return Transaction.Execute(() => method.Invoke(), eventOptions);
+            return TransactionBase.Execute(() => method.Invoke(), eventOptions);
         }
         private readonly RuntimeRegistered<Func<OGM>?> activator = new RuntimeRegistered<Func<OGM>?>();
 
@@ -1406,7 +1406,7 @@ namespace Blueprint41
                 return null;
 
             if (locked || item.PersistenceState != PersistenceState.DoesntExist)
-                Transaction.RunningTransaction.NodePersistenceProvider.Load(item, locked);
+                TransactionBase.RunningTransaction.NodePersistenceProvider.Load(item, locked);
 
             if (item.PersistenceState != PersistenceState.New && item.PersistenceState != PersistenceState.DoesntExist)
                 return item;
@@ -1418,7 +1418,7 @@ namespace Blueprint41
             if (key is null)
                 return null;
 
-            OGM? instance = (OGM?)Transaction.RunningTransaction.GetEntityByKey(Name, key, EntityFlavor.Blocking);
+            OGM? instance = (OGM?)TransactionBase.RunningTransaction.GetEntityByKey(Name, key, EntityFlavor.Blocking);
             if (instance is not null)
                 return instance;
 

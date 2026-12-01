@@ -15,6 +15,7 @@ using driver = Neo4j.Driver;
 using Blueprint41.Refactoring;
 using Blueprint41.UnitTest.DataStore;
 using Blueprint41.UnitTest.Helper;
+using Blueprint41.Blocking;
 
 
 namespace Blueprint41.UnitTest.Tests.Blocking
@@ -784,7 +785,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
         private IndexAssert() 
         {
-            using (MockModel.BeginSession())
+            using (Session.Begin<MockModel>())
             {   
                 var constraints = Session.Run(SHOW_CONSTRAINTS);
 

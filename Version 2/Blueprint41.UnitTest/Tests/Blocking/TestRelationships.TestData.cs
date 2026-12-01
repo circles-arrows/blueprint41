@@ -16,6 +16,7 @@ using NUnit.Framework;
 using NUnit.Framework.Internal;
 
 using ClientException = Neo4j.Driver.ClientException;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -63,7 +64,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             public static Uids SetupDb()
             {
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     #region Movies
 
@@ -590,7 +591,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
         private void SetupTestDataSet()
         {
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 // Person lives in
                 foreach ((Person person, List<(DateTime from, DateTime till)> relations, City city, Dictionary<string, object> properties) data in SampleDataLivesIn())

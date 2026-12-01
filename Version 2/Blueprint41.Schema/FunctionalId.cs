@@ -104,7 +104,7 @@ namespace Blueprint41
         /// <returns>The next functional id</returns>
         public string NextFunctionId()
         {
-            return Transaction.RunningTransaction.NodePersistenceProvider.NextFunctionID(this);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.NextFunctionID(this);
         }
         /// <summary>
         /// Get the next functional id
@@ -112,7 +112,7 @@ namespace Blueprint41
         /// <returns>The next functional id</returns>
         public Task<string> NextFunctionIdAsync()
         {
-            return Transaction.RunningTransaction.NodePersistenceProvider.NextFunctionIDAsync(this);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.NextFunctionIDAsync(this);
         }
 
         #endregion

@@ -12,12 +12,16 @@ using System.Collections.ObjectModel;
 
 namespace Blueprint41
 {
-    public class Transaction : DisposableScope<Transaction>, IStatementRunner, IStatementRunnerAsync
+    /// <summary>
+    /// Flavor neutral base class for <see cref="Blocking.Transaction"/> and <see cref="Async.AsyncTransaction"/>.
+    /// <para>Members that touch the database are not public here, the derived classes expose either the blocking or the async flavor of them.</para>
+    /// </summary>
+    public abstract class TransactionBase : DisposableScope<TransactionBase>
     {
         public DriverSession? DriverSession { get; set; }
-        
-        
-        public virtual DriverTransaction? GetDriverTransaction()
+
+
+        protected virtual DriverTransaction? GetDriverTransaction()
         {
             if (!InTransaction)
                 return null;
@@ -27,7 +31,7 @@ namespace Blueprint41
 
             return _driverTransaction;
         }
-        public virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
+        protected virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
         {
             if (!InTransaction)
                 return null;
@@ -39,19 +43,10 @@ namespace Blueprint41
         }
         protected DriverTransaction? _driverTransaction = null;
 
-        public IQueryRunner? GetStatementRunner() => GetDriverTransaction() as IQueryRunner ?? DriverSession;
-        public async Task<IQueryRunner?> GetStatementRunnerAsync() => (await GetDriverTransactionAsync()) as IQueryRunner ?? DriverSession;
+        protected IQueryRunner? GetStatementRunner() => GetDriverTransaction() as IQueryRunner ?? DriverSession;
+        protected async Task<IQueryRunner?> GetStatementRunnerAsync() => (await GetDriverTransactionAsync()) as IQueryRunner ?? DriverSession;
 
-        static internal Transaction Get(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
-        {
-            Transaction transaction = new Transaction(model, readwrite, optimize, logger);
-            transaction.Attach();
-            transaction.TransactionDate = DateTime.UtcNow;
-            transaction.FireEvents = EventOptions.AllEvents;
-
-            return transaction;
-        }
-        protected Transaction(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
+        protected TransactionBase(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
         {
             Logger = logger;
             OptimizeFor = optimize;
@@ -62,6 +57,16 @@ namespace Blueprint41
             Model = model;
 
             RaiseOnBegin();
+        }
+
+        /// <summary>
+        /// Makes this transaction the ambient (running) transaction. Must be called once by the factory method that creates the transaction.
+        /// </summary>
+        protected void Activate()
+        {
+            Attach();
+            TransactionDate = DateTime.UtcNow;
+            FireEvents = EventOptions.AllEvents;
         }
 
         protected override void Initialize()
@@ -88,38 +93,10 @@ namespace Blueprint41
 
         #region Transaction Logic
 
-        //public static Transaction Begin()
-        //{
-        //    return Begin(true, OptimizeFor.PartialSubGraphAccess);
-        //}
-        //public static Transaction Begin(bool readWriteMode)
-        //{
-        //    return Begin(readWriteMode, OptimizeFor.PartialSubGraphAccess);
-        //}
-        //public static Transaction Begin(OptimizeFor mode)
-        //{
-        //    return Begin(true, mode);
-        //}
-        //public static Transaction Begin(bool readWriteMode, OptimizeFor mode)
-        //{
-        //    if (PersistenceProvider.CurrentPersistenceProvider is null)
-        //        throw new InvalidOperationException("PersistenceProviderFactory should be set before you start doing transactions.");
-
-        //    Transaction trans = PersistenceProvider.CurrentPersistenceProvider.NewTransaction(readWriteMode);
-        //    trans.RaiseOnBegin();
-        //    trans.Attach();
-        //    trans.TransactionDate = DateTime.UtcNow;
-        //    trans.Mode = mode;
-        //    trans.FireEvents = EventOptions.AllEvents;
-
-        //    return trans;
-        //}
-
-
-        public Transaction WithConsistency(params Bookmarks[] consistency)
+        protected void ApplyConsistency(Bookmarks[] consistency)
         {
             if (consistency.Length == 0)
-                return this;
+                return;
 
             if (Consistency is null && consistency.Length == 1)
             {
@@ -157,13 +134,11 @@ namespace Blueprint41
 
                 Consistency = PersistenceProvider.FromToken(hashset.ToArray());
             }
-
-            return this;
         }
-        public Transaction WithConsistency(params string[] consistencyTokens)
+        protected void ApplyConsistency(string[] consistencyTokens)
         {
             if (consistencyTokens.Length == 0)
-                return this;
+                return;
 
             HashSet<string> hashset = new HashSet<string>();
 
@@ -190,38 +165,15 @@ namespace Blueprint41
             }
 
             Consistency = PersistenceProvider.FromToken(hashset.ToArray());
-
-            return this;
         }
         protected internal Bookmarks? Consistency;
 
-        static public Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunnerAsync)RunningTransaction).RunAsync(cypher, memberName, sourceFilePath, sourceLineNumber);
-        static public Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunnerAsync)RunningTransaction).RunAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
-        static public ResultCursor Run(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunner)RunningTransaction).Run(cypher, memberName, sourceFilePath, sourceLineNumber);
-        static public ResultCursor Run(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => ((IStatementRunner)RunningTransaction).Run(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal ResultCursor Run(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatement(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal ResultCursor Run(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatement(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
 
-        async Task<ResultCursor> IStatementRunnerAsync.RunAsync(string cypher, string memberName, string sourceFilePath, int sourceLineNumber)
-        {
-            if (PersistenceProvider.IsVoidProvider)
-            {
-#if DEBUG
-                Logger?.Start();
-                if (Logger is not null)
-                    Logger.Stop(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-#endif
-                return new ResultCursor();
-            }
-            else
-            {
-                IQueryRunner? runner = await GetStatementRunnerAsync();
-
-                if (runner is null)
-                    throw new InvalidOperationException("The current transaction was already committed or rolled back.");
-
-                return await runner.RunAsync(cypher);
-            }
-        }
-        async Task<ResultCursor> IStatementRunnerAsync.RunAsync(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
+        protected internal async Task<ResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             if (PersistenceProvider.IsVoidProvider)
             {
@@ -246,28 +198,7 @@ namespace Blueprint41
                     return await runner.RunAsync(cypher, parameters);
             }
         }
-        ResultCursor IStatementRunner.Run(string cypher, string memberName, string sourceFilePath, int sourceLineNumber)
-        {
-            if (PersistenceProvider.IsVoidProvider)
-            {
-#if DEBUG
-                Logger?.Start();
-                if (Logger is not null)
-                    Logger.Stop(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-#endif
-                return new ResultCursor();
-            }
-            else
-            {
-                IQueryRunner? runner = GetStatementRunner();
-
-                if (runner is null)
-                    throw new InvalidOperationException("The current transaction was already committed or rolled back.");
-
-                return runner.Run(cypher);
-            }
-        }
-        ResultCursor IStatementRunner.Run(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
+        protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             if (PersistenceProvider.IsVoidProvider)
             {
@@ -303,14 +234,14 @@ namespace Blueprint41
             lock (functionalId)
             {
                 string getFidQuery = $"CALL blueprint41.functionalid.current('{functionalId.Label}')";
-                ResultCursor result = Run(getFidQuery);
+                ResultCursor result = RunStatement(getFidQuery);
                 Record? record = result.FirstOrDefault();
                 long? currentFid = record?["Sequence"].As<long?>();
                 if (currentFid.HasValue)
                     functionalId.SeenUid(currentFid.Value);
 
                 string setFidQuery = $"CALL blueprint41.functionalid.setSequenceNumber('{functionalId.Label}', {functionalId.highestSeenId}, {(functionalId.Format == IdFormat.Numeric).ToString().ToLowerInvariant()})";
-                Run(setFidQuery);
+                RunStatement(setFidQuery);
                 functionalId.wasApplied = true;
                 functionalId.highestSeenId = -1;
             }
@@ -327,14 +258,14 @@ namespace Blueprint41
             //lock (functionalId)
             {
                 string getFidQuery = $"CALL blueprint41.functionalid.current('{functionalId.Label}')";
-                ResultCursor result = await RunAsync(getFidQuery);
+                ResultCursor result = await RunStatementAsync(getFidQuery);
                 Record? record = await result.FirstOrDefaultAsync();
                 long? currentFid = record?["Sequence"].As<long?>();
                 if (currentFid.HasValue)
                     functionalId.SeenUid(currentFid.Value);
 
                 string setFidQuery = $"CALL blueprint41.functionalid.setSequenceNumber('{functionalId.Label}', {functionalId.highestSeenId}, {(functionalId.Format == IdFormat.Numeric).ToString().ToLowerInvariant()})";
-                await RunAsync(setFidQuery);
+                await RunStatementAsync(setFidQuery);
                 functionalId.wasApplied = true;
                 functionalId.highestSeenId = -1;
             }
@@ -565,21 +496,17 @@ namespace Blueprint41
                 }
             }
         }
-        public static void Flush()
+        protected internal void FlushCore()
         {
-            Transaction trans = RunningTransaction;
-
-            trans.FlushInternal();
+            FlushInternal();
         }
-        public static Task FlushAsync()
+        protected internal Task FlushCoreAsync()
         {
-            Transaction trans = RunningTransaction;
-
-            return trans.FlushAsyncInternal();
+            return FlushAsyncInternal();
         }
-        public static void Commit()
+        protected internal void CommitCore()
         {
-            Transaction trans = RunningTransaction;
+            TransactionBase trans = this;
             bool repeat = false;
             do
             {
@@ -621,9 +548,9 @@ namespace Blueprint41
             trans.Invalidate();
             trans.InTransaction = false;
         }
-        public static async Task CommitAsync()
+        protected internal async Task CommitCoreAsync()
         {
-            Transaction trans = RunningTransaction;
+            TransactionBase trans = this;
             bool repeat = false;
             do
             {
@@ -665,31 +592,31 @@ namespace Blueprint41
             trans.Invalidate();
             trans.InTransaction = false;
         }
-        public static void Rollback()
+        protected internal void RollbackCore()
         {
-            Transaction trans = RunningTransaction;
-
-            trans.RollbackInternal();
-            trans.Invalidate();
-            trans.InTransaction = false;
+            RollbackInternal();
+            Invalidate();
+            InTransaction = false;
         }
-        public static async Task RollbackAsync()
+        protected internal async Task RollbackCoreAsync()
         {
-            Transaction trans = RunningTransaction;
-
-            await trans.RollbackAsyncInternal();
-            trans.Invalidate();
-            trans.InTransaction = false;
+            await RollbackAsyncInternal();
+            Invalidate();
+            InTransaction = false;
         }
 
-        public static Transaction RunningTransaction
+        /// <summary>
+        /// The ambient transaction, regardless of its flavor.
+        /// <para>Use <see cref="Blocking.Transaction.RunningTransaction"/> or <see cref="Async.AsyncTransaction.RunningTransaction"/> to get it as the flavor you need.</para>
+        /// </summary>
+        public static TransactionBase RunningTransaction
         {
             get
             {
-                Transaction? trans = Current;
-                
+                TransactionBase? trans = Current;
+
                 if (trans is null)
-                    throw new InvalidOperationException("There is no transaction, you should create one first -> using (DatastoreModel.BeginTransaction()) { ... Transaction.Commit(); }");
+                    throw new InvalidOperationException(NoTransactionMessage);
 
                 if (!trans.InTransaction)
                     throw new InvalidOperationException("The transaction was already committed or rolled back.");
@@ -697,6 +624,7 @@ namespace Blueprint41
                 return trans;
             }
         }
+        internal const string NoTransactionMessage = "There is no transaction, you should create one first -> using (Transaction.Begin<TModel>()) { ... Transaction.Commit(); } or await using (AsyncTransaction.Begin<TModel>()) { ... await AsyncTransaction.CommitAsync(); }";
 
         public bool InTransaction { get; private set; }
         public DateTime TransactionDate { get; protected set; }
@@ -783,7 +711,7 @@ namespace Blueprint41
         protected override void Cleanup()
         {
             if (InTransaction)
-                Rollback();
+                RollbackCore();
 
             DriverTransaction? t = GetDriverTransaction();
             if (t is not null)
@@ -1081,7 +1009,7 @@ namespace Blueprint41
 
         public static void Execute(Action action, EventOptions withEvents = EventOptions.GraphEvents)
         {
-            Transaction trans = RunningTransaction;
+            TransactionBase trans = RunningTransaction;
             EventOptions oldValue = trans.FireEvents;
             trans.FireEvents = withEvents;
 
@@ -1100,7 +1028,7 @@ namespace Blueprint41
                 return default!;
 
             T result;
-            Transaction trans = RunningTransaction;
+            TransactionBase trans = RunningTransaction;
             EventOptions oldValue = trans.FireEvents;
             trans.FireEvents = withEvents;
 

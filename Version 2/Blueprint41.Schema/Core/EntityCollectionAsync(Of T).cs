@@ -404,7 +404,7 @@ namespace Blueprint41.Core
                 return this;
             }
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             if (trans.OptimizeFor == OptimizeFor.RecursiveSubGraphAccess)
             {
                 await trans.LoadAllAsync(this);

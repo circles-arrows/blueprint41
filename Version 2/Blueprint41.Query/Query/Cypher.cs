@@ -36,7 +36,7 @@ namespace Blueprint41.Query
         {
             get
             {
-                return new Query(Transaction.RunningTransaction.PersistenceProvider);
+                return new Query(TransactionBase.RunningTransaction.PersistenceProvider);
             }
         }
 
@@ -44,7 +44,7 @@ namespace Blueprint41.Query
         {
             get
             {
-                return new Query(Transaction.RunningTransaction.PersistenceProvider);
+                return new Query(TransactionBase.RunningTransaction.PersistenceProvider);
             }
         }
 

@@ -837,8 +837,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(">>(delegate()\r\n        {\r\n            using (Transaction.Begin())\r\n            {\r" +
-                    "\n                return GetAll().ToDictionary(key => key.");
+            this.Write(">>(delegate()\r\n        {\r\n            using (Blueprint41.Blocking.Transaction.Begin<");
+            
+            #line 233 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
+            this.Write(this.ToStringHelper.ToStringWithCulture(Datastore.GetType().FullName.Replace("+", ".")));
+            
+            #line default
+            #line hidden
+            this.Write(">())\r\n            {\r\n                return GetAll().ToDictionary(key => key.");
             
             #line 235 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -2066,14 +2072,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write("(Transaction.Current?.TransactionDate ?? DateTime.UtcNow); } set { Set");
+            this.Write("(TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow); } set { Set");
             
             #line 648 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
-            this.Write("(value, Transaction.Current?.TransactionDate ?? DateTime.UtcNow); } }\r\n        pu" +
+            this.Write("(value, TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow); } }\r\n        pu" +
                     "blic ");
             
             #line 649 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
@@ -3802,7 +3808,7 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            if (moment is null)\r\n                moment = Transacti" +
-                    "on.Current?.TransactionDate ??  DateTime.UtcNow;\r\n\r\n            Dictionary<strin" +
+                    "onBase.Current?.TransactionDate ??  DateTime.UtcNow;\r\n\r\n            Dictionary<strin" +
                     "g, object> properties = new Dictionary<string, object>();\r\n");
             
             #line 1015 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
@@ -4626,7 +4632,7 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write("Relation(DateTime? moment = null)\r\n        {\r\n            if (moment is null)\r\n  " +
-                    "              moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;" +
+                    "              moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;" +
                     "\r\n\r\n            return ");
             
             #line 1199 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
@@ -4899,7 +4905,7 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write(".Alias, QueryCondition> expression)\r\n        {\r\n            if (moment is null)\r\n" +
-                    "                moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNo" +
+                    "                moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNo" +
                     "w;\r\n\r\n            var query = Cypher\r\n");
             
             #line 1254 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
@@ -5034,7 +5040,7 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write(".Alias, QueryCondition[]> expression)\r\n        {\r\n            if (moment is null)" +
-                    "\r\n                moment = Transaction.Current?.TransactionDate ??  DateTime.Utc" +
+                    "\r\n                moment = TransactionBase.Current?.TransactionDate ??  DateTime.Utc" +
                     "Now;\r\n\r\n            var query = Cypher\r\n");
             
             #line 1282 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
@@ -5567,7 +5573,7 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            if (moment is null)\r\n                moment = Transacti" +
-                    "on.Current?.TransactionDate ??  DateTime.UtcNow;\r\n\r\n            Dictionary<strin" +
+                    "onBase.Current?.TransactionDate ??  DateTime.UtcNow;\r\n\r\n            Dictionary<strin" +
                     "g, object> properties = new Dictionary<string, object>();\r\n");
             
             #line 1393 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"

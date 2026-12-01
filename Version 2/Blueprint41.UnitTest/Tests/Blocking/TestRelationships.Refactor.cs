@@ -12,6 +12,7 @@ using NUnit.Framework;
 using NUnit.Framework.Internal;
 using ClientException = Neo4j.Driver.ClientException;
 using DatabaseException = Neo4j.Driver.DatabaseException;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -22,7 +23,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.That(relations.Any(rel => rel.properties.ContainsKey(nameof(PERSON_LIVES_IN.AddressLine1))), "Unexpected test-data");
@@ -31,7 +32,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(RenameAddrLine1);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.That(relations.Any(rel => rel.properties.ContainsKey("NewName")), "There should have been 'NewName' properties.");
@@ -52,7 +53,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             */
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -65,7 +66,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(MergeAddrLine1And2IntoAddrLine1);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -90,7 +91,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             */
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -103,7 +104,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(MergeAddrLine1And2IntoAddrLine2);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -128,7 +129,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -140,7 +141,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 #if NEO4J
             Execute(CompressAddrLine1);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -159,7 +160,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(WATCHED_MOVIE.Relationship);
                 Assert.IsNotNull(relations);
@@ -170,7 +171,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(ConvertMinsWatchedToString);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(WATCHED_MOVIE.Relationship);
                 Assert.IsNotNull(relations);
@@ -236,7 +237,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -247,7 +248,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(DeprecateAddrLine2And3);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -260,7 +261,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test] // Asserts done
         public void MakeNullable()
         {
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var watched = SampleDataWatchedMovies().First();
                 watched.person.WatchedMovies.Add(watched.movie);
@@ -279,7 +280,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(MakeMinutesWatchedNullable);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var watched = SampleDataWatchedMovies().First();
                 watched.person.WatchedMovies.Add(watched.movie);
@@ -294,7 +295,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             SetupTestDataSet();
 
 #if NEO4J
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -317,7 +318,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -328,7 +329,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(MakeAddrLine2MandatoryWithDefault);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -353,7 +354,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);
@@ -364,7 +365,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(SetAddrLine3FromNullToDEFAULT);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var relations = ReadAllRelations(PERSON_LIVES_IN.Relationship);
                 Assert.IsNotNull(relations);

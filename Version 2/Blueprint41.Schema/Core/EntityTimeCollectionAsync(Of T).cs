@@ -94,7 +94,7 @@ namespace Blueprint41.Core
         }
         public sealed override bool Contains(TEntity item)
         {
-            return Contains(item, Transaction.Current?.TransactionDate ?? DateTime.UtcNow);
+            return Contains(item, TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow);
         }
         public bool Contains(TEntity item, DateTime moment)
         {
@@ -188,7 +188,7 @@ namespace Blueprint41.Core
             return InnerData.GetEnumerator();
         }
 
-        public IEnumerable<TEntity> Items => GetItems(Transaction.Current?.TransactionDate ?? DateTime.UtcNow);
+        public IEnumerable<TEntity> Items => GetItems(TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow);
         public IEnumerable<TEntity> GetItems(DateTime moment)
         {
             LazyLoad();
@@ -491,7 +491,7 @@ namespace Blueprint41.Core
                 return this;
             }
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             if (trans.OptimizeFor == OptimizeFor.RecursiveSubGraphAccess)
             {
                 await trans.LoadAllAsync(this);

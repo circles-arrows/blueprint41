@@ -12,7 +12,7 @@ This document gives a mental model of the Blueprint41 version 2 code base: what 
    - schema version control + type-safe queries (`+ Query`);
    - schema version control + entities + type-safe queries (`+ OGM + Query`).
 3. **Neo4j driver version independence**. Version 1 shipped a separate driver package per Neo4j driver version, which became hard to maintain as Neo4j released drivers and servers faster. Version 2 binds at runtime to whichever `Neo4j.Driver` the application references.
-4. **Multiple databases / multiple models**. Emerged during the conversion from v1. Transactions are no longer started globally (`Transaction.Begin()` in v1), but per model (`MyModel.BeginTransaction()`). Within the transaction block (same thread or async context) all actions apply to the database of that model. An application can therefore use several models side by side, each connected to its own database. The consequence: one model targets exactly one database connection (`MyModel.Connect(...)` can only be called once per model type).
+4. **Multiple databases / multiple models**. Emerged during the conversion from v1. Transactions are no longer started globally (`Transaction.Begin()` in v1), but per model (`Transaction.Begin<MyModel>()` or `AsyncTransaction.Begin<MyModel>()`). Within the transaction block (same thread or async context) all actions apply to the database of that model. An application can therefore use several models side by side, each connected to its own database. The consequence: one model targets exactly one database connection (`MyModel.Connect(...)` can only be called once per model type).
 5. **Simplification**. Hard-to-get-right features with little use were dropped, most notably the fine-grained change events (see [3.10 Events](#310-events)).
 
 ## 1. Projects
@@ -130,7 +130,7 @@ Key ideas:
 
 | Class | Role |
 |---|---|
-| `DatastoreModel`, `DatastoreModel<TSelf>` | Model root, static access (`Model`, `Connect`, `BeginSession/Transaction[Async]`), runs the upgrade scripts (`Execute`). |
+| `DatastoreModel`, `DatastoreModel<TSelf>` | Model root, static access (`Model`, `Connect`), runs the upgrade scripts (`Execute`). |
 | `VersionAttribute` | Marks an upgrade script and its version. |
 | `Entity`, `EntityCollection` | Entity definition and collection. |
 | `Relationship`, `RelationshipCollection`, `RelationshipType` | Relationship definition. |
@@ -207,12 +207,14 @@ A provider without a URI is a "void provider": it allows using the model (e.g. f
 
 ### 3.6 Unit of work: Session and Transaction
 
-**Mental model:** All data access happens inside an *ambient* scope that is started from a specific model: `MyModel.BeginSession()` / `MyModel.BeginTransaction()` (and async variants) create the scope through that model's `PersistenceProvider` and push it onto an `AsyncLocal` stack (`DisposableScope<T>`). `Transaction.RunningTransaction` / `Session.RunningSession` find it from anywhere, also across `await`, so all actions inside the block go to the database of that model. Disposing pops the scope (and rolls back an uncommitted transaction).
+**Mental model:** All data access happens inside an *ambient* scope that is started for a specific model: `Session.Begin<MyModel>()` / `Transaction.Begin<MyModel>()` (namespace `Blueprint41.Blocking`) or `AsyncSession.Begin<MyModel>()` / `AsyncTransaction.Begin<MyModel>()` (namespace `Blueprint41.Async`) create the scope through that model's `PersistenceProvider` and push it onto an `AsyncLocal` stack (`DisposableScope<T>`). `TransactionBase.RunningTransaction` / `SessionBase.RunningSession` find it from anywhere, also across `await`, so all actions inside the block go to the database of that model. Disposing pops the scope (and rolls back an uncommitted transaction).
+
+**Flavors:** `TransactionBase` / `SessionBase` (namespace `Blueprint41`) hold the flavor-neutral state and members and keep the I/O members `protected internal`. The blocking `Transaction` / `Session` only implement `IDisposable` and expose `Flush`, `Commit`, `Rollback` and `Run`; the async `AsyncTransaction` / `AsyncSession` only implement `IAsyncDisposable` and expose `FlushAsync`, `CommitAsync`, `RollbackAsync` and `RunAsync`. So `using` on an async scope does not compile. The typed `RunningTransaction` / `RunningSession` of a flavor class throws when the ambient scope is of the other flavor, so calling `Transaction.Commit()` inside an `AsyncTransaction` (or the reverse) fails at run time instead of blocking. The namespaces keep the other flavor's classes out of sight once an application picks a style. Library internals are flavor-neutral and use `TransactionBase` directly.
 
 A `Transaction` is the unit of work:
 - **Identity map**: loaded entities are registered by `(entity name, flavor)` + key (`Register`, `GetEntityByKey`), so the same node is one object per transaction and flavor.
 - **Pending changes**: entity changes live in the entity objects; relationship changes are recorded as `RelationshipAction`s. Each action is applied in memory to already-loaded collections (`ExecuteInMemory` / replay) and to the database on flush (`ExecuteInDatastore`).
-- **Flush** (`Transaction.Flush[Async]`): validate and save changed entities (sorted by entity name and key), execute pending relationship actions, validate and execute deletes. **Commit** flushes, applies functional ids and commits the driver transaction. When the commit fails because a lock could not be acquired (`can't acquire ExclusiveLock/UpdateLock`), the transaction is restarted and the recorded work is retried.
+- **Flush** (`Transaction.Flush` / `AsyncTransaction.FlushAsync`): validate and save changed entities (sorted by entity name and key), execute pending relationship actions, validate and execute deletes. **Commit** flushes, applies functional ids and commits the driver transaction. When the commit fails because a lock could not be acquired (`can't acquire ExclusiveLock/UpdateLock`), the transaction is restarted and the recorded work is retried.
 - Disposing a transaction that was not committed rolls it back.
 
 A `Session` has no explicit database transaction. Both implement `IStatementRunner` / `IStatementRunnerAsync` to run raw Cypher. `OptimizeFor` and `ReadWriteMode` are passed to the driver session; bookmarks (`WithConsistency`) give causal consistency.
@@ -220,8 +222,9 @@ A `Session` has no explicit database transaction. Both implement `IStatementRunn
 | Class | Role |
 |---|---|
 | `Core\DisposableScope<T>` | Ambient `AsyncLocal` scope stack. |
-| `Transaction` | Unit of work, identity map, relationship action log, flush/commit/rollback/retry, events. |
-| `Session` | Ambient non-transactional scope. |
+| `TransactionBase` | Unit of work, identity map, relationship action log, flush/commit/rollback/retry, events (flavor-neutral base). |
+| `Blocking\Transaction`, `Async\AsyncTransaction` | Public blocking and async transaction API (`Begin<TModel>`, commit/flush/rollback/run). |
+| `SessionBase`, `Blocking\Session`, `Async\AsyncSession` | Ambient non-transactional scope (flavor-neutral base, blocking and async API). |
 | `IStatementRunner`, `IStatementRunnerAsync`, `ReadWriteMode`, `OptimizeFor`, `Bookmark` | Running raw Cypher and scope options. |
 | `Persistence\RelationshipActions\*` (`AddRelationshipAction`, `RemoveRelationshipAction`, `ClearRelationshipsAction`, `LookupRelationshipAction` and their `TimeDependent*` variants) | Recorded relationship changes. |
 | `Core\IReplayableCollection` | Collections that pending actions can be replayed on. |
@@ -322,7 +325,7 @@ The fine-grained v1 change events (property and relationship changes) were dropp
 
 **Load, change, commit (blocking)**
 
-1. `using (MyModel.BeginTransaction())` pushes a transaction.
+1. `using (Transaction.Begin<MyModel>())` pushes a transaction.
 2. `Person.Load(uid)` checks the identity map, else creates a wrapper with state `HasUid` and loads it through `NodePersistenceProvider`.
 3. `person.Name = "x"` → `LazySet` marks the entity changed. `person.Restaurants.Add(r)` records an `AddRelationshipAction`.
 4. `Transaction.Commit()` → flush (validate, save nodes, execute relationship actions, deletes) → commit the driver transaction.
@@ -341,10 +344,10 @@ The fine-grained v1 change events (property and relationship changes) were dropp
 
 ## 6. Design decisions
 
-- **Async first, Blocking kept.** Both flavors are generated and can be mixed in one transaction; the upgrade mechanism (and therefore `DynamicEntity`) stays blocking.
+- **Async first, Blocking kept.** Both flavors are generated. A transaction or session is either blocking (`Blueprint41.Blocking`) or async (`Blueprint41.Async`), so the wrong kind of call does not compile or throws instead of blocking; the upgrade mechanism (and therefore `DynamicEntity`) stays blocking.
 - **Modular packages.** Driver, Schema, OGM and Query are separate so applications only reference what they need. Final v2 NuGet package ids are still to be decided (see [ROADMAP.md](ROADMAP.md)).
 - **Driver version independence** through runtime binding instead of one package per Neo4j driver version.
-- **One database per model, multiple models per application.** Transactions are started from a model (`MyModel.BeginTransaction()`), so each model has its own connection and several models/databases can be used side by side.
+- **One database per model, multiple models per application.** Transactions are started for a model (`Transaction.Begin<MyModel>()`), so each model has its own connection and several models/databases can be used side by side.
 - **Reduced events.** Only `OnNew`, `OnBegin` and `OnCommit`; fine-grained change events were dropped on purpose. `EventOptions.GraphEvents` will be phased out.
 - **Concurrent async loads.** Loading the same key twice at the same time (non-awaited) within one transaction is protected against errors, but the last completed load wins (v1: first load won). Avoiding such parallel duplicate loads is the caller's responsibility; restoring "first load wins" is on the roadmap.
 - **Core features**: static data and unidentified properties are main features. SubModels mainly serve documentation; documentation generation is planned as a main feature.

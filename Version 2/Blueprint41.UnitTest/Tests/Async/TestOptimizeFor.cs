@@ -9,6 +9,7 @@ using Blueprint41.UnitTest.Helper;
 using Blueprint41.UnitTest.Mocks;
 
 using Datastore.Manipulation.Async;
+using Blueprint41.Async;
 
 namespace Blueprint41.UnitTest.Tests.Async
 {
@@ -25,7 +26,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 string? key = null;
 
                 string outputConsole;
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -71,12 +72,12 @@ namespace Blueprint41.UnitTest.Tests.Async
                     (await p3.DirectedMoviesAsync()).Add(wallstreet);
                     (await p4.DirectedMoviesAsync()).Add(tap);
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
 
                     key = p2.Uid;
                 }
 
-                await using (MockModel.BeginTransactionAsync(OptimizeFor.RecursiveSubGraphAccess))
+                await using (AsyncTransaction.Begin<MockModel>(OptimizeFor.RecursiveSubGraphAccess))
                 {
                     Person? p = await Person.LoadAsync(key);
                     Assert.IsNotNull(p);
@@ -93,7 +94,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                     Assert.IsTrue(outputConsole.Contains(@"MATCH (node:Movie)<-[rel:ACTORS]-(out:Person) WHERE node.Uid in ($keys)  RETURN node as Parent, out as Item"));
                 }
 
-                await using (MockModel.BeginTransactionAsync(OptimizeFor.PartialSubGraphAccess))
+                await using (AsyncTransaction.Begin<MockModel>(OptimizeFor.PartialSubGraphAccess))
                 {
                     Person? p = await Person.LoadAsync(key);
                     Assert.IsNotNull(p);

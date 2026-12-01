@@ -8,6 +8,7 @@ using NUnit.Framework;
 using Blueprint41.Core;
 using Blueprint41.UnitTest.DataStore;
 using Blueprint41.Persistence;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -25,14 +26,34 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Run("CREATE (n:Person { name: 'Address', title: 'Developer' })");
             });
 
-            Assert.That(exception.Message, Contains.Substring("There is no transaction, you should create one first -> using (DatastoreModel.BeginTransaction()) { ... Transaction.Commit(); }"));
+            Assert.That(exception.Message, Contains.Substring("There is no transaction, you should create one first -> using (Transaction.Begin<TModel>()) { ... Transaction.Commit(); } or await using (AsyncTransaction.Begin<TModel>()) { ... await AsyncTransaction.CommitAsync(); }"));
         }
 
         [Test]
         public void EnsureRunningTransactionIsNeo4jTransaction()
         {
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
                 Assert.IsInstanceOf<Transaction>(Transaction.RunningTransaction);
+        }
+
+        [Test]
+        public void EnsureAsyncCallsAreRejectedInsideBlockingTransaction()
+        {
+            using (Transaction.Begin<MockModel>())
+            {
+                InvalidOperationException exception = Assert.ThrowsAsync<InvalidOperationException>(() => global::Blueprint41.Async.AsyncTransaction.CommitAsync());
+                Assert.That(exception.Message, Contains.Substring("The running transaction is a blocking Transaction, use the blocking API inside it"));
+            }
+        }
+
+        [Test]
+        public void EnsureAsyncCallsAreRejectedInsideBlockingSession()
+        {
+            using (Session.Begin<MockModel>())
+            {
+                InvalidOperationException exception = Assert.ThrowsAsync<InvalidOperationException>(() => global::Blueprint41.Async.AsyncSession.RunAsync("RETURN 1"));
+                Assert.That(exception.Message, Contains.Substring("The running session is a blocking Session, use the blocking API inside it"));
+            }
         }
 
         [Test]
@@ -40,7 +61,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
                     Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -63,7 +84,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test]
         public void EnsureCanCreateAnEntity()
         {
-            using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
                 // Let us try to create an entity
                 Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -82,7 +103,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test]
         public void EnsureEntityShouldNotBeAddedAfterRollback()
         {
-            using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
                 // Let us try to create an entity
                 Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -97,7 +118,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Rollback();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
                 Record? record = result.FirstOrDefault();
@@ -110,7 +131,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
                     Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -131,7 +152,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             InvalidOperationException exception2 = Assert.Throws<InvalidOperationException>(() =>
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
                     Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -156,7 +177,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             Assert.Throws<Exception>(() =>
             {
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     // Let us try to create an entity
                     Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -165,7 +186,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 }
             });
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
                 Record record = result.First();
@@ -181,7 +202,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             Assert.Throws<Exception>(() =>
             {
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
                     Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
@@ -189,7 +210,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 }
             });
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
                 Record? record = result.FirstOrDefault();
@@ -200,7 +221,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test]
         public void EnsureEntityIsFlushedAfterTransaction()
         {
-            using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
                 Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
@@ -213,7 +234,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Flush();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
                 Record? record = result.FirstOrDefault();
@@ -224,7 +245,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test]
         public void EnsureEntityIsCreatedEvenFlushedWithoutTransaction()
         {
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 Transaction.Run("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
@@ -237,7 +258,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Transaction.Commit();
             }
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 ResultCursor result = Transaction.Run("Match (n:SampleEntity) Return n");
                 Record record = result.First();

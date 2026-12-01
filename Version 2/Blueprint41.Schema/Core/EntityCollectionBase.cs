@@ -172,7 +172,7 @@ namespace Blueprint41.Core
                 return;
             }
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             if (trans.OptimizeFor == OptimizeFor.RecursiveSubGraphAccess)
             {
                 trans.LoadAll(this);
@@ -193,16 +193,16 @@ namespace Blueprint41.Core
 
         #endregion
 
-        public Transaction? Transaction { get; internal set; }
-        Transaction? IReplayableCollection.Transaction { get => Transaction; set => Transaction = value; }
-        protected private Transaction RunningTransaction
+        public TransactionBase? Transaction { get; internal set; }
+        TransactionBase? IReplayableCollection.Transaction { get => Transaction; set => Transaction = value; }
+        protected private TransactionBase RunningTransaction
         {
             get
             {
-                Transaction? trans = Transaction;
+                TransactionBase? trans = Transaction;
 
                 if (trans is null)
-                    throw new InvalidOperationException("There is no transaction, you should create one first -> using (Transaction.Begin()) { ... Transaction.Commit(); }");
+                    throw new InvalidOperationException(TransactionBase.NoTransactionMessage);
 
                 if (!trans.InTransaction)
                     throw new InvalidOperationException("The transaction was already committed or rolled back.");

@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using System.Diagnostics;
 
 using Blueprint41;
+using Blueprint41.Async;
+using Blueprint41.Blocking;
 using Blueprint41.Persistence;
 using Blueprint41.UnitTest.DataStore;
 
@@ -66,7 +68,7 @@ namespace Laboratory
 
         private static async Task CleanDB()
         {
-            await using (var trans = MockModel.BeginTransactionAsync())
+            await using (IStatementRunnerAsync trans = AsyncTransaction.Begin<MockModel>())
             {
                 await trans.RunAsync("MATCH (n) DETACH DELETE n;");
                 await trans.RunAsync("CALL apoc.schema.assert({},{},true) YIELD label, key RETURN *;");
@@ -75,8 +77,8 @@ namespace Laboratory
 
         private static void CopyDB()
         {
-            using (IStatementRunner a = MockModel.BeginSession())
-            using (IStatementRunner b = MockModel.BeginSession())
+            using (IStatementRunner a = Session.Begin<MockModel>())
+            using (IStatementRunner b = Session.Begin<MockModel>())
             {
                 a.Run("MATCH ____");
                 b.Run("MERGE ____");

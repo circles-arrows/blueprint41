@@ -26,8 +26,8 @@ namespace Blueprint41.Core
 
         PersistenceState OriginalPersistenceState { get; set; }
         PersistenceState PersistenceState { get; set; }
-        Transaction? Transaction { get; set; }
-        Transaction RunningTransaction { get; }
+        TransactionBase? Transaction { get; set; }
+        TransactionBase RunningTransaction { get; }
 
         Entity GetEntity();
         EntityFlavor Flavor { get; }

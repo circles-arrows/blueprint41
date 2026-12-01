@@ -4,6 +4,7 @@ using System.Linq;
 
 using Blueprint41.Core;
 using Blueprint41.Persistence;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.Refactoring.Schema
 {

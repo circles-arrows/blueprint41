@@ -11,6 +11,7 @@ using Datastore.Manipulation.Sync;
 using NUnit.Framework;
 using NUnit.Framework.Internal;
 using ClientException = Neo4j.Driver.ClientException;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -21,7 +22,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             SetupTestDataSet();
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var linus = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                 Assert.IsNotNull(linus);
@@ -43,7 +44,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             Execute(RenameAddrLine1);
 
-            using (MockModel.BeginTransaction())
+            using (Transaction.Begin<MockModel>())
             {
                 var linus = Person.Load(DatabaseUids.Persons.LinusTorvalds);
                 Assert.IsNotNull(linus);

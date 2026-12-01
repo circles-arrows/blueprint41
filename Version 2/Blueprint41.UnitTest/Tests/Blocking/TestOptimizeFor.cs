@@ -7,6 +7,7 @@ using Blueprint41.UnitTest.Helper;
 using Blueprint41.UnitTest.Mocks;
 
 using Datastore.Manipulation.Sync;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -23,7 +24,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 string? key = null;
 
                 string outputConsole;
-                using (MockModel.BeginTransaction(ReadWriteMode.ReadWrite))
+                using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     Person p1 = new Person
                     {
@@ -74,7 +75,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     key = p2.Uid;
                 }
 
-                using (MockModel.BeginTransaction(OptimizeFor.RecursiveSubGraphAccess))
+                using (Transaction.Begin<MockModel>(OptimizeFor.RecursiveSubGraphAccess))
                 {
                     Person? p = Person.Load(key);
                     Assert.IsNotNull(p);
@@ -91,7 +92,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     Assert.IsTrue(outputConsole.Contains(@"MATCH (node:Movie)<-[rel:ACTORS]-(out:Person) WHERE node.Uid in ($keys)  RETURN node as Parent, out as Item"));
                 }
 
-                using (MockModel.BeginTransaction(OptimizeFor.PartialSubGraphAccess))
+                using (Transaction.Begin<MockModel>(OptimizeFor.PartialSubGraphAccess))
                 {
                     Person? p = Person.Load(key);
                     Assert.IsNotNull(p);

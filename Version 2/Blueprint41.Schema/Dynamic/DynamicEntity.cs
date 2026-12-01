@@ -11,7 +11,7 @@ namespace Blueprint41.Dynamic
 {
     public class DynamicEntity : DynamicObject, OGM
     {
-        internal DynamicEntity(Transaction? transaction, Entity entity, bool shouldExecute, object? initialize = null)
+        internal DynamicEntity(TransactionBase? transaction, Entity entity, bool shouldExecute, object? initialize = null)
         {
             ShouldExecute = shouldExecute;
             Guid = entity.Parent.GenerateGuid(entity.Name);
@@ -476,7 +476,7 @@ namespace Blueprint41.Dynamic
             PersistenceState = PersistenceState.HasUid;
 
             if (ShouldExecute)
-                Transaction.RunningTransaction.Register(DynamicEntityType.Name, EntityFlavor.Dynamic, this);
+                TransactionBase.RunningTransaction.Register(DynamicEntityType.Name, EntityFlavor.Dynamic, this);
         }
         void OGM.SetRowVersion(DateTime? value)
         {
@@ -513,7 +513,7 @@ namespace Blueprint41.Dynamic
             if (ShouldExecute && GetKey() is not null)
             {
                 PersistenceState = PersistenceState.NewAndChanged;
-                Transaction.RunningTransaction.Register(DynamicEntityType.Name, EntityFlavor.Dynamic, this);
+                TransactionBase.RunningTransaction.Register(DynamicEntityType.Name, EntityFlavor.Dynamic, this);
             }
         }
 
@@ -692,16 +692,16 @@ namespace Blueprint41.Dynamic
         public PersistenceState PersistenceState { get; set; }
         public PersistenceState OriginalPersistenceState { get; set; }
 
-        public Transaction? Transaction { get; private set; }
-        Transaction? OGM.Transaction { get => Transaction; set => Transaction = value; }
-        public Transaction RunningTransaction
+        public TransactionBase? Transaction { get; private set; }
+        TransactionBase? OGM.Transaction { get => Transaction; set => Transaction = value; }
+        public TransactionBase RunningTransaction
         {
             get
             {
-                Transaction? trans = Transaction;
+                TransactionBase? trans = Transaction;
 
                 if (trans is null)
-                    throw new InvalidOperationException("There is no transaction, you should create one first -> using (Transaction.Begin()) { ... Transaction.Commit(); }");
+                    throw new InvalidOperationException(TransactionBase.NoTransactionMessage);
 
                 if (!trans.InTransaction)
                     throw new InvalidOperationException("The transaction was already committed or rolled back.");
@@ -724,7 +724,7 @@ namespace Blueprint41.Dynamic
             return RunningTransaction.NodePersistenceProvider.RelationshipExists(foreignProperty, instance);
         }
 
-        public static dynamic? Load(Transaction transaction, Entity entity, object? key)
+        public static dynamic? Load(TransactionBase transaction, Entity entity, object? key)
         {
             if (key is null)
                 return null;
@@ -740,7 +740,7 @@ namespace Blueprint41.Dynamic
             else
                 return null;
         }
-        public static dynamic? Lookup(Transaction transaction, Entity entity, object? key)
+        public static dynamic? Lookup(TransactionBase transaction, Entity entity, object? key)
         {
             if (key is null)
                 return null;
@@ -754,7 +754,7 @@ namespace Blueprint41.Dynamic
 
             return item;
         }
-        public static void Delete(Transaction transaction, Entity entity, object key)
+        public static void Delete(TransactionBase transaction, Entity entity, object key)
         {
             DynamicEntity? item = Load(transaction, entity, key);
             if (item is null || (entity.Parent.Parser.ShouldExecute && entity.ContainsStaticData))

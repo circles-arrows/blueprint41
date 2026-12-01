@@ -9,6 +9,7 @@ using Blueprint41.Core;
 using Blueprint41.UnitTest.DataStore;
 using Blueprint41.Persistence;
 using System.Threading.Tasks;
+using Blueprint41.Async;
 
 namespace Blueprint41.UnitTest.Tests.Async
 {
@@ -23,17 +24,40 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             InvalidOperationException exception = Assert.ThrowsAsync<InvalidOperationException>(() =>
             {
-                return Transaction.RunAsync("CREATE (n:Person { name: 'Address', title: 'Developer' })");
+                return AsyncTransaction.RunAsync("CREATE (n:Person { name: 'Address', title: 'Developer' })");
             });
 
-            Assert.That(exception.Message, Contains.Substring("There is no transaction, you should create one first -> using (DatastoreModel.BeginTransaction()) { ... Transaction.Commit(); }"));
+            Assert.That(exception.Message, Contains.Substring("There is no transaction, you should create one first -> using (Transaction.Begin<TModel>()) { ... Transaction.Commit(); } or await using (AsyncTransaction.Begin<TModel>()) { ... await AsyncTransaction.CommitAsync(); }"));
         }
 
         [Test]
         public async Task EnsureRunningTransactionIsNeo4jTransaction()
         {
-            await using (MockModel.BeginTransactionAsync())
-                Assert.IsInstanceOf<Transaction>(Transaction.RunningTransaction);
+            await using (AsyncTransaction.Begin<MockModel>())
+                Assert.IsInstanceOf<AsyncTransaction>(AsyncTransaction.RunningTransaction);
+        }
+
+        [Test]
+        public async Task EnsureBlockingCallsAreRejectedInsideAsyncTransaction()
+        {
+            await using (AsyncTransaction.Begin<MockModel>())
+            {
+                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => global::Blueprint41.Blocking.Transaction.Commit());
+                Assert.That(exception.Message, Contains.Substring("The running transaction is an AsyncTransaction, blocking calls are not allowed inside it."));
+
+                exception = Assert.Throws<InvalidOperationException>(() => global::Blueprint41.Blocking.Transaction.Run("RETURN 1"));
+                Assert.That(exception.Message, Contains.Substring("The running transaction is an AsyncTransaction, blocking calls are not allowed inside it."));
+            }
+        }
+
+        [Test]
+        public async Task EnsureBlockingCallsAreRejectedInsideAsyncSession()
+        {
+            await using (AsyncSession.Begin<MockModel>())
+            {
+                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => global::Blueprint41.Blocking.Session.Run("RETURN 1"));
+                Assert.That(exception.Message, Contains.Substring("The running session is an AsyncSession, blocking calls are not allowed inside it."));
+            }
         }
 
         [Test]
@@ -41,15 +65,15 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             InvalidOperationException exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
-                    await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                    await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
 
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.CommitAsync();
 
                     // This statement should throw invalid operation exception
-                    ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                    ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                     Record record = await result.FirstAsync();
                     NodeResult loaded = record["n"].As<NodeResult>();
 
@@ -64,43 +88,43 @@ namespace Blueprint41.UnitTest.Tests.Async
         [Test]
         public async Task EnsureCanCreateAnEntity()
         {
-            await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+            await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
                 // Let us try to create an entity
-                await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
 
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record record = await result.FirstAsync();
                 NodeResult loaded = record["n"].As<NodeResult>();
 
                 Assert.AreEqual(loaded.Properties["name"], "Address");
                 Assert.AreEqual(loaded.Properties["title"], "Developer");
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
         }
 
         [Test]
         public async Task EnsureEntityShouldNotBeAddedAfterRollback()
         {
-            await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+            await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
                 // Let us try to create an entity
-                await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
 
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record record = await result.FirstAsync();
                 NodeResult loaded = record["n"].As<NodeResult>();
 
                 Assert.AreEqual(loaded.Properties["name"], "Address");
                 Assert.AreEqual(loaded.Properties["title"], "Developer");
 
-                await Transaction.RollbackAsync();
+                await AsyncTransaction.RollbackAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record? record = await result.FirstOrDefaultAsync();
                 Assert.IsNull(record);
             }
@@ -111,20 +135,20 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             InvalidOperationException exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
-                    await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                    await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
 
-                    ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                    ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                     Record record = await result.FirstAsync();
                     NodeResult loaded = record["n"].As<NodeResult>();
 
                     Assert.AreEqual(loaded.Properties["name"], "Address");
                     Assert.AreEqual(loaded.Properties["title"], "Developer");
 
-                    await Transaction.CommitAsync();
-                    await Transaction.RollbackAsync();
+                    await AsyncTransaction.CommitAsync();
+                    await AsyncTransaction.RollbackAsync();
                 }
             });
 
@@ -132,20 +156,20 @@ namespace Blueprint41.UnitTest.Tests.Async
 
             InvalidOperationException exception2 = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
-                    await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                    await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
 
-                    ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                    ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                     Record record = await result.FirstAsync();
                     NodeResult loaded = record["n"].As<NodeResult>();
 
                     Assert.AreEqual(loaded.Properties["name"], "Address");
                     Assert.AreEqual(loaded.Properties["title"], "Developer");
 
-                    await Transaction.RollbackAsync();
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.RollbackAsync();
+                    await AsyncTransaction.CommitAsync();
                 }
             });
 
@@ -157,18 +181,18 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             Assert.ThrowsAsync<Exception>(async () =>
             {
-                await using (MockModel.BeginTransactionAsync())
+                await using (AsyncTransaction.Begin<MockModel>())
                 {
                     // Let us try to create an entity
-                    await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
-                    await Transaction.CommitAsync();
+                    await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                    await AsyncTransaction.CommitAsync();
                     throw new Exception();
                 }
             });
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record record = await result.FirstAsync();
                 NodeResult loaded = record["n"].As<NodeResult>();
 
@@ -182,17 +206,17 @@ namespace Blueprint41.UnitTest.Tests.Async
         {
             Assert.ThrowsAsync<Exception>(async () =>
             {
-                await using (MockModel.BeginTransactionAsync(ReadWriteMode.ReadWrite))
+                await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
                 {
                     // Let us try to create an entity
-                    await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                    await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
                     throw new Exception();
                 }
             });
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record? record = await result.FirstOrDefaultAsync();
                 Assert.IsNull(record);
             }
@@ -201,22 +225,22 @@ namespace Blueprint41.UnitTest.Tests.Async
         [Test]
         public async Task EnsureEntityIsFlushedAfterTransaction()
         {
-            await using (MockModel.BeginTransactionAsync (ReadWriteMode.ReadWrite))
+            await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record record = await result.FirstAsync();
 
                 NodeResult loaded = record["n"].As<NodeResult>();
                 Assert.AreEqual(loaded.Properties["name"], "Address");
                 Assert.AreEqual(loaded.Properties["title"], "Developer");
 
-                await Transaction.FlushAsync();
+                await AsyncTransaction.FlushAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record? record = await result.FirstOrDefaultAsync();
                 Assert.IsNull(record);
             }
@@ -225,22 +249,22 @@ namespace Blueprint41.UnitTest.Tests.Async
         [Test]
         public async Task EnsureEntityIsCreatedEvenFlushedWithoutTransaction()
         {
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
-                await Transaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                await AsyncTransaction.RunAsync("CREATE (n:SampleEntity { name: 'Address', title: 'Developer' })");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record record = await result.FirstAsync();
 
                 NodeResult loaded = record["n"].As<NodeResult>();
                 Assert.AreEqual(loaded.Properties["name"], "Address");
                 Assert.AreEqual(loaded.Properties["title"], "Developer");
 
-                await Transaction.CommitAsync();
+                await AsyncTransaction.CommitAsync();
             }
 
-            await using (MockModel.BeginTransactionAsync())
+            await using (AsyncTransaction.Begin<MockModel>())
             {
-                ResultCursor result = await Transaction.RunAsync("Match (n:SampleEntity) Return n");
+                ResultCursor result = await AsyncTransaction.RunAsync("Match (n:SampleEntity) Return n");
                 Record record = await result.FirstAsync();
 
                 NodeResult loaded = record["n"].As<NodeResult>();

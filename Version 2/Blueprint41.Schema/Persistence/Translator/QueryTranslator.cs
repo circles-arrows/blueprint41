@@ -760,7 +760,7 @@ namespace Blueprint41.Persistence
         //    {
         //        using (datastore.BeginTransaction())
         //        {
-        //            Transaction.RunningTransaction.Run(FtiRemove);
+        //            TransactionBase.RunningTransaction.Run(FtiRemove);
         //            Transaction.Commit();
         //        }
         //    }
@@ -788,7 +788,7 @@ namespace Blueprint41.Persistence
         //            );
         //        string query = string.Format(FtiCreate, indexes);
 
-        //        Transaction.RunningTransaction.Run(query);
+        //        TransactionBase.RunningTransaction.Run(query);
         //        Transaction.Commit();
         //    }
         //}
@@ -1001,7 +1001,7 @@ namespace Blueprint41.Persistence
 
         protected void WithStatementRunner(Action<IStatementRunner> action)
         {
-            IStatementRunner? runner = Transaction.Current as IStatementRunner ?? Session.Current;
+            IStatementRunner? runner = TransactionBase.Current as IStatementRunner ?? SessionBase.Current as IStatementRunner;
             if (runner is not null)
             {
                 action(runner);
@@ -1016,7 +1016,7 @@ namespace Blueprint41.Persistence
         }
         protected T WithStatementRunner<T>(Func<IStatementRunner, T> action)
         {
-            IStatementRunner? runner = Transaction.Current as IStatementRunner ?? Session.Current;
+            IStatementRunner? runner = TransactionBase.Current as IStatementRunner ?? SessionBase.Current as IStatementRunner;
             if (runner is not null)
             {
                 return action(runner);

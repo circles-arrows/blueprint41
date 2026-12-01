@@ -26,7 +26,7 @@ namespace Blueprint41.Query
             ResultColumnTypeByName = resultColumns.ToDictionary(key => key.GetFieldName()!, item => item.GetResultType());
             CompiledResultColumns = resultColumns
                 .Where(item => item.GetFieldName() is not null)
-                .Select(item => new FieldInfo(Transaction.RunningTransaction, item))
+                .Select(item => new FieldInfo(TransactionBase.RunningTransaction, item))
                 .ToList();
             Errors = new List<string>(state.Errors);
         }
@@ -48,7 +48,7 @@ namespace Blueprint41.Query
         public IReadOnlyList<string> Errors { get; private set; }
         public override string ToString()
         {
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
             string cypherQuery = this.QueryText;
             Dictionary<string, object?> parameterValues = new Dictionary<string, object?>();
 
@@ -71,7 +71,7 @@ namespace Blueprint41.Query
 
         internal class FieldInfo
         {
-            internal FieldInfo(Transaction transaction, AsResult field)
+            internal FieldInfo(TransactionBase transaction, AsResult field)
             {
                 Field      = field;
                 FieldName  = field.GetFieldName() ?? throw new InvalidOperationException("GetFieldName() cannot be null here.");

@@ -4,6 +4,8 @@ using System.Linq;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 
+using Blueprint41.Async;
+using Blueprint41.Blocking;
 using Blueprint41.Core;
 using Blueprint41.Refactoring;
 using Blueprint41.Refactoring.Schema;
@@ -281,9 +283,19 @@ After:
             Session session = Session.Get(DatastoreModel, mode, optimize, AdvancedConfig?.GetLogger());
             return session;
         }
+        public virtual AsyncSession NewAsyncSession(ReadWriteMode mode, OptimizeFor optimize = OptimizeFor.PartialSubGraphAccess)
+        {
+            AsyncSession session = AsyncSession.Get(DatastoreModel, mode, optimize, AdvancedConfig?.GetLogger());
+            return session;
+        }
         public virtual Transaction NewTransaction(ReadWriteMode mode, OptimizeFor optimize = OptimizeFor.PartialSubGraphAccess)
         {
             Transaction trans = Transaction.Get(DatastoreModel, mode, optimize, AdvancedConfig?.GetLogger());
+            return trans;
+        }
+        public virtual AsyncTransaction NewAsyncTransaction(ReadWriteMode mode, OptimizeFor optimize = OptimizeFor.PartialSubGraphAccess)
+        {
+            AsyncTransaction trans = AsyncTransaction.Get(DatastoreModel, mode, optimize, AdvancedConfig?.GetLogger());
             return trans;
         }
 

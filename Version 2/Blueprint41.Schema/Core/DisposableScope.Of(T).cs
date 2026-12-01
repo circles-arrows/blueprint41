@@ -5,7 +5,11 @@ using System.Threading.Tasks;
 
 namespace Blueprint41.Core
 {
-    public abstract class DisposableScope<T> : IDisposable, IAsyncDisposable
+    /// <summary>
+    /// Ambient scope base class. It deliberately implements neither <see cref="IDisposable"/> nor <see cref="IAsyncDisposable"/>,
+    /// derived classes expose exactly one of them so that a blocking scope cannot be disposed asynchronously and vice versa.
+    /// </summary>
+    public abstract class DisposableScope<T>
         where T : DisposableScope<T>
     {
         protected T Attach()
@@ -45,7 +49,7 @@ namespace Blueprint41.Core
         private bool isInitialized;
         private bool isDisposed;
 
-        public void Dispose()
+        protected void DisposeScope()
         {
             try
             {
@@ -72,7 +76,7 @@ namespace Blueprint41.Core
                 }
             }
         }
-        public async ValueTask DisposeAsync()
+        protected async ValueTask DisposeScopeAsync()
         {
             try
             {
@@ -104,14 +108,19 @@ namespace Blueprint41.Core
         protected abstract void Cleanup();
         protected abstract Task CleanupAsync();
 
+        /// <summary>
+        /// Called by the finalizer when the scope was not disposed. Async scopes override this so the finalizer thread never blocks on database I/O.
+        /// </summary>
+        protected virtual void DisposeFromFinalizer() => DisposeScope();
+
         ~DisposableScope()
         {
             if (!isDisposed)
             {
                 if (IsDebug.Value)
-                    throw new InvalidOperationException($"The {GetType().Name} should be used with the using command: using ({GetType().Name}.Begin()) {{ ... }}");
+                    throw new InvalidOperationException($"The {GetType().Name} should be used with the using command: using ({GetType().Name}.Begin<TModel>()) {{ ... }}");
                 else
-                    Dispose();
+                    DisposeFromFinalizer();
             }
         }
         private static readonly Lazy<bool> IsDebug = new Lazy<bool>(() => System.Diagnostics.Debugger.IsAttached, true);

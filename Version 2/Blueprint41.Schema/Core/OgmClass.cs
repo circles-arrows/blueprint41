@@ -21,7 +21,7 @@ namespace Blueprint41.Core
 
         protected OgmClass()
         {
-            Transaction? transaction = Transaction.Current;
+            TransactionBase? transaction = TransactionBase.Current;
 
             if (!GetEntity().Parent.HasExecuted)
                 throw new InvalidOperationException("You cannot use entity inside the upgrade script.");
@@ -37,14 +37,14 @@ namespace Blueprint41.Core
 
         public abstract PersistenceState OriginalPersistenceState { get; set; }
         public abstract PersistenceState PersistenceState { get; set; }
-        public Transaction RunningTransaction
+        public TransactionBase RunningTransaction
         {
             get
             {
-                Transaction? trans = Transaction;
+                TransactionBase? trans = Transaction;
 
                 if (trans is null)
-                    throw new InvalidOperationException("There is no transaction, you should create one first -> using (Transaction.Begin()) { ... Transaction.Commit(); }");
+                    throw new InvalidOperationException(TransactionBase.NoTransactionMessage);
 
                 if (!trans.InTransaction)
                     throw new InvalidOperationException("The transaction was already committed or rolled back.");
@@ -53,7 +53,7 @@ namespace Blueprint41.Core
             }
         }
 
-        protected internal Transaction? Transaction { get; private set; }
+        protected internal TransactionBase? Transaction { get; private set; }
         protected internal abstract Entity GetEntity();
         protected abstract IDictionary<string, object?> GetData();
         protected abstract object? GetKey();
@@ -90,7 +90,7 @@ namespace Blueprint41.Core
 
         #region OGM
 
-        Transaction? OGM.Transaction { get => Transaction; set => Transaction = value; }
+        TransactionBase? OGM.Transaction { get => Transaction; set => Transaction = value; }
         object? OGM.GetKey() => GetKey();
         void OGM.SetKey(object key) => SetKey(key);
         DateTime OGM.GetRowVersion() => GetRowVersion();

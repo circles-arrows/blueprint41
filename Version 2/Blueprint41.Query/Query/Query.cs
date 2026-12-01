@@ -516,7 +516,7 @@ namespace Blueprint41.Query
             if (CompiledQuery is null)
                 return string.Empty;
 
-            Transaction transaction = Transaction.RunningTransaction;
+            TransactionBase transaction = TransactionBase.RunningTransaction;
             string cypherQuery = CompiledQuery.QueryText;
             Dictionary<string, object?> parameterValues = new();
 

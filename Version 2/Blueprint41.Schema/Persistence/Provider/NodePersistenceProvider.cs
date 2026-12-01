@@ -36,7 +36,7 @@ namespace Blueprint41.Persistence
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             string returnStatement = (locked) ? " WITH COLLECT(node) AS nodes CALL apoc.lock.nodes(nodes) RETURN HEAD(nodes) AS node" : " RETURN node";
             string match = string.Format("MATCH (node:{0}) WHERE node.{1} = $key", entity.Label.Name, entity.Key.Name);
@@ -44,7 +44,7 @@ namespace Blueprint41.Persistence
             parameters.Add("key", item.GetKey());
 
 
-            var result = ((IStatementRunner)trans).Run(match + returnStatement, parameters);
+            var result = trans.RunStatement(match + returnStatement, parameters);
 
             driver.Record? record = result.FirstOrDefault();
             if (record is null || record["node"] is null)
@@ -69,7 +69,7 @@ namespace Blueprint41.Persistence
 
         public void Delete(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -90,7 +90,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = ((IStatementRunner)trans).Run(match, parameters);
+            var result = trans.RunStatement(match, parameters);
             var counters = result.Statistics();
             if (counters.NodesDeleted == 0)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
@@ -100,7 +100,7 @@ namespace Blueprint41.Persistence
 
         public void ForceDelete(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
             
             if (entity.Key is null)
@@ -121,7 +121,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = ((IStatementRunner)trans).Run(match, parameters);
+            var result = trans.RunStatement(match, parameters);
             var counters =  result.Statistics();
             if (counters.NodesDeleted == 0)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
@@ -131,7 +131,7 @@ namespace Blueprint41.Persistence
 
         public void Insert(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -174,7 +174,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = ((IStatementRunner)trans).Run(create, parameters);
+            var result = trans.RunStatement(create, parameters);
             driver.Record? record = result.FirstOrDefault();
             if (record is null)
                 throw new InvalidOperationException($"Due to an unexpected state of the neo4j transaction, it seems impossible to insert the {entity.Name} at this time.");
@@ -187,12 +187,12 @@ namespace Blueprint41.Persistence
 
             item.SetData((Dictionary<string, object?>)inserted.Properties);
             item.PersistenceState = PersistenceState.Persisted;
-            Transaction.RunningTransaction.Register(entity.Name, item.Flavor, item, true);
+            TransactionBase.RunningTransaction.Register(entity.Name, item.Flavor, item, true);
         }
 
         public void Update(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -217,7 +217,7 @@ namespace Blueprint41.Persistence
             parameters.Add("newValues", node);
 
 
-            driver.ResultCursor result = ((IStatementRunner)trans).Run(match, parameters);
+            driver.ResultCursor result = trans.RunStatement(match, parameters);
             if (!GetStatistics(result).ContainsUpdates)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
 
@@ -229,7 +229,7 @@ namespace Blueprint41.Persistence
             if (functionalId is null)
                 throw new ArgumentNullException("functionalId");
 
-            driver.Record? result = Transaction.Run(NextFunctionalIdQuery(functionalId)).FirstOrDefault();
+            driver.Record? result = TransactionBase.Run(NextFunctionalIdQuery(functionalId)).FirstOrDefault();
             return result?["key"]?.ToString()!;
         }
         private string NextFunctionalIdQuery(FunctionalId functionalId)
@@ -258,7 +258,7 @@ namespace Blueprint41.Persistence
         public List<T> LoadWhere<T>(Entity entity, string conditions, IParameter[]? parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
             where T : class, OGM
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             StringBuilder sb = new StringBuilder();
             sb.Append("MATCH (node:");
@@ -299,13 +299,13 @@ namespace Blueprint41.Persistence
                     arguments.Add(parameter.Name, parameter.Value);
 
 
-            var result = ((IStatementRunner)trans).Run(sb.ToString(), arguments);
+            var result = trans.RunStatement(sb.ToString(), arguments);
             return Load<T>(entity, result, trans);
         }
         public List<T> LoadWhere<T>(Entity entity, ICompiledQuery query, IParameter[] parameters, int page = 0, int pageSize = 0, bool ascending = true, params Property[] orderBy)
             where T : class, OGM
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             IQueryExecutionContext context = query.GetExecutionContext();
             foreach (IParameter queryParameter in parameters)
@@ -338,12 +338,12 @@ namespace Blueprint41.Persistence
                 sb.Append(pageSize);
             }
 
-            var result = Transaction.Run(sb.ToString(), context.GetParameters());
+            var result = TransactionBase.Run(sb.ToString(), context.GetParameters());
 
             return Load<T>(entity, result, trans);
         }
 
-        internal List<T> Load<T>(Entity entity, Persistence.ResultCursor result, Transaction trans)
+        internal List<T> Load<T>(Entity entity, Persistence.ResultCursor result, TransactionBase trans)
             where T : class, OGM
         {
             if (entity.Key is null)
@@ -380,7 +380,7 @@ namespace Blueprint41.Persistence
                     concrete = entity;
                 }
 
-                T? wrapper = (T?)Transaction.RunningTransaction.GetEntityByKey(concrete.Name, key, EntityFlavor.Blocking);
+                T? wrapper = (T?)TransactionBase.RunningTransaction.GetEntityByKey(concrete.Name, key, EntityFlavor.Blocking);
                 if (wrapper is null)
                 {
                     wrapper = (T)concrete.Activator(EntityFlavor.Blocking);
@@ -411,7 +411,7 @@ namespace Blueprint41.Persistence
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             HashSet<string> keys = new HashSet<string>()
             {
                "AND", "OR"
@@ -479,7 +479,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = ((IStatementRunner)trans).Run(sb.ToString());
+            var result = trans.RunStatement(sb.ToString());
             return Load<T>(entity, result, trans);
         }
 
@@ -506,7 +506,7 @@ namespace Blueprint41.Persistence
             Dictionary<string, object?> parameters = new Dictionary<string, object?>();
             parameters.Add("key", item.GetKey());
 
-            var result = Transaction.Run(match, parameters);
+            var result = TransactionBase.Run(match, parameters);
             return result.FirstOrDefault() is not null;
         }
 
@@ -536,7 +536,7 @@ namespace Blueprint41.Persistence
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             string returnStatement = (locked) ? " WITH COLLECT(node) AS nodes CALL apoc.lock.nodes(nodes) RETURN HEAD(nodes) AS node" : " RETURN node";
             string match = string.Format("MATCH (node:{0}) WHERE node.{1} = $key", entity.Label.Name, entity.Key.Name);
@@ -544,7 +544,7 @@ namespace Blueprint41.Persistence
             parameters.Add("key", item.GetKey());
 
 
-            var result = await ((IStatementRunnerAsync)trans).RunAsync(match + returnStatement, parameters);
+            var result = await trans.RunStatementAsync(match + returnStatement, parameters);
 
             driver.Record? record = await result.FirstOrDefaultAsync();
             if (record is null || record["node"] is null)
@@ -569,7 +569,7 @@ namespace Blueprint41.Persistence
 
         public async Task DeleteAsync(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -590,7 +590,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = await ((IStatementRunnerAsync)trans).RunAsync(match, parameters);
+            var result = await trans.RunStatementAsync(match, parameters);
             var counters = await result.StatisticsAsync();
             if (counters.NodesDeleted == 0)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
@@ -600,7 +600,7 @@ namespace Blueprint41.Persistence
 
         public async Task ForceDeleteAsync(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -621,7 +621,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = await ((IStatementRunnerAsync)trans).RunAsync(match, parameters);
+            var result = await trans.RunStatementAsync(match, parameters);
             var counters = await result.StatisticsAsync();
             if (counters.NodesDeleted == 0)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
@@ -631,7 +631,7 @@ namespace Blueprint41.Persistence
 
         public async Task InsertAsync(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -674,7 +674,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = await ((IStatementRunnerAsync)trans).RunAsync(create, parameters);
+            var result = await trans.RunStatementAsync(create, parameters);
             driver.Record? record = await result.FirstOrDefaultAsync();
             if (record is null)
                 throw new InvalidOperationException($"Due to an unexpected state of the neo4j transaction, it seems impossible to insert the {entity.Name} at this time.");
@@ -687,12 +687,12 @@ namespace Blueprint41.Persistence
 
             item.SetData((Dictionary<string, object?>)inserted.Properties);
             item.PersistenceState = PersistenceState.Persisted;
-            Transaction.RunningTransaction.Register(entity.Name, item.Flavor, item, true);
+            TransactionBase.RunningTransaction.Register(entity.Name, item.Flavor, item, true);
         }
 
         public async Task UpdateAsync(OGM item)
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
             if (entity.Key is null)
@@ -717,7 +717,7 @@ namespace Blueprint41.Persistence
             parameters.Add("newValues", node);
 
 
-            driver.ResultCursor result = await ((IStatementRunnerAsync)trans).RunAsync(match, parameters);
+            driver.ResultCursor result = await trans.RunStatementAsync(match, parameters);
             if (!(await GetStatisticsAsync(result)).ContainsUpdates)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
 
@@ -729,7 +729,7 @@ namespace Blueprint41.Persistence
             if (functionalId is null)
                 throw new ArgumentNullException("functionalId");
 
-            driver.ResultCursor results = await Transaction.RunAsync(NextFunctionalIdQuery(functionalId));
+            driver.ResultCursor results = await TransactionBase.RunAsync(NextFunctionalIdQuery(functionalId));
             driver.Record? result = await results.FirstOrDefaultAsync();
             
             return result?["key"]?.ToString()!;
@@ -738,7 +738,7 @@ namespace Blueprint41.Persistence
         public async Task<List<T>> LoadWhereAsync<T>(Entity entity, string conditions, IParameter[]? parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
             where T : class, OGM
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             StringBuilder sb = new StringBuilder();
             sb.Append("MATCH (node:");
@@ -779,13 +779,13 @@ namespace Blueprint41.Persistence
                     arguments.Add(parameter.Name, parameter.Value);
 
 
-            var result = await ((IStatementRunnerAsync)trans).RunAsync(sb.ToString(), arguments);
+            var result = await trans.RunStatementAsync(sb.ToString(), arguments);
             return await LoadAsync<T>(entity, result, trans);
         }
         public async Task<List<T>> LoadWhereAsync<T>(Entity entity, ICompiledQuery query, IParameter[] parameters, int page = 0, int pageSize = 0, bool ascending = true, params Property[] orderBy)
             where T : class, OGM
         {
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
 
             IQueryExecutionContext context = query.GetExecutionContext();
             foreach (IParameter queryParameter in parameters)
@@ -818,12 +818,12 @@ namespace Blueprint41.Persistence
                 sb.Append(pageSize);
             }
 
-            var result = await Transaction.RunAsync(sb.ToString(), context.GetParameters());
+            var result = await TransactionBase.RunAsync(sb.ToString(), context.GetParameters());
 
             return await LoadAsync<T>(entity, result, trans);
         }
 
-        internal async Task<List<T>> LoadAsync<T>(Entity entity, Persistence.ResultCursor result, Transaction trans)
+        internal async Task<List<T>> LoadAsync<T>(Entity entity, Persistence.ResultCursor result, TransactionBase trans)
             where T : class, OGM
         {
             if (entity.Key is null)
@@ -860,7 +860,7 @@ namespace Blueprint41.Persistence
                     concrete = entity;
                 }
 
-                T? wrapper = (T?)Transaction.RunningTransaction.GetEntityByKey(concrete.Name, key, EntityFlavor.Async);
+                T? wrapper = (T?)TransactionBase.RunningTransaction.GetEntityByKey(concrete.Name, key, EntityFlavor.Async);
                 if (wrapper is null)
                 {
                     wrapper = (T)concrete.Activator(EntityFlavor.Async);
@@ -891,7 +891,7 @@ namespace Blueprint41.Persistence
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Transaction trans = Transaction.RunningTransaction;
+            TransactionBase trans = TransactionBase.RunningTransaction;
             HashSet<string> keys = new HashSet<string>()
             {
                "AND", "OR"
@@ -959,7 +959,7 @@ namespace Blueprint41.Persistence
             }
 
 
-            var result = await ((IStatementRunnerAsync)trans).RunAsync(sb.ToString());
+            var result = await trans.RunStatementAsync(sb.ToString());
             return await LoadAsync<T>(entity, result, trans);
         }
 
@@ -986,7 +986,7 @@ namespace Blueprint41.Persistence
             Dictionary<string, object?> parameters = new Dictionary<string, object?>();
             parameters.Add("key", item.GetKey());
 
-            var result = await Transaction.RunAsync(match, parameters);
+            var result = await TransactionBase.RunAsync(match, parameters);
             return (await result.FirstOrDefaultAsync()) is not null;
         }
 

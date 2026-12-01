@@ -41,7 +41,7 @@ namespace Blueprint41.Core
         {
             get
             {
-                PersistenceProvider factory = Transaction.RunningTransaction.PersistenceProvider;
+                PersistenceProvider factory = TransactionBase.RunningTransaction.PersistenceProvider;
 
                 Entity entity = Wrapper.GetEntity();
                 

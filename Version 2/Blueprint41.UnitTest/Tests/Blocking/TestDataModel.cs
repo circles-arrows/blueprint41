@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -810,7 +811,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(output.GetOutput(), Contains.Substring("CREATE INDEX AccountType_Indexed_RangeIndex FOR (node:AccountType) ON (node.Indexed)"));
                 Assert.That(output.GetOutput(), Contains.Substring("CREATE CONSTRAINT AccountType_Unique_UniqueConstraint FOR (node:AccountType) REQUIRE node.Unique IS UNIQUE"));
 
-                using (MockModel.BeginTransaction())
+                using (Transaction.Begin<MockModel>())
                 {
                     Assert.That(Transaction.Run("show constraints").ToList().Select(item => item["name"]?.ToString()).Any(item => item == "AccountType_Uid_And_Name_UniqueConstraint"));
                 }

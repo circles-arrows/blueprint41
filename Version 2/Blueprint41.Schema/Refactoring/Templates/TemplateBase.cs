@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using Blueprint41.Core;
 using driver = Blueprint41.Persistence;
+using Blueprint41.Blocking;
 
 namespace Blueprint41.Refactoring.Templates
 {
