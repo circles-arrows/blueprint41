@@ -1,0 +1,140 @@
+# Blueprint41 version 2
+
+Blueprint41 is a .NET Object Graph Mapper (OGM) for the graph databases **Neo4j** (v4 and v5) and **Memgraph**. It lets you work with a graph database through strongly typed C# objects and a strongly typed Cypher query builder, while the database schema evolves safely through versioned upgrade scripts written in C#.
+
+This folder contains version 2 of Blueprint41. The solution is `Blueprint41 version 2.sln`. Everything outside this folder is the legacy version 1 code base.
+
+## What is new in version 2
+
+- **Async support** (the main goal): every entity is generated in a Blocking and an Async flavor, which can be used side by side.
+- **Pick only what you need**: the code is split in separate packages, so an application can use
+  - the version independent driver only,
+  - schema version control only,
+  - schema version control + entities (OGM),
+  - schema version control + type-safe queries,
+  - or schema version control + entities + type-safe queries.
+- **One package for every Neo4j driver version**: version 1 needed a separate package per Neo4j driver version; version 2 binds at runtime to the driver the application references.
+- **Multiple databases / models**: transactions are started from a model (`MyModel.BeginTransaction()` instead of v1's `Transaction.Begin()`), so an application can use several models, each connected to its own database.
+- **Simpler events**: only `OnNew`, `OnBegin` and `OnCommit` are kept (see below).
+
+Planned work is listed in [ROADMAP.md](ROADMAP.md).
+
+## What it does
+
+### 1. Define your graph model in C#
+
+You describe the data model (entities, properties, relationships, interfaces, enumerations and functional ids) in a class that derives from `DatastoreModel<TSelf>`. The model is built from upgrade scripts: methods decorated with `[Version(major, minor, patch)]`. Each script describes the changes compared to the previous version, for example:
+
+```csharp
+[Version(0, 0, 0)]
+public void Script_0_0_0()
+{
+	Entities.New("Person", Entities["BaseEntity"])
+		.AddProperty("Name", typeof(string), false);
+
+	Relations.New(Entities["Person"], Entities["Movie"], "ACTED_IN", "ACTORS")
+		.SetInProperty("ActedInMovies", PropertyType.Collection)
+		.SetOutProperty("Actors", PropertyType.Collection);
+}
+```
+
+### 2. Automatic schema and data upgrades
+
+When the application starts and calls `MyModel.Connect(...)`, Blueprint41 compares the scripts with the scripts already applied to the database. Scripts that were not applied yet are executed, including their refactoring actions (rename/merge/convert/remove properties, rename entities or relationships, set default values, ...). Afterwards the indexes, constraints and functional id generators in the database are brought in line with the model. A database of any older version is thereby upgraded to the latest model without hand-written migration Cypher.
+
+An upgrade script combines two kinds of changes:
+
+- **Schema migration**: changes to the model itself. These always run, also without a database, because they build the in-memory model.
+- **Data migration**: code inside `DataMigration.Run(() => { ... })` that changes existing data. It only runs when a database is attached and the script is new for that database.
+
+Inside upgrade scripts, data is accessed with **dynamic entities**: untyped objects that have the shape of the entity at that point in the scripts (generated classes always have the latest shape, so they cannot be used there).
+
+### 3. Static data
+
+Reference data that the application depends on (for example ratings, statuses or types) can be defined in the upgrade scripts with `Entities["Rating"].Refactor.CreateNode(new { ... })`. Static data is created in the database during the upgrade, follows later refactorings and gets type-safe constants in the generated code.
+
+### 4. Unidentified properties
+
+An entity can opt in to keep node properties that are not part of the schema (`AddUnidentifiedProperties("ExtraData")`). They are available as a dictionary on the entity, which allows semi-structured data next to the typed properties.
+
+### 5. Generated, type-safe data access classes
+
+A code generator turns the model into C# source code:
+
+- **Entity classes** (CRUD) for every entity and relationship, with properties, lookups and collections that map to relationships. They are generated in two flavors:
+  - **Blocking** (synchronous API, e.g. `Person.Load(uid)`, `person.Name`, `person.ActedInMovies.Add(movie)`).
+  - **Async** (asynchronous API, e.g. `await Person.LoadAsync(uid)`, `await person.AddActedInMovieAsync(movie)`).
+- **Query classes** (nodes, aliases and relationships) used by the type-safe Cypher query builder.
+
+Because the code is generated from the model, the compiler tells you which code is affected when the model changes.
+
+### 6. Unit of work with transactions
+
+Data is read and changed inside an ambient `Session` or `Transaction` that is started from a model (`using (MyModel.BeginTransaction())` or `await using (MyModel.BeginTransactionAsync())`). Everything inside that block (same thread or async context) goes to the database of that model. Each model connects to one database, and an application can use several models, and therefore several databases, side by side. Loaded objects are tracked in the transaction, changes are kept in memory and written to the database on `Transaction.Flush()` / `Transaction.Commit()` (or their async counterparts). Features include:
+
+- Identity map: an object is loaded only once per transaction.
+- Lazy loading of properties and relationship collections (blocking flavor).
+- Time-dependent relationships (relationships with a start and end date, e.g. "a person lived in a city from ... till ...").
+- Functional ids (human readable, generated keys such as `P123`) next to UUIDs.
+- Events: entity `OnNew` (e.g. set defaults for newly added mandatory properties) and transaction `OnBegin` / `OnCommit` (e.g. validation before saving). The fine-grained property/relationship change events of version 1 were removed on purpose; database triggers can cover those use cases.
+- Optional row-version based optimistic concurrency (`DBConcurrencyException`) and locked loads.
+
+### 7. Type-safe Cypher query builder
+
+Complex read queries are written with a fluent C# API that mirrors Cypher:
+
+```csharp
+var query = Cypher
+	.Match(node.Movie.Alias(out var m).Out.PERSON_DIRECTED.In.Person.Alias(out var p))
+	.Where(m.Title == "Wall Street")
+	.Return(m.Title, p.Name)
+	.Compile();
+
+var result = query.GetExecutionContext().Execute();
+```
+
+The builder produces Cypher text for the connected database (Neo4j v4, Neo4j v5 or Memgraph), handles parameters and maps the results back to entities or plain values.
+
+### 8. Driver-version independent
+
+Blueprint41 does not ship with a specific Neo4j .NET driver. The application references the `Neo4j.Driver` NuGet package of its choice and tells Blueprint41 which one to use with `Driver.Configure<Neo4j.Driver.IDriver>()`. Blueprint41 then binds to that driver at runtime.
+
+## Getting started (high level)
+
+```csharp
+// 1. Choose the Neo4j driver assembly referenced by the application.
+Driver.Configure<Neo4j.Driver.IDriver>();
+
+// 2. Connect the model; this also upgrades the database to the latest model version.
+MyModel.Connect(new Uri("bolt://localhost:7687"), AuthToken.Basic("neo4j", "password"));
+
+// 3. Work with generated entities inside a transaction.
+using (MyModel.BeginTransaction())
+{
+	Person person = new Person() { Name = "Keanu Reeves" };
+	person.ActedInMovies.Add(Movie.Load(matrixUid));
+	Transaction.Commit();
+}
+```
+
+## Solution content
+
+| Project | Purpose |
+|---|---|
+| `Blueprint41.Driver` | Thin, version-independent wrapper around the Neo4j .NET driver. |
+| `Blueprint41.Schema` | Core: model definition, upgrade/refactoring, persistence, transactions and the code generator. Currently NuGet package id `Blueprint41` (final v2 package ids are still to be decided). |
+| `Blueprint41.OGM` | Runtime base classes and generator templates for the generated entity (CRUD) classes. |
+| `Blueprint41.Query` | The type-safe Cypher query builder and the generator templates for the query classes. |
+| `Blueprint41.UnitTest.*` | Test model, generated test code and NUnit tests, compiled once for Neo4j and once for Memgraph. |
+| `UnitTest.Generation` | Console app that regenerates the code used by the unit tests. |
+| `Laboratory version 2` | Playground console app, mainly used to test the driver wrapper. |
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the technical design and [ROADMAP.md](ROADMAP.md) for planned work.
+
+## Building and testing
+
+- Target frameworks: `net48` and `net10.0`.
+- The unit tests need a running database. Connection settings are in `Blueprint41.UnitTest\DatabaseConnectionSettings.cs`; the build defines `NEO4J` or `MEMGRAPH` (and the machine name) as compilation constants to pick the right settings.
+- Memgraph can be started with:
+  `docker run --name MEMGRAPH -p 7690:7687 -e MEMGRAPH="--storage-enable-schema-metadata=True" memgraph/memgraph-mage:latest`
+- Neo4j tests require the APOC plugin (used to clear the schema between tests).

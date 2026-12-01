@@ -1,0 +1,352 @@
+# Blueprint41 version 2 – Architecture
+
+This document gives a mental model of the Blueprint41 version 2 code base: what each project is for, the most important concepts, how they work together and which classes implement them. For a functional overview see [README.md](README.md), for planned work see [ROADMAP.md](ROADMAP.md).
+
+## 0. Design goals of version 2
+
+1. **Async support** (the main goal). Every entity is generated in a Blocking and an Async flavor, which can be used side by side. This required a considerable rewrite, which was used to also make the changes below.
+2. **Modular packages**. The code is split so an application only takes what it needs:
+   - version independent driver only (`Driver`);
+   - schema version control only (`Driver` + `Schema`);
+   - schema version control + entities (`+ OGM`);
+   - schema version control + type-safe queries (`+ Query`);
+   - schema version control + entities + type-safe queries (`+ OGM + Query`).
+3. **Neo4j driver version independence**. Version 1 shipped a separate driver package per Neo4j driver version, which became hard to maintain as Neo4j released drivers and servers faster. Version 2 binds at runtime to whichever `Neo4j.Driver` the application references.
+4. **Multiple databases / multiple models**. Emerged during the conversion from v1. Transactions are no longer started globally (`Transaction.Begin()` in v1), but per model (`MyModel.BeginTransaction()`). Within the transaction block (same thread or async context) all actions apply to the database of that model. An application can therefore use several models side by side, each connected to its own database. The consequence: one model targets exactly one database connection (`MyModel.Connect(...)` can only be called once per model type).
+5. **Simplification**. Hard-to-get-right features with little use were dropped, most notably the fine-grained change events (see [3.10 Events](#310-events)).
+
+## 1. Projects
+
+Dependency direction: `Driver` ← `Schema` ← `OGM` / `Query` ← application (or unit tests).
+
+```mermaid
+flowchart LR
+	App["Application / unit tests<br/>(+ generated code)"]
+	Neo["Neo4j.Driver NuGet<br/>(any supported version)"]
+	OGM["Blueprint41.OGM"]
+	Query["Blueprint41.Query"]
+	Schema["Blueprint41.Schema<br/>(NuGet id: Blueprint41)"]
+	Driver["Blueprint41.Driver"]
+
+	App --> OGM
+	App --> Query
+	App --> Neo
+	OGM --> Schema
+	Query --> Schema
+	Schema --> Driver
+	Driver -. "bound at runtime via reflection" .-> Neo
+```
+
+| Project | Short description |
+|---|---|
+| **Blueprint41.Driver** | Version-independent facade over the Neo4j .NET driver. It has no compile-time reference to `Neo4j.Driver`; the application calls `Driver.Configure<Neo4j.Driver.IDriver>()` and the facade binds to that assembly by reflection (and runtime code generation for the callback interfaces `ILogger` and `IServerAddressResolver`). It also contains the custom task scheduler used to run the async driver from blocking code. |
+| **Blueprint41.Schema** | The core. Model definition (`DatastoreModel`, `Entity`, `Relationship`, `Property`, ...), upgrade scripts and refactoring, schema (index/constraint) management per database version, the persistence layer (node/relationship persistence, Cypher translation, type conversion), the unit of work (`Session`, `Transaction`), relationship collections, events and the code generator infrastructure. |
+| **Blueprint41.OGM** | Runtime base classes for generated entity classes (`OGM<TWrapper,TData,TKey>`, `OGMAbstractImpl<...>`, `Data`) and the precompiled T4 templates that generate the entity classes in the **Blocking** and **Async** flavors. |
+| **Blueprint41.Query** | The type-safe Cypher query builder (`Cypher`, `Query`, typed result/alias classes, `Functions`), query compilation/execution (`CompiledQueryInfo`, `QueryExecutionContext`) and the T4 templates that generate the query classes (nodes, aliases, relationships). |
+| **Blueprint41.UnitTest.Model** (`.Neo4j.Model` / `.Memgraph.Model`) | The test data model (`MockModel`) plus mocks. Same sources compiled twice, with `NEO4J` or `MEMGRAPH` defined. |
+| **Blueprint41.UnitTest** (`.Neo4j` / `.Memgraph`) | NUnit tests plus the code generated from `MockModel` (`Manipulation\Sync`, `Manipulation\Async`, `Query`). Same sources compiled twice, one per database. Tests run against a real database. |
+| **UnitTest.Generation** | Console app that runs `Generator.Execute<MockModel>(...)` and writes the generated code into `Blueprint41.UnitTest`. |
+| **Laboratory version 2** | Playground console app, mainly to exercise the driver facade against a different `Neo4j.Driver` version (4.4) than the tests (5.x). |
+
+All library projects target `net48` and `net10.0` and share the root namespace `Blueprint41`.
+
+## 2. Big picture
+
+```mermaid
+flowchart TB
+	subgraph DesignTime["Design time"]
+		Scripts["Upgrade scripts<br/>[Version(x,y,z)] methods<br/>schema migration + DataMigration.Run"]
+		Model["DatastoreModel&lt;TSelf&gt;<br/>Entities / Relations / Interfaces /<br/>Enumerations / FunctionalIds / StaticData"]
+		Gen["Generator + T4 templates"]
+		Code["Generated code<br/>Entities (Sync + Async)<br/>Query nodes / aliases"]
+		Scripts -->|"schema migration<br/>executed in memory<br/>builds"| Model
+		Model --> Gen --> Code
+	end
+
+	subgraph Runtime["Runtime"]
+		Upgrade["Upgrade engine (blocking)<br/>Parser + RefactorTemplates + SchemaInfo<br/>DataMigration + DynamicEntity"]
+		UoW["Session / Transaction<br/>(ambient, AsyncLocal)<br/>identity map + pending changes"]
+		Entities["Generated entities<br/>OGM&lt;TWrapper,TData,TKey&gt;"]
+		QB["Query builder<br/>Cypher.Match(...).Compile()"]
+		PP["PersistenceProvider<br/>Node/RelationshipPersistenceProvider<br/>QueryTranslator (Neo4j v4/v5, Memgraph)"]
+		Drv["Blueprint41.Driver facade"]
+		DB[("Neo4j / Memgraph")]
+
+		Entities --> UoW
+		QB --> UoW
+		UoW --> PP
+		Upgrade --> PP
+		PP --> Drv --> DB
+	end
+
+	Model --> Upgrade
+	Code --> Entities
+	Code --> QB
+```
+
+## 3. Concepts
+
+### 3.1 Driver facade
+
+**Mental model:** Blueprint41 talks to "a" Neo4j .NET driver, not to a specific version. At startup `Driver.Configure<IDriver>()` points the facade at the driver assembly of the application. Each driver type Blueprint41 needs is described by a `DriverTypeInfo` (type name(s) + the members used, with alternative names per driver version). `Configure` validates that every required member exists, so incompatibilities fail fast at startup instead of at first use.
+
+The Neo4j driver is async only. Blocking APIs are implemented with `Driver.RunBlocking(...)`, which runs the async work on a dedicated `CustomTaskScheduler` (main + sub queue, self-tuning thread counts) to avoid thread-pool starvation and deadlocks of naive sync-over-async.
+
+Wrapper objects (`DriverSession`, `DriverTransaction`, `ResultCursor`, `Record`, ...) hold the real driver object in `_instance` and forward calls through the `DriverTypeInfo` members.
+
+| Class | Role |
+|---|---|
+| `Persistence.Driver` | Entry point (`Configure`, `Get`, `Session`), all `DriverTypeInfo` definitions, reflection binding, `RunBlocking`. |
+| `Driver.DriverTypeInfo`, `Member`, `InstanceMethod`, `StaticProperty`, ... | Reflection metadata describing a driver type and its members. |
+| `Driver.RuntimeCodeGen` | Emits proxy types implementing the driver's `ILogger` / `IServerAddressResolver` interfaces. |
+| `DriverSession`, `DriverTransaction`, `IQueryRunner` | Session/transaction wrappers with sync and async `Run`. |
+| `ResultCursor`, `Record`, `NodeResult`, `RelationshipResult`, `ResultSummary`, `Counters`, `Notification`, `QueryPlan`, `QueryProfile` | Result wrappers. |
+| `AuthToken`/`AuthTokens`, `Bookmarks`, `AccessMode`, `Config\ConfigBuilder`, `SessionConfigBuilder`, `TransactionConfigBuilder`, `ServerAddress`, `TrustManager`, `Logger` | Configuration wrappers. |
+| `Core\CustomTaskScheduler`, `CustomThreadSafeTaskScheduler`, `CustomTaskQueue`, `CustomTaskQueueOptions`, `CustomTask` | Scheduler for sync-over-async. |
+| `Core\DelegateHelper`, `Core\AtomicDictionary<TKey,TValue>` | Fast compiled delegates and lock-free caches used by the binding. |
+
+### 3.2 Schema model
+
+**Mental model:** The model is an in-memory description of the graph schema. It is not hand-built; it is the result of executing all upgrade scripts (`[Version]` methods) in order, in memory. Each script mutates the model through a fluent API (`Entities.New(...)`, `.AddProperty(...)`, `Relations.New(...)`, `.SetInProperty(...)`, `Refactor.Rename(...)`, ...). After the last script the model represents the latest version, and it is the single source of truth for code generation, Cypher generation and schema enforcement.
+
+There is one model instance per model type (`DatastoreModel<TSelf>.Model`, also in `DatastoreModel.RegisteredModels`).
+
+**Evolving the model.** Existing scripts are never changed. To change the model you add a new script that refactors it:
+
+- **Refactor methods upgrade both schema and data.** Methods such as `Refactor.Rename`, `Merge`, `Convert`, `SetDefaultValue`, `MakeMandatory`, `Deprecate` or `SetFunctionalId` change the in-memory model *and* emit the Cypher that brings the existing data in line with it. Most model changes need nothing else.
+- **Data migration for tricky upgrades.** When upgrading existing data needs business rules that a refactor method cannot express, add a `DataMigration.Run(() => { ... })` block to the script. Inside it you can run Cypher directly (`DataMigration.ExecuteCypher`) or migrate data through dynamic entities (`Refactor.MatchNode`, `CreateNode`, `DeleteNode`). Data migrations only run against a real database; they never change the model.
+- **Static data through dynamic entities, never through Cypher.** Static data is created and migrated with dynamic entities *outside* a data migration block (`Refactor.CreateNode`, `MatchNode`, `DeleteNode`). That way it is part of the model, follows later refactorings and is available to the generator. Static data cannot be migrated with Cypher directly: Cypher would only change the database, so the in-memory static data and the generated code would no longer match it.
+
+See [3.3](#33-upgrade-engine-and-refactoring) for how scripts are executed and [3.4](#34-dynamic-entities-and-static-data) for dynamic entities.
+
+Key ideas:
+- **Entity**: a node label with properties, optional inheritance (`Inherits`), `Abstract`/`Virtual` flags, a key property, an optional row-version property, optional node-type property, full-text properties, optional **static data** (see [3.4](#34-dynamic-entities-and-static-data)) and optional **unidentified properties** (see [3.7](#37-entities-ogm-and-flavors)).
+- **Relationship**: a relationship type between two entities (or interfaces), exposed on the entities as `In`/`Out` properties of kind `Lookup` (0..1) or `Collection` (0..n). Can have its own properties and can be **time dependent** (`StartDate`/`EndDate`).
+- **Property**: either a value property (with system type, nullability, index type) or an entity/relationship property (lookup/collection).
+- **Interface**: groups entities so relationships can point to "one of" several entities.
+- **Enumeration**, **FunctionalId** (human readable key generators).
+- **SubModel**: a named, ordered (`Chapter`) group of entities with an explanation. It does not influence persistence; it exists to structure generated documentation (documentation generation is planned, see [ROADMAP.md](ROADMAP.md)).
+- **Flavors**: a model entity can be mapped to a Blocking, an Async and a Dynamic runtime type at the same time (`RuntimeRegistered<T>`, `ISetRuntimeType`).
+
+| Class | Role |
+|---|---|
+| `DatastoreModel`, `DatastoreModel<TSelf>` | Model root, static access (`Model`, `Connect`, `BeginSession/Transaction[Async]`), runs the upgrade scripts (`Execute`). |
+| `VersionAttribute` | Marks an upgrade script and its version. |
+| `Entity`, `EntityCollection` | Entity definition and collection. |
+| `Relationship`, `RelationshipCollection`, `RelationshipType` | Relationship definition. |
+| `Property` (`EntityProperty`, `RelationshipProperty`), `PropertyCollection`, `PropertyType`, `IndexType` | Property definition. |
+| `Interface`, `Enumeration`, `FunctionalId`, `SubModel` (+ collections) | Other model elements. |
+| `GDMS` | Target database technology (`Neo4j`, `Memgraph`). |
+| `Core\RuntimeRegistered<T>`, `Core\ISetRuntimeType`, `Core\EntityFlavor` | Per-flavor registration of generated runtime types. |
+| `Model\Label`, `Model\RelationshipType` | Low-level labels / relationship types derived from the model. |
+
+### 3.3 Upgrade engine and refactoring
+
+**Mental model:** "Run all scripts in memory, but only execute in the database what has not run there yet."
+
+`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run inside a transaction with refactor actions enabled, so refactor calls also emit Cypher (via `RefactorTemplates`). The script is then recorded in the database. The whole upgrade mechanism is blocking (synchronous) by design.
+
+After the scripts, `ApplyConstraints` reconciles indexes and constraints with the model, and `ApplyFunctionalIds` ensures the functional id generator nodes. The current schema is read through a database-specific `SchemaInfo`.
+
+Memgraph specifics: constraints cannot be changed inside a transaction, so the schema is cleared before each script and re-applied afterwards.
+
+#### Schema migration vs data migration
+
+An upgrade script contains two kinds of code:
+
+| | Schema migration | Data migration |
+|---|---|---|
+| What | Changes the *shape* of the model: `Entities.New`, `AddProperty`, `Relations.New`, `Refactor.Rename/Merge/Convert/Deprecate/SetDefaultValue/MakeMandatory/SetFunctionalId/...`, `CreateNode` for static data. | Changes the *data* in the database: arbitrary code inside `DataMigration.Run(() => { ... })`, typically using dynamic entities (`Refactor.CreateNode`, `Refactor.MatchNode`, `Refactor.DeleteNode`) or `DataMigration.ExecuteCypher(...)`. |
+| In-memory run (no database, or script already applied) | Always executed: this is how the model is built. | **Not executed at all.** The data to migrate is only known when a real database is attached. |
+| Upgrade run (new script, database attached) | Executed, and the refactor actions also emit Cypher. | Executed in its own transaction and committed. |
+| Guard | Refactor methods call `EnsureSchemaMigration()` and throw inside a data migration block. | `DataMigration.Run` cannot be nested. |
+
+Rule of thumb: anything that the model or the generated code depends on must be schema migration; anything that only touches existing data belongs in a `DataMigration.Run` block.
+
+| Class | Role |
+|---|---|
+| `DatastoreModel.Execute`, `UpgradeScript`, `DataMigrationScope` | Script discovery/ordering and execution. |
+| `Refactoring\Parser` | Executes refactor Cypher, tracks applied scripts (`RefactorVersion` node), logging. |
+| `Refactoring\IRefactorGlobal`, `IRefactorEntity`, `IRefactorProperty`, `IRefactorRelationship`, `IRefactorInterface`, `IRefactorEnumeration` | Refactoring API exposed to scripts. |
+| `Refactoring\RefactorTemplates` (+ `Neo4jV4`, `Neo4jV5`, `MemgraphV1` variants), `Templates\*` (T4) | Cypher templates per refactor action and database version. |
+| `Refactoring\Schema\SchemaInfo`, `ConstraintInfo`, `IndexInfo`, `ApplyConstraintEntity`, `ApplyConstraintProperty`, `ApplyFunctionalId` (+ `Neo4jV4`, `Neo4jV5`, `MemgraphV1`) | Read and reconcile indexes/constraints/functional ids. |
+
+### 3.4 Dynamic entities and static data
+
+**Mental model:** A `DynamicEntity` is an entity *as it is at that point in the upgrade scripts*. Generated classes always reflect the latest model, so they cannot be used in an upgrade script that runs against an older shape. A dynamic entity is an untyped (`dynamic`) object whose properties are the properties the entity has at that moment. When a later script refactors the entity (add, rename, convert, reroute or remove a property), every existing dynamic entity of that entity changes shape with it (`RefactorActionProperty*`).
+
+Dynamic entities are only meant for upgrade scripts. Using them after the model has been upgraded throws. Like the rest of the upgrade mechanism they are blocking only (`EntityFlavor.Dynamic`).
+
+They are used in two ways:
+
+- **Static data** (schema migration): `Entities["Rating"].Refactor.CreateNode(new { Uid = "PG", Code = "PG", Name = "Parental Guidance" })` outside a data migration block registers the node as static data of the entity (`Entity.StaticData`) and, on an upgrade run, creates it in the database. Static data is part of the model: it follows later refactorings and the generator emits type-safe key constants for it (a nested `StaticData` class per entity), so code can refer to well-known nodes without magic strings. Outside a data migration block, `MatchNode` and `DeleteNode` only accept static data. Static data is always created and migrated this way, never with `ExecuteCypher`, which would bypass the model.
+- **Data migration**: inside `DataMigration.Run(...)`, `CreateNode`, `MatchNode` and `DeleteNode` work on real database data and are not registered as static data.
+
+| Class | Role |
+|---|---|
+| `Dynamic\DynamicEntity` | The dynamic entity (`DynamicObject` + `OGM`), reshaped by refactor actions. |
+| `Dynamic\DynamicEntityCollection` | Collection type used for relationship properties of dynamic entities. |
+| `Entity.StaticData`, `Entity.HasStaticData`, `Entity.ContainsStaticData` | Static data registered on the model. |
+| `IRefactorEntity.CreateNode`, `MatchNode`, `DeleteNode` | Creating/loading/deleting dynamic entities. |
+| `DatastoreModel.DataMigrationScope` (`DataMigration.Run`, `DataMigration.ExecuteCypher`) | Data migration blocks. |
+
+### 3.5 Persistence provider
+
+**Mental model:** One `PersistenceProvider` per connected model. It knows the database (technology, version, edition, available functions/procedures) and picks the matching dialect. All Cypher that Blueprint41 itself generates goes through a `QueryTranslator`, so dialect differences (Neo4j v4 vs v5 vs Memgraph) live in one place. Values are converted between .NET types and stored types through `Conversion` classes (e.g. `decimal` ↔ `long`, `DateTime` ↔ `long`, `Guid` ↔ `string`).
+
+A provider without a URI is a "void provider": it allows using the model (e.g. for code generation) without a database.
+
+| Class | Role |
+|---|---|
+| `Persistence\PersistenceProvider` | Connection info, database capabilities, session/transaction factory, type conversion, access to the providers/translator/templates/schema info. |
+| `Persistence\NodePersistenceProvider` | Load/insert/update/delete of nodes, `GetAll`, `LoadWhere`, `Search`, functional ids, row-version check. |
+| `Persistence\RelationshipPersistenceProvider` (+ `.Async`) | Load/add/remove of relationships, including time-dependent and "unmanaged" ones. |
+| `Persistence\Translator\QueryTranslator`, `Neo4jQueryTranslatorV4`, `Neo4jQueryTranslatorV5`, `MemgraphQueryTranslatorV1` | Dialect specific Cypher generation (also used by the query builder). |
+| `TypeConversion\Conversion`, `Conversion<TFrom,TTo>`, `ListAndDictConverters`, `Core\TypeMapping` | Type conversion. |
+| `Persistence\AdvancedConfig`, `TransactionLogger`, `FeatureSupport`, `NodeMapping` | Configuration, Cypher logging, capability flags, result mapping mode. |
+
+### 3.6 Unit of work: Session and Transaction
+
+**Mental model:** All data access happens inside an *ambient* scope that is started from a specific model: `MyModel.BeginSession()` / `MyModel.BeginTransaction()` (and async variants) create the scope through that model's `PersistenceProvider` and push it onto an `AsyncLocal` stack (`DisposableScope<T>`). `Transaction.RunningTransaction` / `Session.RunningSession` find it from anywhere, also across `await`, so all actions inside the block go to the database of that model. Disposing pops the scope (and rolls back an uncommitted transaction).
+
+A `Transaction` is the unit of work:
+- **Identity map**: loaded entities are registered by `(entity name, flavor)` + key (`Register`, `GetEntityByKey`), so the same node is one object per transaction and flavor.
+- **Pending changes**: entity changes live in the entity objects; relationship changes are recorded as `RelationshipAction`s. Each action is applied in memory to already-loaded collections (`ExecuteInMemory` / replay) and to the database on flush (`ExecuteInDatastore`).
+- **Flush** (`Transaction.Flush[Async]`): validate and save changed entities (sorted by entity name and key), execute pending relationship actions, validate and execute deletes. **Commit** flushes, applies functional ids and commits the driver transaction. When the commit fails because a lock could not be acquired (`can't acquire ExclusiveLock/UpdateLock`), the transaction is restarted and the recorded work is retried.
+- Disposing a transaction that was not committed rolls it back.
+
+A `Session` has no explicit database transaction. Both implement `IStatementRunner` / `IStatementRunnerAsync` to run raw Cypher. `OptimizeFor` and `ReadWriteMode` are passed to the driver session; bookmarks (`WithConsistency`) give causal consistency.
+
+| Class | Role |
+|---|---|
+| `Core\DisposableScope<T>` | Ambient `AsyncLocal` scope stack. |
+| `Transaction` | Unit of work, identity map, relationship action log, flush/commit/rollback/retry, events. |
+| `Session` | Ambient non-transactional scope. |
+| `IStatementRunner`, `IStatementRunnerAsync`, `ReadWriteMode`, `OptimizeFor`, `Bookmark` | Running raw Cypher and scope options. |
+| `Persistence\RelationshipActions\*` (`AddRelationshipAction`, `RemoveRelationshipAction`, `ClearRelationshipsAction`, `LookupRelationshipAction` and their `TimeDependent*` variants) | Recorded relationship changes. |
+| `Core\IReplayableCollection` | Collections that pending actions can be replayed on. |
+| `Core\PersistenceException`, `DBConcurrencyException` | Persistence errors. |
+
+### 3.7 Entities (OGM) and flavors
+
+**Mental model:** A generated entity is a thin, typed wrapper (`Person`) around a data bag (`Person.PersonData : Data<TKey>`). The wrapper tracks a `PersistenceState` (New, HasUid, Loaded, LoadedAndChanged, Delete, ...). Property getters call `LazyGet()` (load when only the key is known) and setters call `LazySet(...)` (mark changed, record change). Saving is not done by the entity itself: the transaction calls `Save()` on flush.
+
+Every entity is generated in a **flavor**:
+- **Blocking**: synchronous API. Lazy loading of properties and relationship collections on first access.
+- **Async**: asynchronous API (`LoadAsync`, `SaveAsync`, `GetCityAsync()`, `AddRestaurantAsync()`, `RestaurantsAsync()`). Data must be loaded explicitly; sync methods that would hit the database throw `NotSupportedException` via `EnsureFlavor`. Async entities are registered in the identity map *after* they are loaded. If the same key is loaded twice concurrently (non-awaited) in the same transaction, the last load currently wins (see [ROADMAP.md](ROADMAP.md)).
+- **Dynamic**: `DynamicEntity`, untyped, only for upgrade scripts (see [3.4](#34-dynamic-entities-and-static-data)).
+
+Both typed flavors can be generated side by side for the same model (different namespaces, e.g. `Datastore.Manipulation.Sync` and `.Async`).
+
+Abstract entities and interfaces are generated as an interface plus an `OGMAbstractImpl<TSelf,TInterface,TKey>` class with static load/query helpers.
+
+Relationship properties are exposed as:
+- Lookups: `person.City` / `await person.GetCityAsync()`, with time-dependent overloads that take a moment.
+- Collections: `EntityCollection<T>` (blocking), `EntityCollectionAsync<T>` (async), and `EntityTimeCollection<T>` / `EntityTimeCollectionAsync<T>` for time-dependent relationships.
+- Relationship classes (e.g. `ACTED_IN`) to read and filter relationships with their properties.
+
+**Unidentified properties**: an entity can opt in with `AddUnidentifiedProperties("ExtraData")`. Node properties that are not part of the schema are then not lost: they are loaded into, and saved from, a dictionary (`UnidentifiedPropertyCollection`) on the entity. This supports semi-structured data next to the typed properties.
+
+| Class | Role |
+|---|---|
+| `Core\OGM` (interface), `Core\OgmClass` | Contract every entity implements; flavor checks (`EnsureFlavor`). |
+| `Core\OGMImpl`, `Core\OGM<TWrapper,TKey>`, `Core\OGM<TWrapper,TData,TKey>` | Base for concrete entities: static `Load[Async]`, `GetAll`, `LoadWhere`, `Search`, `Map`, `LazyGet/LazySet[Async]`. |
+| `Core\OGMAbstractImpl<TSelf,TInterface,TKey>` | Base for abstract entities / interfaces. |
+| `Core\Data`, `Core\Data<TKey>`, `Core\UnidentifiedPropertyCollection` | Data bag, mapping to/from stored properties, dynamic extra properties. |
+| `Core\PersistenceState`, `Core\EntityFlavor` | Entity lifecycle and flavor. |
+| `Core\EntityCollectionBase`, `EntityCollectionBase<T>`, `EntityCollection<T>`, `EntityTimeCollection<T>` | Blocking relationship collections. |
+| `Core\EntityCollectionAsyncBase`, `EntityCollectionAsyncBase<T>`, `EntityCollectionAsync<T>`, `EntityTimeCollectionAsync<T>` | Async relationship collections. |
+| `Core\CollectionItem`, `Core\CollectionItem<T>` | Item in a relationship collection, incl. start/end date. |
+| `Dynamic\DynamicEntity` | Dynamic flavor entity. |
+
+### 3.8 Code generation
+
+**Mental model:** `Generator.Execute<TModel>(settings)` loads the model, then for every entity, relationship and the model as a whole it asks `GeneratorBase.Get(flavor, templateName)` for a template and writes the result to the configured folders. Templates are precompiled T4 classes living in the `Blueprint41.OGM` (entity templates, per flavor) and `Blueprint41.Query` (query templates, flavor independent) assemblies; they are discovered by scanning `Blueprint41.*.dll` next to `Blueprint41.Schema.dll`. This keeps `Schema` independent of `OGM` and `Query`.
+
+| Template | Output |
+|---|---|
+| `Domain_Data_Entity` (Blocking / Async) | Concrete entity class. |
+| `Domain_Data_Entity_Abstract` (Blocking / Async) | Interface + abstract implementation for abstract entities. |
+| `Domain_Data_Entity_Relation` (Blocking / Async) | Relationship class. |
+| `Domain_Data_Register` (Blocking / Async) | `Register.Types()`: binds generated types to the model per flavor. |
+| `Domain_Data_Node` (Query) | Query node, alias and list alias classes. |
+| `Domain_Data_Relationship` (Query) | Query relationship classes. |
+
+| Class | Role |
+|---|---|
+| `DatastoreTemplates\Generator` | Orchestration and naming helpers. |
+| `DatastoreTemplates\GeneratorSettings`, `GeneratorFlavorSettings`, `EntityGenerationFlavor` | Output folders/namespaces per flavor. |
+| `DatastoreTemplates\GeneratorBase` (+ `.Template`) | Template base class and discovery. |
+| `DatastoreTemplates\GeneratorResult<T>` | Generated content per flavor. |
+
+### 3.9 Query builder
+
+**Mental model:** A fluent builder that mirrors Cypher clauses, where every step returns an interface that only allows valid next clauses (`IMatchQuery` → `IWhereQuery` → `IReturnQuery` → ...). Patterns are built from generated nodes (`node.Person.Alias(out var p).Out.ACTED_IN.In.Movie`) and expressions from typed result classes (`StringResult`, `NumericResult`, `DateTimeResult`, `BooleanResult`, list variants), so operators such as `==`, `>`, `Contains` produce Cypher fragments. `Compile()` renders the Cypher text through the `QueryTranslator` of the running transaction and produces a `CompiledQueryInfo`; `GetExecutionContext()` sets parameters and `Execute()` / `ExecuteAsync()` runs it and maps the rows (to entities of the requested flavor, read-only or writable, or to raw values).
+
+Compiled queries can also be used as a filter for entities (`LoadWhere(ICompiledQuery)`) or registered as stored queries.
+
+| Class | Role |
+|---|---|
+| `Query\Cypher` | Static entry point (`Match`, `OptionalMatch`, `Search`, `CallSubQuery`, `Query`). |
+| `Query\Query` + `IBlankQuery`, `IMatchQuery`, `IWhereQuery`, `IWithQuery`, `IReturnQuery`, `IOrderQuery`, `IPageQuery`, `IModifyQuery`, `ICompiled`, ... | Builder state machine. |
+| `Query\Node`, `RELATIONSHIP`, `AliasResult`, `PathResult` | Pattern building blocks (generated subclasses per entity/relationship). |
+| `Query\Result`, `FieldResult`, `StringResult`, `NumericResult`, `FloatResult`, `DateTimeResult`, `BooleanResult`, `ListResult<T,TList>`, `SpecificListResult`, `AsResult`, `QueryCondition`, `Operator`, `Literal`, `JsNotation` | Typed expressions and conditions. |
+| `Query\Functions`, `QueryExtensions` | Cypher functions and helpers. |
+| `Parameter` | Named query parameters. |
+| `Query\CompileState`, `CompiledQueryInfo`, `ResultHelper` | Compilation and result typing. |
+| `QueryExecutionContext` | Parameter binding, execution and result mapping. |
+
+### 3.10 Events
+
+Version 2 intentionally keeps only three events:
+
+- **`OnNew`** (entity): set default values, e.g. for mandatory properties added in a later model version, so older code that creates the entity stays compatible.
+- **`OnCommit`** (transaction): inspect the objects about to be saved; replaces most of the v1 events and is the place for validation logic.
+- **`OnBegin`** (transaction): kept for symmetry with `OnCommit`.
+
+The fine-grained v1 change events (property and relationship changes) were dropped on purpose: tracking relationship changes correctly is tricky, few applications rely on them, and database triggers can cover those use cases. Whether events fire is controlled per transaction with `EventOptions`; `EventOptions.GraphEvents` is a leftover that is being phased out (see [ROADMAP.md](ROADMAP.md)). Entities keep an `EventHistory`.
+
+| Class | Role |
+|---|---|
+| `Events\EntityEventArgs`, `EntityEventArgs<TSender>`, `TransactionEventArgs` | Event payloads. |
+| `Events\EventOptions`, `EventTypeEnum`, `OperationEnum`, `IEntityEvents` | Event configuration and types. |
+| `DatastoreTemplates\EventHandler<TSender,TArgs>` | Typed event handler used by generated code. |
+
+## 4. Typical flows
+
+**Startup**
+
+1. `Driver.Configure<Neo4j.Driver.IDriver>()` binds the driver facade.
+2. `MyModel.Connect(uri, authToken, database, advancedConfig)` stores the connection for this model type (once per model) and runs the upgrade scripts: schema migrations always in memory, and for scripts new to the database also their refactor Cypher and data migration blocks. Then it applies constraints and functional ids.
+3. `MyModel.Model` returns the upgraded model instance. Without `Connect`, `MyModel.Model` executes the scripts in memory only, against a void provider (useful for code generation).
+
+**Load, change, commit (blocking)**
+
+1. `using (MyModel.BeginTransaction())` pushes a transaction.
+2. `Person.Load(uid)` checks the identity map, else creates a wrapper with state `HasUid` and loads it through `NodePersistenceProvider`.
+3. `person.Name = "x"` → `LazySet` marks the entity changed. `person.Restaurants.Add(r)` records an `AddRelationshipAction`.
+4. `Transaction.Commit()` → flush (validate, save nodes, execute relationship actions, deletes) → commit the driver transaction.
+
+**Query**
+
+1. `Cypher.Match(...).Where(...).Return(...).Compile()` renders Cypher for the current database.
+2. `compiled.GetExecutionContext().Execute()` runs it in the running transaction and maps the result.
+
+## 5. Conventions worth knowing
+
+- Generated `.cs` files next to `.tt` files are T4 output: change the `.tt` file and regenerate rather than editing the `.cs` file.
+- The code generated for the unit tests is produced by `UnitTest.Generation`; regenerate after changing templates or `MockModel`.
+- Database-version specific behavior lives in classes/folders suffixed with `Neo4jV4`, `Neo4jV5` or `MemgraphV1`.
+- Each blocking API has an async counterpart with the `Async` suffix; keep both in sync when changing behavior.
+
+## 6. Design decisions
+
+- **Async first, Blocking kept.** Both flavors are generated and can be mixed in one transaction; the upgrade mechanism (and therefore `DynamicEntity`) stays blocking.
+- **Modular packages.** Driver, Schema, OGM and Query are separate so applications only reference what they need. Final v2 NuGet package ids are still to be decided (see [ROADMAP.md](ROADMAP.md)).
+- **Driver version independence** through runtime binding instead of one package per Neo4j driver version.
+- **One database per model, multiple models per application.** Transactions are started from a model (`MyModel.BeginTransaction()`), so each model has its own connection and several models/databases can be used side by side.
+- **Reduced events.** Only `OnNew`, `OnBegin` and `OnCommit`; fine-grained change events were dropped on purpose. `EventOptions.GraphEvents` will be phased out.
+- **Concurrent async loads.** Loading the same key twice at the same time (non-awaited) within one transaction is protected against errors, but the last completed load wins (v1: first load won). Avoiding such parallel duplicate loads is the caller's responsibility; restoring "first load wins" is on the roadmap.
+- **Core features**: static data and unidentified properties are main features. SubModels mainly serve documentation; documentation generation is planned as a main feature.
+
+Planned and open work is tracked in [ROADMAP.md](ROADMAP.md).
