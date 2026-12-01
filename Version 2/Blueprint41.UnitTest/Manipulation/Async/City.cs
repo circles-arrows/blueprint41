@@ -18,6 +18,7 @@ using Blueprint41.Query;
 using Blueprint41.DatastoreTemplates;
 using q = Datastore.Query;
 using node = Datastore.Query.Node;
+using dst = Blueprint41.DatastoreTemplates;
 
 namespace Datastore.Manipulation.Async
 {
@@ -158,7 +159,7 @@ namespace Datastore.Manipulation.Async
             {
                 NodeType = "City";
 
-                Restaurants = new EntityCollectionAsync<Restaurant>(Wrapper, Members.Restaurants, EntityFlavor.Async, async item => { if (Members.Restaurants.Events.HasRegisteredChangeHandlers) { object loadHack = await item.GetCityAsync(); } });
+                Restaurants = new EntityCollectionAsync<Restaurant>(Wrapper, Members.Restaurants, EntityFlavor.Async);
             }
             public string NodeType { get; private set; }
             sealed public override System.String GetKey() { return Entity.Parent.PersistenceProvider.ConvertFromStoredType<System.String>(Uid); }
@@ -221,6 +222,10 @@ namespace Datastore.Manipulation.Async
         public string State { get { LazyGet(); return InnerData.State; } set { if (LazySet(Members.State, InnerData.State, value)) InnerData.State = value; } }
         public string Country { get { LazyGet(); return InnerData.Country; } set { if (LazySet(Members.Country, InnerData.Country, value)) InnerData.Country = value; } }
         public Task<EntityCollectionAsync<Restaurant>> RestaurantsAsync() { return InnerData.Restaurants.LoadAsync(); }
+        private void ClearRestaurants(DateTime? moment)
+        {
+            ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).ClearLookup(moment);
+        }
         private Task ClearRestaurantsAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).ClearLookupAsync(moment);
@@ -293,10 +298,11 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddRestaurantAsync(Restaurant restaurant)
+        public async Task AddRestaurantAsync(Restaurant restaurant)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            return ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).AddItemAsync(restaurant, null, properties);
+            await InnerData.Restaurants.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).AddItem(restaurant, null, properties);
         }
         public async Task RemoveRestaurantAsync(Restaurant restaurant)
         {
@@ -408,8 +414,8 @@ namespace Datastore.Manipulation.Async
 
             private bool onNewIsRegistered = false;
 
-            private EventHandler<City, EntityEventArgs> onNew;
-            public event EventHandler<City, EntityEventArgs> OnNew
+            private dst.EventHandler<City, EntityEventArgs> onNew;
+            public event dst.EventHandler<City, EntityEventArgs> OnNew
             {
                 add
                 {
@@ -440,408 +446,13 @@ namespace Datastore.Manipulation.Async
             
             private void onNewProxy(object sender, EntityEventArgs args)
             {
-                EventHandler<City, EntityEventArgs> handler = onNew;
+                dst.EventHandler<City, EntityEventArgs> handler = onNew;
                 if (handler is not null)
                     handler.Invoke((City)sender, args);
             }
 
             #endregion
 
-            #region OnDelete
-
-            private bool onDeleteIsRegistered = false;
-
-            private EventHandler<City, EntityEventArgs> onDelete;
-            public event EventHandler<City, EntityEventArgs> OnDelete
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            Entity.Events.OnDelete += onDeleteProxy;
-                            onDeleteIsRegistered = true;
-                        }
-                        onDelete += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onDelete -= value;
-                        if (onDelete is null && onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            onDeleteIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onDeleteProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<City, EntityEventArgs> handler = onDelete;
-                if (handler is not null)
-                    handler.Invoke((City)sender, args);
-            }
-
-            #endregion
-
-            #region OnSave
-
-            private bool onSaveIsRegistered = false;
-
-            private EventHandler<City, EntityEventArgs> onSave;
-            public event EventHandler<City, EntityEventArgs> OnSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            Entity.Events.OnSave += onSaveProxy;
-                            onSaveIsRegistered = true;
-                        }
-                        onSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onSave -= value;
-                        if (onSave is null && onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            onSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<City, EntityEventArgs> handler = onSave;
-                if (handler is not null)
-                    handler.Invoke((City)sender, args);
-            }
-
-            #endregion
-
-            #region OnAfterSave
-
-            private bool onAfterSaveIsRegistered = false;
-
-            private EventHandler<City, EntityEventArgs> onAfterSave;
-            public event EventHandler<City, EntityEventArgs> OnAfterSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            Entity.Events.OnAfterSave += onAfterSaveProxy;
-                            onAfterSaveIsRegistered = true;
-                        }
-                        onAfterSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onAfterSave -= value;
-                        if (onAfterSave is null && onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            onAfterSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onAfterSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<City, EntityEventArgs> handler = onAfterSave;
-                if (handler is not null)
-                    handler.Invoke((City)sender, args);
-            }
-
-            #endregion
-
-            #region OnPropertyChange
-
-            public static class OnPropertyChange
-            {
-
-                #region OnName
-
-                private static bool onNameIsRegistered = false;
-
-                private static EventHandler<City, PropertyEventArgs> onName;
-                public static event EventHandler<City, PropertyEventArgs> OnName
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                Members.Name.Events.OnChange += onNameProxy;
-                                onNameIsRegistered = true;
-                            }
-                            onName += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onName -= value;
-                            if (onName is null && onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                onNameIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onNameProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<City, PropertyEventArgs> handler = onName;
-                    if (handler is not null)
-                        handler.Invoke((City)sender, args);
-                }
-
-                #endregion
-
-                #region OnState
-
-                private static bool onStateIsRegistered = false;
-
-                private static EventHandler<City, PropertyEventArgs> onState;
-                public static event EventHandler<City, PropertyEventArgs> OnState
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onStateIsRegistered)
-                            {
-                                Members.State.Events.OnChange -= onStateProxy;
-                                Members.State.Events.OnChange += onStateProxy;
-                                onStateIsRegistered = true;
-                            }
-                            onState += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onState -= value;
-                            if (onState is null && onStateIsRegistered)
-                            {
-                                Members.State.Events.OnChange -= onStateProxy;
-                                onStateIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onStateProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<City, PropertyEventArgs> handler = onState;
-                    if (handler is not null)
-                        handler.Invoke((City)sender, args);
-                }
-
-                #endregion
-
-                #region OnCountry
-
-                private static bool onCountryIsRegistered = false;
-
-                private static EventHandler<City, PropertyEventArgs> onCountry;
-                public static event EventHandler<City, PropertyEventArgs> OnCountry
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onCountryIsRegistered)
-                            {
-                                Members.Country.Events.OnChange -= onCountryProxy;
-                                Members.Country.Events.OnChange += onCountryProxy;
-                                onCountryIsRegistered = true;
-                            }
-                            onCountry += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onCountry -= value;
-                            if (onCountry is null && onCountryIsRegistered)
-                            {
-                                Members.Country.Events.OnChange -= onCountryProxy;
-                                onCountryIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onCountryProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<City, PropertyEventArgs> handler = onCountry;
-                    if (handler is not null)
-                        handler.Invoke((City)sender, args);
-                }
-
-                #endregion
-
-                #region OnRestaurants
-
-                private static bool onRestaurantsIsRegistered = false;
-
-                private static EventHandler<City, PropertyEventArgs> onRestaurants;
-                public static event EventHandler<City, PropertyEventArgs> OnRestaurants
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onRestaurantsIsRegistered)
-                            {
-                                Members.Restaurants.Events.OnChange -= onRestaurantsProxy;
-                                Members.Restaurants.Events.OnChange += onRestaurantsProxy;
-                                onRestaurantsIsRegistered = true;
-                            }
-                            onRestaurants += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onRestaurants -= value;
-                            if (onRestaurants is null && onRestaurantsIsRegistered)
-                            {
-                                Members.Restaurants.Events.OnChange -= onRestaurantsProxy;
-                                onRestaurantsIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onRestaurantsProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<City, PropertyEventArgs> handler = onRestaurants;
-                    if (handler is not null)
-                        handler.Invoke((City)sender, args);
-                }
-
-                #endregion
-
-                #region OnUid
-
-                private static bool onUidIsRegistered = false;
-
-                private static EventHandler<City, PropertyEventArgs> onUid;
-                public static event EventHandler<City, PropertyEventArgs> OnUid
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                Members.Uid.Events.OnChange += onUidProxy;
-                                onUidIsRegistered = true;
-                            }
-                            onUid += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onUid -= value;
-                            if (onUid is null && onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                onUidIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onUidProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<City, PropertyEventArgs> handler = onUid;
-                    if (handler is not null)
-                        handler.Invoke((City)sender, args);
-                }
-
-                #endregion
-
-                #region OnLastModifiedOn
-
-                private static bool onLastModifiedOnIsRegistered = false;
-
-                private static EventHandler<City, PropertyEventArgs> onLastModifiedOn;
-                public static event EventHandler<City, PropertyEventArgs> OnLastModifiedOn
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                Members.LastModifiedOn.Events.OnChange += onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = true;
-                            }
-                            onLastModifiedOn += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onLastModifiedOn -= value;
-                            if (onLastModifiedOn is null && onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onLastModifiedOnProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<City, PropertyEventArgs> handler = onLastModifiedOn;
-                    if (handler is not null)
-                        handler.Invoke((City)sender, args);
-                }
-
-                #endregion
-
-            }
-
-            #endregion
         }
 
         #endregion

@@ -18,6 +18,7 @@ using Blueprint41.Query;
 using Blueprint41.DatastoreTemplates;
 using q = Datastore.Query;
 using node = Datastore.Query.Node;
+using dst = Blueprint41.DatastoreTemplates;
 
 namespace Datastore.Manipulation.Async
 {
@@ -154,7 +155,7 @@ namespace Datastore.Manipulation.Async
             {
                 NodeType = "StreamingService";
 
-                Subscribers = new EntityTimeCollectionAsync<Person>(Wrapper, Members.Subscribers, EntityFlavor.Async, async item => { if (Members.Subscribers.Events.HasRegisteredChangeHandlers) { int loadHack = (await item.StreamingServiceSubscriptionsAsync()).CountAll; } });
+                Subscribers = new EntityTimeCollectionAsync<Person>(Wrapper, Members.Subscribers, EntityFlavor.Async);
             }
             public string NodeType { get; private set; }
             sealed public override System.String GetKey() { return Entity.Parent.PersistenceProvider.ConvertFromStoredType<System.String>(Uid); }
@@ -207,6 +208,10 @@ namespace Datastore.Manipulation.Async
 
         public string Name { get { LazyGet(); return InnerData.Name; } set { if (LazySet(Members.Name, InnerData.Name, value)) InnerData.Name = value; } }
         public Task<EntityTimeCollectionAsync<Person>> SubscribersAsync() { return InnerData.Subscribers.LoadAsync(); }
+        private void ClearSubscribers(DateTime? moment)
+        {
+            ((ILookupHelperAsync<Person>)InnerData.Subscribers).ClearLookup(moment);
+        }
         private Task ClearSubscribersAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<Person>)InnerData.Subscribers).ClearLookupAsync(moment);
@@ -281,14 +286,15 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddSubscriberAsync(Person person, DateTime? moment, JsNotation<decimal> MonthlyFee = default)
+        public async Task AddSubscriberAsync(Person person, DateTime? moment, JsNotation<decimal> MonthlyFee = default)
         {
             if (moment is null)
                 moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
             if (MonthlyFee.HasValue) properties.Add("MonthlyFee", MonthlyFee.Value);
-            return ((ILookupHelperAsync<Person>)InnerData.Subscribers).AddItemAsync(person, moment, properties);
+            await InnerData.Subscribers.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Person>)InnerData.Subscribers).AddItem(person, moment, properties);
         }
         public async Task RemoveSubscriberAsync(Person person, DateTime? moment)
         {
@@ -398,8 +404,8 @@ namespace Datastore.Manipulation.Async
 
             private bool onNewIsRegistered = false;
 
-            private EventHandler<StreamingService, EntityEventArgs> onNew;
-            public event EventHandler<StreamingService, EntityEventArgs> OnNew
+            private dst.EventHandler<StreamingService, EntityEventArgs> onNew;
+            public event dst.EventHandler<StreamingService, EntityEventArgs> OnNew
             {
                 add
                 {
@@ -430,322 +436,13 @@ namespace Datastore.Manipulation.Async
             
             private void onNewProxy(object sender, EntityEventArgs args)
             {
-                EventHandler<StreamingService, EntityEventArgs> handler = onNew;
+                dst.EventHandler<StreamingService, EntityEventArgs> handler = onNew;
                 if (handler is not null)
                     handler.Invoke((StreamingService)sender, args);
             }
 
             #endregion
 
-            #region OnDelete
-
-            private bool onDeleteIsRegistered = false;
-
-            private EventHandler<StreamingService, EntityEventArgs> onDelete;
-            public event EventHandler<StreamingService, EntityEventArgs> OnDelete
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            Entity.Events.OnDelete += onDeleteProxy;
-                            onDeleteIsRegistered = true;
-                        }
-                        onDelete += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onDelete -= value;
-                        if (onDelete is null && onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            onDeleteIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onDeleteProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<StreamingService, EntityEventArgs> handler = onDelete;
-                if (handler is not null)
-                    handler.Invoke((StreamingService)sender, args);
-            }
-
-            #endregion
-
-            #region OnSave
-
-            private bool onSaveIsRegistered = false;
-
-            private EventHandler<StreamingService, EntityEventArgs> onSave;
-            public event EventHandler<StreamingService, EntityEventArgs> OnSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            Entity.Events.OnSave += onSaveProxy;
-                            onSaveIsRegistered = true;
-                        }
-                        onSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onSave -= value;
-                        if (onSave is null && onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            onSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<StreamingService, EntityEventArgs> handler = onSave;
-                if (handler is not null)
-                    handler.Invoke((StreamingService)sender, args);
-            }
-
-            #endregion
-
-            #region OnAfterSave
-
-            private bool onAfterSaveIsRegistered = false;
-
-            private EventHandler<StreamingService, EntityEventArgs> onAfterSave;
-            public event EventHandler<StreamingService, EntityEventArgs> OnAfterSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            Entity.Events.OnAfterSave += onAfterSaveProxy;
-                            onAfterSaveIsRegistered = true;
-                        }
-                        onAfterSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onAfterSave -= value;
-                        if (onAfterSave is null && onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            onAfterSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onAfterSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<StreamingService, EntityEventArgs> handler = onAfterSave;
-                if (handler is not null)
-                    handler.Invoke((StreamingService)sender, args);
-            }
-
-            #endregion
-
-            #region OnPropertyChange
-
-            public static class OnPropertyChange
-            {
-
-                #region OnName
-
-                private static bool onNameIsRegistered = false;
-
-                private static EventHandler<StreamingService, PropertyEventArgs> onName;
-                public static event EventHandler<StreamingService, PropertyEventArgs> OnName
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                Members.Name.Events.OnChange += onNameProxy;
-                                onNameIsRegistered = true;
-                            }
-                            onName += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onName -= value;
-                            if (onName is null && onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                onNameIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onNameProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<StreamingService, PropertyEventArgs> handler = onName;
-                    if (handler is not null)
-                        handler.Invoke((StreamingService)sender, args);
-                }
-
-                #endregion
-
-                #region OnSubscribers
-
-                private static bool onSubscribersIsRegistered = false;
-
-                private static EventHandler<StreamingService, PropertyEventArgs> onSubscribers;
-                public static event EventHandler<StreamingService, PropertyEventArgs> OnSubscribers
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onSubscribersIsRegistered)
-                            {
-                                Members.Subscribers.Events.OnChange -= onSubscribersProxy;
-                                Members.Subscribers.Events.OnChange += onSubscribersProxy;
-                                onSubscribersIsRegistered = true;
-                            }
-                            onSubscribers += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onSubscribers -= value;
-                            if (onSubscribers is null && onSubscribersIsRegistered)
-                            {
-                                Members.Subscribers.Events.OnChange -= onSubscribersProxy;
-                                onSubscribersIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onSubscribersProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<StreamingService, PropertyEventArgs> handler = onSubscribers;
-                    if (handler is not null)
-                        handler.Invoke((StreamingService)sender, args);
-                }
-
-                #endregion
-
-                #region OnUid
-
-                private static bool onUidIsRegistered = false;
-
-                private static EventHandler<StreamingService, PropertyEventArgs> onUid;
-                public static event EventHandler<StreamingService, PropertyEventArgs> OnUid
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                Members.Uid.Events.OnChange += onUidProxy;
-                                onUidIsRegistered = true;
-                            }
-                            onUid += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onUid -= value;
-                            if (onUid is null && onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                onUidIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onUidProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<StreamingService, PropertyEventArgs> handler = onUid;
-                    if (handler is not null)
-                        handler.Invoke((StreamingService)sender, args);
-                }
-
-                #endregion
-
-                #region OnLastModifiedOn
-
-                private static bool onLastModifiedOnIsRegistered = false;
-
-                private static EventHandler<StreamingService, PropertyEventArgs> onLastModifiedOn;
-                public static event EventHandler<StreamingService, PropertyEventArgs> OnLastModifiedOn
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                Members.LastModifiedOn.Events.OnChange += onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = true;
-                            }
-                            onLastModifiedOn += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onLastModifiedOn -= value;
-                            if (onLastModifiedOn is null && onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onLastModifiedOnProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<StreamingService, PropertyEventArgs> handler = onLastModifiedOn;
-                    if (handler is not null)
-                        handler.Invoke((StreamingService)sender, args);
-                }
-
-                #endregion
-
-            }
-
-            #endregion
         }
 
         #endregion

@@ -34,14 +34,18 @@ namespace Blueprint41.Persistence
             if (Relationship is not null && Relationship.Name != target.Relationship.Name)
                 return;
 
-            OGM? parent = target.ParentItem(this);
-            if (parent is not null && target.Parent != parent)
-                return;
+            if (FilterByParent)
+            {
+                OGM? parent = target.ParentItem(this);
+                if (parent is not null && target.Parent != parent)
+                    return;
+            }
 
             InMemoryLogic(target);
 
             IsExecutedInMemory = true;
         }
+        protected virtual bool FilterByParent => true;
         protected abstract void InMemoryLogic(IReplayableCollection target);
 
         public void ExecuteInDatastore()
@@ -74,5 +78,23 @@ namespace Blueprint41.Persistence
             }
         }
         protected abstract void InDatastoreLogic(Relationship relationship);
+
+        public async System.Threading.Tasks.Task ExecuteInDatastoreAsync()
+        {
+            if (Relationship is not null)
+            {
+                await InDatastoreLogicAsync(Relationship);
+            }
+            else
+            {
+                Entity? entity = InItem?.GetEntity();
+                if (entity is not null)
+                {
+                    foreach (var relationship in entity.Parent.Relations)
+                        await InDatastoreLogicAsync(relationship);
+                }
+            }
+        }
+        protected abstract System.Threading.Tasks.Task InDatastoreLogicAsync(Relationship relationship);
     }
 }

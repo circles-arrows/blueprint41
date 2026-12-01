@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Threading.Tasks;
 
 using Blueprint41.Core;
 using Blueprint41.Dynamic;
@@ -15,7 +16,7 @@ using Blueprint41.Persistence;
 namespace Blueprint41
 {
     [DebuggerDisplay("{Parent.Name}.{Name}")]
-    public abstract partial class Property : IRefactorProperty, IPropertyCondition, IPropertyEvents
+    public abstract partial class Property : IRefactorProperty, IPropertyCondition
     {
         private protected Property(IEntity parent, PropertyType storage, string name, Entity entityType, bool nullable, IndexType indexType) : this()
         {
@@ -1269,6 +1270,9 @@ namespace Blueprint41
         /// <returns>The property value</returns>
         public object GetValue(OGM instance, DateTime? moment = null)
         {
+            if (instance.Flavor == EntityFlavor.Async && (PropertyType == PropertyType.Lookup || PropertyType == PropertyType.Collection))
+                return null!; // Async relationships have no synchronous accessor, use GetValueAsync.
+
             if (Parent is Entity entity)
             {
                 if (PropertyType == PropertyType.Lookup && (Relationship?.IsTimeDependent ?? false))
@@ -1316,6 +1320,21 @@ namespace Blueprint41
             {
                 throw new NotSupportedException("There is no OGM mapping generated for relationships or their properties.");
             }
+        }
+        internal async Task<object?> GetValueAsync(OGM instance, DateTime? moment = null)
+        {
+            if (instance.Flavor != EntityFlavor.Async || PropertyType != PropertyType.Lookup)
+                return GetValue(instance, moment);
+
+            string name = string.Concat("Get", Name, "Async");
+            MethodInfo? method = instance.GetType().GetMethods().FirstOrDefault(item => item.Name == name && item.GetParameters().Length == ((Relationship?.IsTimeDependent ?? false) ? 1 : 0));
+            if (method is null)
+                return null;
+
+            object?[] args = method.GetParameters().Length == 0 ? Array.Empty<object?>() : new object?[] { moment ?? DateTime.UtcNow };
+            Task task = (Task)method.Invoke(instance, args)!;
+            await task.ConfigureAwait(false);
+            return task.GetType().GetProperty("Result")?.GetValue(task);
         }
         private readonly RuntimeRegistered<Func<OGM, object>?> getValue = new RuntimeRegistered<Func<OGM, object>?>();
         private readonly RuntimeRegistered<Func<OGM, DateTime?, object>?> getValueWithMoment = new RuntimeRegistered<Func<OGM, DateTime?, object>?>();
@@ -1411,130 +1430,35 @@ namespace Blueprint41
         }
         private Dictionary<Type, Action<OGM, DateTime?>> clearLookupCache = new Dictionary<Type, Action<OGM, DateTime?>>();
 
-        #endregion
-
-        #region Event Handlers
-
-        /// <summary>
-        /// The property events
-        /// </summary>
-        public IPropertyEvents Events { get { return this; } }
-
-        /// <summary>
-        /// This event fires when setting the property value
-        /// </summary>
-        event EventHandler<PropertyEventArgs> IPropertyEvents.OnChange
+        internal Task ClearLookupAsync(OGM instance, DateTime? moment = null)
         {
-            add { onChange += value; }
-            remove { onChange -= value; }
-        }
-        /// <summary>
-        /// True when a OnChange event is registered
-        /// </summary>
-        bool IPropertyEvents.HasRegisteredChangeHandlers
-        {
-            get
+            if (PropertyType != PropertyType.Lookup || instance is DynamicEntity)
+                return Task.CompletedTask;
+
+            Func<OGM, DateTime?, Task>? clearLookup = GetClearLookupAsync(instance.GetType());
+            if (clearLookup is null)
             {
-                return onChange is not null || ForeignProperty?.onChange is not null;
+                ClearLookup(instance, moment);
+                return Task.CompletedTask;
             }
+
+            return clearLookup.Invoke(instance, moment);
         }
-        internal bool RaiseOnChange<T>(OgmClass sender, [AllowNull] T previousValue, [AllowNull] T assignedValue, DateTime? moment, OperationEnum operation)
+        private Func<OGM, DateTime?, Task>? GetClearLookupAsync(Type type)
         {
-            Transaction trans = Transaction.RunningTransaction;
-            if (!trans.FireEntityEvents)
-                return false;
-
-            OgmClass? otherSender;
-            bool canceled = false;
-
-            if (ForeignProperty is not null)
+            lock (clearLookupAsyncCache)
             {
-                otherSender = previousValue as OgmClass;
-
-                if (operation == OperationEnum.Set || operation == OperationEnum.Remove)
-                    if (RaiseOther(otherSender, ForeignProperty, sender, null, OperationEnum.Remove))
-                        canceled = true;
-
-                if (assignedValue is not null)
+                if (!clearLookupAsyncCache.TryGetValue(type, out Func<OGM, DateTime?, Task>? clearLookup))
                 {
-                    otherSender = ForeignProperty.GetValue((OGM)assignedValue, moment) as OgmClass;
-                    if (operation == OperationEnum.Set || operation == OperationEnum.Remove)
-                        if (RaiseOther(otherSender, this, assignedValue, null, OperationEnum.Remove))
-                            canceled = true;
+                    string name = string.Concat("Clear", Name, "Async");
+                    MethodInfo? method = type.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.InvokeMethod).FirstOrDefault(item => item.Name == name);
+                    clearLookup = (method is null) ? null : DelegateHelper.CreateOpenInstanceDelegate<Func<OGM, DateTime?, Task>>(method, DelegateHelper.CreateOptions.Downcasting);
+                    clearLookupAsyncCache.Add(type, clearLookup);
                 }
-
-                if (RaiseMain(sender, previousValue!, assignedValue!, operation))
-                    canceled = true;
-
-                otherSender = assignedValue as OgmClass;
-
-                if (operation == OperationEnum.Set || operation == OperationEnum.Add)
-                    if (RaiseOther(otherSender, ForeignProperty, null, sender, OperationEnum.Add))
-                        canceled = true;
-            }
-            else
-            {
-                if (RaiseMain(sender, previousValue!, assignedValue!, operation))
-                    canceled = true;
-            }
-
-            return canceled;
-
-            bool RaiseMain(OgmClass target, T oldValue, T newValue, OperationEnum op)
-            {
-                if (target is null)
-                    return false;
-
-                PropertyEventArgs args = PropertyEventArgs.CreateInstance(EventTypeEnum.OnPropertyChange, target, this, oldValue, newValue, moment ?? trans.TransactionDate, op, trans);
-                onChange?.Invoke(target, args);
-
-                args.Lock();
-                return args.Canceled;
-            }
-            bool RaiseOther(OgmClass? target, Property? property, object? oldValue, object? newValue, OperationEnum op)
-            {
-                if (target is null || property is null)
-                    return false;
-
-                if (property.PropertyType == PropertyType.Lookup)
-                {
-                    op = OperationEnum.Set;
-                    if (oldValue is null)
-                        oldValue = property.GetValue(target, moment);
-                }
-
-                PropertyEventArgs args = PropertyEventArgs.CreateInstance(EventTypeEnum.OnPropertyChange, target, property, oldValue, newValue, moment ?? trans.TransactionDate, op, trans);
-                property.onChange?.Invoke(target, args);
-
-                args.Lock();
-                return args.Canceled;
+                return clearLookup;
             }
         }
-        private EventHandler<PropertyEventArgs>? onChange;
-
-        internal Type GetPropertyEventArgsType(Type senderType, EntityFlavor flavor)
-        {
-            Type? type;
-            if (!propertyEventArgsType.TryGetValue((senderType.Name, flavor), out type))
-            {
-                lock (this)
-                {
-                    if (!propertyEventArgsType.TryGetValue((senderType.Name, flavor), out type))
-                    {
-                        Type? innerType = SystemReturnTypeWithNullability ?? EntityReturnType!.RuntimeReturnType.Get(flavor);
-                        if (innerType is null)
-                            throw new NotSupportedException($"{flavor} code not generated.");
-
-                        type = typeof(PropertyEventArgs<,>).MakeGenericType(senderType, innerType);
-
-                        propertyEventArgsType.Add((senderType.Name, flavor), type);
-                    }
-                }
-            }
-            return type;
-        }
-
-        private Dictionary<(string, EntityFlavor), Type> propertyEventArgsType = new Dictionary<(string, EntityFlavor), Type>();
+        private Dictionary<Type, Func<OGM, DateTime?, Task>?> clearLookupAsyncCache = new Dictionary<Type, Func<OGM, DateTime?, Task>?>();
 
         #endregion
     }

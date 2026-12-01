@@ -18,6 +18,7 @@ using Blueprint41.Query;
 using Blueprint41.DatastoreTemplates;
 using q = Datastore.Query;
 using node = Datastore.Query.Node;
+using dst = Blueprint41.DatastoreTemplates;
 
 namespace Datastore.Manipulation.Async
 {
@@ -154,10 +155,10 @@ namespace Datastore.Manipulation.Async
             {
                 NodeType = "Person";
 
-                Restaurants = new EntityCollectionAsync<Restaurant>(Wrapper, Members.Restaurants, EntityFlavor.Async, async item => { if (Members.Restaurants.Events.HasRegisteredChangeHandlers) { int loadHack = (await item.PersonsAsync()).Count; } });
-                DirectedMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.DirectedMovies, EntityFlavor.Async, async item => { if (Members.DirectedMovies.Events.HasRegisteredChangeHandlers) { object loadHack = await item.GetDirectorAsync(); } });
-                ActedInMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.ActedInMovies, EntityFlavor.Async, async item => { if (Members.ActedInMovies.Events.HasRegisteredChangeHandlers) { int loadHack = (await item.ActorsAsync()).Count; } });
-                StreamingServiceSubscriptions = new EntityTimeCollectionAsync<StreamingService>(Wrapper, Members.StreamingServiceSubscriptions, EntityFlavor.Async, async item => { if (Members.StreamingServiceSubscriptions.Events.HasRegisteredChangeHandlers) { int loadHack = (await item.SubscribersAsync()).CountAll; } });
+                Restaurants = new EntityCollectionAsync<Restaurant>(Wrapper, Members.Restaurants, EntityFlavor.Async);
+                DirectedMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.DirectedMovies, EntityFlavor.Async);
+                ActedInMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.ActedInMovies, EntityFlavor.Async);
+                StreamingServiceSubscriptions = new EntityTimeCollectionAsync<StreamingService>(Wrapper, Members.StreamingServiceSubscriptions, EntityFlavor.Async);
                 WatchedMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.WatchedMovies, EntityFlavor.Async);
                 City = new EntityTimeCollectionAsync<City>(Wrapper, Members.City, EntityFlavor.Async);
             }
@@ -217,21 +218,37 @@ namespace Datastore.Manipulation.Async
 
         public string Name { get { LazyGet(); return InnerData.Name; } set { if (LazySet(Members.Name, InnerData.Name, value)) InnerData.Name = value; } }
         public Task<EntityCollectionAsync<Restaurant>> RestaurantsAsync() { return InnerData.Restaurants.LoadAsync(); }
+        private void ClearRestaurants(DateTime? moment)
+        {
+            ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).ClearLookup(moment);
+        }
         private Task ClearRestaurantsAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).ClearLookupAsync(moment);
         }
         public Task<EntityCollectionAsync<Movie>> DirectedMoviesAsync() { return InnerData.DirectedMovies.LoadAsync(); }
+        private void ClearDirectedMovies(DateTime? moment)
+        {
+            ((ILookupHelperAsync<Movie>)InnerData.DirectedMovies).ClearLookup(moment);
+        }
         private Task ClearDirectedMoviesAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<Movie>)InnerData.DirectedMovies).ClearLookupAsync(moment);
         }
         public Task<EntityCollectionAsync<Movie>> ActedInMoviesAsync() { return InnerData.ActedInMovies.LoadAsync(); }
+        private void ClearActedInMovies(DateTime? moment)
+        {
+            ((ILookupHelperAsync<Movie>)InnerData.ActedInMovies).ClearLookup(moment);
+        }
         private Task ClearActedInMoviesAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<Movie>)InnerData.ActedInMovies).ClearLookupAsync(moment);
         }
         public Task<EntityTimeCollectionAsync<StreamingService>> StreamingServiceSubscriptionsAsync() { return InnerData.StreamingServiceSubscriptions.LoadAsync(); }
+        private void ClearStreamingServiceSubscriptions(DateTime? moment)
+        {
+            ((ILookupHelperAsync<StreamingService>)InnerData.StreamingServiceSubscriptions).ClearLookup(moment);
+        }
         private Task ClearStreamingServiceSubscriptionsAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<StreamingService>)InnerData.StreamingServiceSubscriptions).ClearLookupAsync(moment);
@@ -317,10 +334,11 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddRestaurantAsync(Restaurant restaurant)
+        public async Task AddRestaurantAsync(Restaurant restaurant)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            return ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).AddItemAsync(restaurant, null, properties);
+            await InnerData.Restaurants.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Restaurant>)InnerData.Restaurants).AddItem(restaurant, null, properties);
         }
         public async Task RemoveRestaurantAsync(Restaurant restaurant)
         {
@@ -376,10 +394,11 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddDirectedMovieAsync(Movie movie)
+        public async Task AddDirectedMovieAsync(Movie movie)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            return ((ILookupHelperAsync<Movie>)InnerData.DirectedMovies).AddItemAsync(movie, null, properties);
+            await InnerData.DirectedMovies.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Movie>)InnerData.DirectedMovies).AddItem(movie, null, properties);
         }
         public async Task RemoveDirectedMovieAsync(Movie movie)
         {
@@ -435,10 +454,11 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddActedInMovieAsync(Movie movie)
+        public async Task AddActedInMovieAsync(Movie movie)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            return ((ILookupHelperAsync<Movie>)InnerData.ActedInMovies).AddItemAsync(movie, null, properties);
+            await InnerData.ActedInMovies.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Movie>)InnerData.ActedInMovies).AddItem(movie, null, properties);
         }
         public async Task RemoveActedInMovieAsync(Movie movie)
         {
@@ -496,14 +516,15 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddStreamingServiceSubscriptionAsync(StreamingService streamingService, DateTime? moment, JsNotation<decimal> MonthlyFee = default)
+        public async Task AddStreamingServiceSubscriptionAsync(StreamingService streamingService, DateTime? moment, JsNotation<decimal> MonthlyFee = default)
         {
             if (moment is null)
                 moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
             if (MonthlyFee.HasValue) properties.Add("MonthlyFee", MonthlyFee.Value);
-            return ((ILookupHelperAsync<StreamingService>)InnerData.StreamingServiceSubscriptions).AddItemAsync(streamingService, moment, properties);
+            await InnerData.StreamingServiceSubscriptions.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<StreamingService>)InnerData.StreamingServiceSubscriptions).AddItem(streamingService, moment, properties);
         }
         public async Task RemoveStreamingServiceSubscriptionAsync(StreamingService streamingService, DateTime? moment)
         {
@@ -560,11 +581,12 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddWatchedMovieAsync(Movie movie, JsNotation<int> MinutesWatched = default)
+        public async Task AddWatchedMovieAsync(Movie movie, JsNotation<int> MinutesWatched = default)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
             if (MinutesWatched.HasValue) properties.Add("MinutesWatched", MinutesWatched.Value);
-            return ((ILookupHelperAsync<Movie>)InnerData.WatchedMovies).AddItemAsync(movie, null, properties);
+            await InnerData.WatchedMovies.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Movie>)InnerData.WatchedMovies).AddItem(movie, null, properties);
         }
         public async Task RemoveWatchedMovieAsync(Movie movie)
         {
@@ -805,8 +827,8 @@ namespace Datastore.Manipulation.Async
 
             private bool onNewIsRegistered = false;
 
-            private EventHandler<Person, EntityEventArgs> onNew;
-            public event EventHandler<Person, EntityEventArgs> OnNew
+            private dst.EventHandler<Person, EntityEventArgs> onNew;
+            public event dst.EventHandler<Person, EntityEventArgs> OnNew
             {
                 add
                 {
@@ -837,537 +859,13 @@ namespace Datastore.Manipulation.Async
             
             private void onNewProxy(object sender, EntityEventArgs args)
             {
-                EventHandler<Person, EntityEventArgs> handler = onNew;
+                dst.EventHandler<Person, EntityEventArgs> handler = onNew;
                 if (handler is not null)
                     handler.Invoke((Person)sender, args);
             }
 
             #endregion
 
-            #region OnDelete
-
-            private bool onDeleteIsRegistered = false;
-
-            private EventHandler<Person, EntityEventArgs> onDelete;
-            public event EventHandler<Person, EntityEventArgs> OnDelete
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            Entity.Events.OnDelete += onDeleteProxy;
-                            onDeleteIsRegistered = true;
-                        }
-                        onDelete += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onDelete -= value;
-                        if (onDelete is null && onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            onDeleteIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onDeleteProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<Person, EntityEventArgs> handler = onDelete;
-                if (handler is not null)
-                    handler.Invoke((Person)sender, args);
-            }
-
-            #endregion
-
-            #region OnSave
-
-            private bool onSaveIsRegistered = false;
-
-            private EventHandler<Person, EntityEventArgs> onSave;
-            public event EventHandler<Person, EntityEventArgs> OnSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            Entity.Events.OnSave += onSaveProxy;
-                            onSaveIsRegistered = true;
-                        }
-                        onSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onSave -= value;
-                        if (onSave is null && onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            onSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<Person, EntityEventArgs> handler = onSave;
-                if (handler is not null)
-                    handler.Invoke((Person)sender, args);
-            }
-
-            #endregion
-
-            #region OnAfterSave
-
-            private bool onAfterSaveIsRegistered = false;
-
-            private EventHandler<Person, EntityEventArgs> onAfterSave;
-            public event EventHandler<Person, EntityEventArgs> OnAfterSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            Entity.Events.OnAfterSave += onAfterSaveProxy;
-                            onAfterSaveIsRegistered = true;
-                        }
-                        onAfterSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onAfterSave -= value;
-                        if (onAfterSave is null && onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            onAfterSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onAfterSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<Person, EntityEventArgs> handler = onAfterSave;
-                if (handler is not null)
-                    handler.Invoke((Person)sender, args);
-            }
-
-            #endregion
-
-            #region OnPropertyChange
-
-            public static class OnPropertyChange
-            {
-
-                #region OnName
-
-                private static bool onNameIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onName;
-                public static event EventHandler<Person, PropertyEventArgs> OnName
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                Members.Name.Events.OnChange += onNameProxy;
-                                onNameIsRegistered = true;
-                            }
-                            onName += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onName -= value;
-                            if (onName is null && onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                onNameIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onNameProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onName;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnRestaurants
-
-                private static bool onRestaurantsIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onRestaurants;
-                public static event EventHandler<Person, PropertyEventArgs> OnRestaurants
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onRestaurantsIsRegistered)
-                            {
-                                Members.Restaurants.Events.OnChange -= onRestaurantsProxy;
-                                Members.Restaurants.Events.OnChange += onRestaurantsProxy;
-                                onRestaurantsIsRegistered = true;
-                            }
-                            onRestaurants += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onRestaurants -= value;
-                            if (onRestaurants is null && onRestaurantsIsRegistered)
-                            {
-                                Members.Restaurants.Events.OnChange -= onRestaurantsProxy;
-                                onRestaurantsIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onRestaurantsProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onRestaurants;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnDirectedMovies
-
-                private static bool onDirectedMoviesIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onDirectedMovies;
-                public static event EventHandler<Person, PropertyEventArgs> OnDirectedMovies
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onDirectedMoviesIsRegistered)
-                            {
-                                Members.DirectedMovies.Events.OnChange -= onDirectedMoviesProxy;
-                                Members.DirectedMovies.Events.OnChange += onDirectedMoviesProxy;
-                                onDirectedMoviesIsRegistered = true;
-                            }
-                            onDirectedMovies += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onDirectedMovies -= value;
-                            if (onDirectedMovies is null && onDirectedMoviesIsRegistered)
-                            {
-                                Members.DirectedMovies.Events.OnChange -= onDirectedMoviesProxy;
-                                onDirectedMoviesIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onDirectedMoviesProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onDirectedMovies;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnActedInMovies
-
-                private static bool onActedInMoviesIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onActedInMovies;
-                public static event EventHandler<Person, PropertyEventArgs> OnActedInMovies
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onActedInMoviesIsRegistered)
-                            {
-                                Members.ActedInMovies.Events.OnChange -= onActedInMoviesProxy;
-                                Members.ActedInMovies.Events.OnChange += onActedInMoviesProxy;
-                                onActedInMoviesIsRegistered = true;
-                            }
-                            onActedInMovies += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onActedInMovies -= value;
-                            if (onActedInMovies is null && onActedInMoviesIsRegistered)
-                            {
-                                Members.ActedInMovies.Events.OnChange -= onActedInMoviesProxy;
-                                onActedInMoviesIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onActedInMoviesProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onActedInMovies;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnStreamingServiceSubscriptions
-
-                private static bool onStreamingServiceSubscriptionsIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onStreamingServiceSubscriptions;
-                public static event EventHandler<Person, PropertyEventArgs> OnStreamingServiceSubscriptions
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onStreamingServiceSubscriptionsIsRegistered)
-                            {
-                                Members.StreamingServiceSubscriptions.Events.OnChange -= onStreamingServiceSubscriptionsProxy;
-                                Members.StreamingServiceSubscriptions.Events.OnChange += onStreamingServiceSubscriptionsProxy;
-                                onStreamingServiceSubscriptionsIsRegistered = true;
-                            }
-                            onStreamingServiceSubscriptions += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onStreamingServiceSubscriptions -= value;
-                            if (onStreamingServiceSubscriptions is null && onStreamingServiceSubscriptionsIsRegistered)
-                            {
-                                Members.StreamingServiceSubscriptions.Events.OnChange -= onStreamingServiceSubscriptionsProxy;
-                                onStreamingServiceSubscriptionsIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onStreamingServiceSubscriptionsProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onStreamingServiceSubscriptions;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnWatchedMovies
-
-                private static bool onWatchedMoviesIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onWatchedMovies;
-                public static event EventHandler<Person, PropertyEventArgs> OnWatchedMovies
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onWatchedMoviesIsRegistered)
-                            {
-                                Members.WatchedMovies.Events.OnChange -= onWatchedMoviesProxy;
-                                Members.WatchedMovies.Events.OnChange += onWatchedMoviesProxy;
-                                onWatchedMoviesIsRegistered = true;
-                            }
-                            onWatchedMovies += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onWatchedMovies -= value;
-                            if (onWatchedMovies is null && onWatchedMoviesIsRegistered)
-                            {
-                                Members.WatchedMovies.Events.OnChange -= onWatchedMoviesProxy;
-                                onWatchedMoviesIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onWatchedMoviesProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onWatchedMovies;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnCity
-
-                private static bool onCityIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onCity;
-                public static event EventHandler<Person, PropertyEventArgs> OnCity
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onCityIsRegistered)
-                            {
-                                Members.City.Events.OnChange -= onCityProxy;
-                                Members.City.Events.OnChange += onCityProxy;
-                                onCityIsRegistered = true;
-                            }
-                            onCity += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onCity -= value;
-                            if (onCity is null && onCityIsRegistered)
-                            {
-                                Members.City.Events.OnChange -= onCityProxy;
-                                onCityIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onCityProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onCity;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnUid
-
-                private static bool onUidIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onUid;
-                public static event EventHandler<Person, PropertyEventArgs> OnUid
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                Members.Uid.Events.OnChange += onUidProxy;
-                                onUidIsRegistered = true;
-                            }
-                            onUid += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onUid -= value;
-                            if (onUid is null && onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                onUidIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onUidProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onUid;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-                #region OnLastModifiedOn
-
-                private static bool onLastModifiedOnIsRegistered = false;
-
-                private static EventHandler<Person, PropertyEventArgs> onLastModifiedOn;
-                public static event EventHandler<Person, PropertyEventArgs> OnLastModifiedOn
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                Members.LastModifiedOn.Events.OnChange += onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = true;
-                            }
-                            onLastModifiedOn += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onLastModifiedOn -= value;
-                            if (onLastModifiedOn is null && onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onLastModifiedOnProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Person, PropertyEventArgs> handler = onLastModifiedOn;
-                    if (handler is not null)
-                        handler.Invoke((Person)sender, args);
-                }
-
-                #endregion
-
-            }
-
-            #endregion
         }
 
         #endregion

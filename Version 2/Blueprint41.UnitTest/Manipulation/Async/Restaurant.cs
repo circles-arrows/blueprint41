@@ -18,6 +18,7 @@ using Blueprint41.Query;
 using Blueprint41.DatastoreTemplates;
 using q = Datastore.Query;
 using node = Datastore.Query.Node;
+using dst = Blueprint41.DatastoreTemplates;
 
 namespace Datastore.Manipulation.Async
 {
@@ -143,8 +144,8 @@ namespace Datastore.Manipulation.Async
             {
                 NodeType = "Restaurant";
 
-                City = new EntityCollectionAsync<City>(Wrapper, Members.City, EntityFlavor.Async, async item => { if (Members.City.Events.HasRegisteredChangeHandlers) { int loadHack = (await item.RestaurantsAsync()).Count; } });
-                Persons = new EntityCollectionAsync<Person>(Wrapper, Members.Persons, EntityFlavor.Async, async item => { if (Members.Persons.Events.HasRegisteredChangeHandlers) { int loadHack = (await item.RestaurantsAsync()).Count; } });
+                City = new EntityCollectionAsync<City>(Wrapper, Members.City, EntityFlavor.Async);
+                Persons = new EntityCollectionAsync<Person>(Wrapper, Members.Persons, EntityFlavor.Async);
             }
             public string NodeType { get; private set; }
             sealed public override System.String GetKey() { return Entity.Parent.PersistenceProvider.ConvertFromStoredType<System.String>(Uid); }
@@ -201,11 +202,19 @@ namespace Datastore.Manipulation.Async
         {
             return ((ILookupHelperAsync<City>)InnerData.City).GetItemAsync(null);
         }
+        private void ClearCity(DateTime? moment)
+        {
+            ((ILookupHelperAsync<City>)InnerData.City).ClearLookup(moment);
+        }
         private Task ClearCityAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<City>)InnerData.City).ClearLookupAsync(moment);
         }
         public Task<EntityCollectionAsync<Person>> PersonsAsync() { return InnerData.Persons.LoadAsync(); }
+        private void ClearPersons(DateTime? moment)
+        {
+            ((ILookupHelperAsync<Person>)InnerData.Persons).ClearLookup(moment);
+        }
         private Task ClearPersonsAsync(DateTime? moment)
         {
             return ((ILookupHelperAsync<Person>)InnerData.Persons).ClearLookupAsync(moment);
@@ -334,10 +343,11 @@ namespace Datastore.Manipulation.Async
                 return conditions.ToArray();
             });
         }
-        public Task AddPersonAsync(Person person)
+        public async Task AddPersonAsync(Person person)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            return ((ILookupHelperAsync<Person>)InnerData.Persons).AddItemAsync(person, null, properties);
+            await InnerData.Persons.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<Person>)InnerData.Persons).AddItem(person, null, properties);
         }
         public async Task RemovePersonAsync(Person person)
         {
@@ -448,8 +458,8 @@ namespace Datastore.Manipulation.Async
 
             private bool onNewIsRegistered = false;
 
-            private EventHandler<Restaurant, EntityEventArgs> onNew;
-            public event EventHandler<Restaurant, EntityEventArgs> OnNew
+            private dst.EventHandler<Restaurant, EntityEventArgs> onNew;
+            public event dst.EventHandler<Restaurant, EntityEventArgs> OnNew
             {
                 add
                 {
@@ -480,365 +490,13 @@ namespace Datastore.Manipulation.Async
             
             private void onNewProxy(object sender, EntityEventArgs args)
             {
-                EventHandler<Restaurant, EntityEventArgs> handler = onNew;
+                dst.EventHandler<Restaurant, EntityEventArgs> handler = onNew;
                 if (handler is not null)
                     handler.Invoke((Restaurant)sender, args);
             }
 
             #endregion
 
-            #region OnDelete
-
-            private bool onDeleteIsRegistered = false;
-
-            private EventHandler<Restaurant, EntityEventArgs> onDelete;
-            public event EventHandler<Restaurant, EntityEventArgs> OnDelete
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            Entity.Events.OnDelete += onDeleteProxy;
-                            onDeleteIsRegistered = true;
-                        }
-                        onDelete += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onDelete -= value;
-                        if (onDelete is null && onDeleteIsRegistered)
-                        {
-                            Entity.Events.OnDelete -= onDeleteProxy;
-                            onDeleteIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onDeleteProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<Restaurant, EntityEventArgs> handler = onDelete;
-                if (handler is not null)
-                    handler.Invoke((Restaurant)sender, args);
-            }
-
-            #endregion
-
-            #region OnSave
-
-            private bool onSaveIsRegistered = false;
-
-            private EventHandler<Restaurant, EntityEventArgs> onSave;
-            public event EventHandler<Restaurant, EntityEventArgs> OnSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            Entity.Events.OnSave += onSaveProxy;
-                            onSaveIsRegistered = true;
-                        }
-                        onSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onSave -= value;
-                        if (onSave is null && onSaveIsRegistered)
-                        {
-                            Entity.Events.OnSave -= onSaveProxy;
-                            onSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<Restaurant, EntityEventArgs> handler = onSave;
-                if (handler is not null)
-                    handler.Invoke((Restaurant)sender, args);
-            }
-
-            #endregion
-
-            #region OnAfterSave
-
-            private bool onAfterSaveIsRegistered = false;
-
-            private EventHandler<Restaurant, EntityEventArgs> onAfterSave;
-            public event EventHandler<Restaurant, EntityEventArgs> OnAfterSave
-            {
-                add
-                {
-                    lock (this)
-                    {
-                        if (!onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            Entity.Events.OnAfterSave += onAfterSaveProxy;
-                            onAfterSaveIsRegistered = true;
-                        }
-                        onAfterSave += value;
-                    }
-                }
-                remove
-                {
-                    lock (this)
-                    {
-                        onAfterSave -= value;
-                        if (onAfterSave is null && onAfterSaveIsRegistered)
-                        {
-                            Entity.Events.OnAfterSave -= onAfterSaveProxy;
-                            onAfterSaveIsRegistered = false;
-                        }
-                    }
-                }
-            }
-            
-            private void onAfterSaveProxy(object sender, EntityEventArgs args)
-            {
-                EventHandler<Restaurant, EntityEventArgs> handler = onAfterSave;
-                if (handler is not null)
-                    handler.Invoke((Restaurant)sender, args);
-            }
-
-            #endregion
-
-            #region OnPropertyChange
-
-            public static class OnPropertyChange
-            {
-
-                #region OnName
-
-                private static bool onNameIsRegistered = false;
-
-                private static EventHandler<Restaurant, PropertyEventArgs> onName;
-                public static event EventHandler<Restaurant, PropertyEventArgs> OnName
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                Members.Name.Events.OnChange += onNameProxy;
-                                onNameIsRegistered = true;
-                            }
-                            onName += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onName -= value;
-                            if (onName is null && onNameIsRegistered)
-                            {
-                                Members.Name.Events.OnChange -= onNameProxy;
-                                onNameIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onNameProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Restaurant, PropertyEventArgs> handler = onName;
-                    if (handler is not null)
-                        handler.Invoke((Restaurant)sender, args);
-                }
-
-                #endregion
-
-                #region OnCity
-
-                private static bool onCityIsRegistered = false;
-
-                private static EventHandler<Restaurant, PropertyEventArgs> onCity;
-                public static event EventHandler<Restaurant, PropertyEventArgs> OnCity
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onCityIsRegistered)
-                            {
-                                Members.City.Events.OnChange -= onCityProxy;
-                                Members.City.Events.OnChange += onCityProxy;
-                                onCityIsRegistered = true;
-                            }
-                            onCity += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onCity -= value;
-                            if (onCity is null && onCityIsRegistered)
-                            {
-                                Members.City.Events.OnChange -= onCityProxy;
-                                onCityIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onCityProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Restaurant, PropertyEventArgs> handler = onCity;
-                    if (handler is not null)
-                        handler.Invoke((Restaurant)sender, args);
-                }
-
-                #endregion
-
-                #region OnPersons
-
-                private static bool onPersonsIsRegistered = false;
-
-                private static EventHandler<Restaurant, PropertyEventArgs> onPersons;
-                public static event EventHandler<Restaurant, PropertyEventArgs> OnPersons
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onPersonsIsRegistered)
-                            {
-                                Members.Persons.Events.OnChange -= onPersonsProxy;
-                                Members.Persons.Events.OnChange += onPersonsProxy;
-                                onPersonsIsRegistered = true;
-                            }
-                            onPersons += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onPersons -= value;
-                            if (onPersons is null && onPersonsIsRegistered)
-                            {
-                                Members.Persons.Events.OnChange -= onPersonsProxy;
-                                onPersonsIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onPersonsProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Restaurant, PropertyEventArgs> handler = onPersons;
-                    if (handler is not null)
-                        handler.Invoke((Restaurant)sender, args);
-                }
-
-                #endregion
-
-                #region OnUid
-
-                private static bool onUidIsRegistered = false;
-
-                private static EventHandler<Restaurant, PropertyEventArgs> onUid;
-                public static event EventHandler<Restaurant, PropertyEventArgs> OnUid
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                Members.Uid.Events.OnChange += onUidProxy;
-                                onUidIsRegistered = true;
-                            }
-                            onUid += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onUid -= value;
-                            if (onUid is null && onUidIsRegistered)
-                            {
-                                Members.Uid.Events.OnChange -= onUidProxy;
-                                onUidIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onUidProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Restaurant, PropertyEventArgs> handler = onUid;
-                    if (handler is not null)
-                        handler.Invoke((Restaurant)sender, args);
-                }
-
-                #endregion
-
-                #region OnLastModifiedOn
-
-                private static bool onLastModifiedOnIsRegistered = false;
-
-                private static EventHandler<Restaurant, PropertyEventArgs> onLastModifiedOn;
-                public static event EventHandler<Restaurant, PropertyEventArgs> OnLastModifiedOn
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                Members.LastModifiedOn.Events.OnChange += onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = true;
-                            }
-                            onLastModifiedOn += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            onLastModifiedOn -= value;
-                            if (onLastModifiedOn is null && onLastModifiedOnIsRegistered)
-                            {
-                                Members.LastModifiedOn.Events.OnChange -= onLastModifiedOnProxy;
-                                onLastModifiedOnIsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void onLastModifiedOnProxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<Restaurant, PropertyEventArgs> handler = onLastModifiedOn;
-                    if (handler is not null)
-                        handler.Invoke((Restaurant)sender, args);
-                }
-
-                #endregion
-
-            }
-
-            #endregion
         }
 
         #endregion

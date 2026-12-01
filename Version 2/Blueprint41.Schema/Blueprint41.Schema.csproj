@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup Label="Build">
-    <TargetFrameworks>net472;net6.0</TargetFrameworks>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
     <RootNamespace>Blueprint41</RootNamespace>
     <AssemblyName>Blueprint41.Schema</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -61,11 +61,11 @@
   <ItemGroup>
     <PackageReference Include="Crc32.NET" Version="1.*" />
     <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.*" />
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="[6.0.0,)" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="[10.*,)" />
     <PackageReference Include="Microsoft.CSharp" Version="[4.7.0,)" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="System.CodeDom" Version="[4.7.0,)" />
-    <PackageReference Include="System.Text.Json" Version="6.*" />
+    <PackageReference Include="System.Text.Json" Version="[10.*,)" />
   </ItemGroup>
 
   <ItemGroup>

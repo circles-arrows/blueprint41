@@ -1,4 +1,4 @@
-﻿<#@ template language="C#" inherits="GeneratorBaseAsync" visibility="public" #>
+<#@ template language="C#" inherits="GeneratorBaseAsync" visibility="public" #>
 <#@ output extension=".cs" #>
 <#@ import namespace="System" #>
 <#@ import namespace="System.IO" #>
@@ -26,6 +26,7 @@ using Blueprint41.Query;
 using Blueprint41.DatastoreTemplates;
 using q = <#= AnySettings.FullQueryNamespace #>;
 using node = <#= AnySettings.FullQueryNamespace #>.Node;
+using dst = Blueprint41.DatastoreTemplates;
 
 namespace <#= Settings.FullCRUDNamespace #>
 {
@@ -363,6 +364,62 @@ if (!DALModel.IsAbstract)
 #>
         }
 
+<#
+    bool hasDeleteChecks = false;
+    foreach (var relationship in Datastore.Relations)
+    {
+        if (DALModel.IsSelfOrSubclassOf(relationship.InEntity) && relationship.OutProperty is not null && relationship.OutProperty.Nullable == false)
+        {
+            foreach (var entity in relationship.OutEntity.GetSubclassesOrSelf())
+                if (!entity.IsAbstract)
+                    hasDeleteChecks = true;
+        }
+        if (DALModel.IsSelfOrSubclassOf(relationship.OutEntity) && relationship.InProperty is not null && relationship.InProperty.Nullable == false)
+        {
+            foreach (var entity in relationship.InEntity.GetSubclassesOrSelf())
+                if (!entity.IsAbstract)
+                    hasDeleteChecks = true;
+        }
+    }
+    if (hasDeleteChecks)
+    {
+#>
+        protected override async Task ValidateDeleteAsync()
+        {
+<#
+        foreach (var relationship in Datastore.Relations)
+        {
+            if (DALModel.IsSelfOrSubclassOf(relationship.InEntity) && relationship.OutProperty is not null && relationship.OutProperty.Nullable == false)
+            {
+                foreach (var entity in relationship.OutEntity.GetSubclassesOrSelf())
+                {
+                    if (entity.IsAbstract)
+                        continue;
+#>
+            if (await RelationshipExistsAsync(<#= Settings.FullCRUDNamespace #>.<#= entity.Name #>.Members.<#= relationship.OutProperty.Name #>, this))
+                throw new PersistenceException(string.Format("Cannot delete <#= DALModel.ClassName #> with key '{0}' because it is participating in a <#= relationship.Neo4JRelationshipType #> relationship.", this.<#= DALModel.Key.Name #>?.ToString() ?? "<null>"));
+<#
+                }
+            }
+            if (DALModel.IsSelfOrSubclassOf(relationship.OutEntity) && relationship.InProperty is not null && relationship.InProperty.Nullable == false)
+            {
+                foreach (var entity in relationship.InEntity.GetSubclassesOrSelf())
+                {
+                    if (entity.IsAbstract)
+                        continue;
+#>
+            if (await RelationshipExistsAsync(<#= Settings.FullCRUDNamespace #>.<#= entity.Name #>.Members.<#= relationship.InProperty.Name #>, this))
+                throw new PersistenceException(string.Format("Cannot delete <#= DALModel.ClassName #> with key '{0}' because it is participating in a <#= relationship.Neo4JRelationshipType #> relationship.", this.<#= DALModel.Key.Name #>?.ToString() ?? "<null>"));
+<#
+                }
+            }
+        }
+#>
+        }
+
+<#
+    }
+#>
         #endregion
 
         #region Inner Data
@@ -414,14 +471,14 @@ if (!DALModel.IsAbstract)
                 if (attr.ForeignProperty is not null && attr.ForeignProperty.PropertyType == PropertyType.Lookup)
                 {
 #>
-                <#= attr.Name #> = new <#= attr.InnerReturnTypeAsync #>(Wrapper, Members.<#= attr.Name #>, EntityFlavor.Async, async item => { if (<#= string.Join(" || ", attr.ForeignEntity.GetConcreteClasses().Select(item => string.Concat("Members.", attr.Name, ".Events.HasRegisteredChangeHandlers"))) #>) { object loadHack = await item.Get<#= attr.ForeignProperty.Name #>Async(); } });
+                <#= attr.Name #> = new <#= attr.InnerReturnTypeAsync #>(Wrapper, Members.<#= attr.Name #>, EntityFlavor.Async);
 <#
                 }
                 else if (attr.ForeignProperty is not null && attr.ForeignProperty.PropertyType == PropertyType.Collection)
                 {
                     string countMethod = (attr.Relationship.IsTimeDependent) ? "CountAll" : "Count";
 #>
-                <#= attr.Name #> = new <#= attr.InnerReturnTypeAsync #>(Wrapper, Members.<#= attr.Name #>, EntityFlavor.Async, async item => { if (<#= string.Join(" || ", attr.ForeignEntity.GetConcreteClasses().Select(item => string.Concat("Members.", attr.Name, ".Events.HasRegisteredChangeHandlers"))) #>) { int loadHack = (await item.<#= attr.ForeignProperty.Name #>Async()).<#= countMethod #>; } });
+                <#= attr.Name #> = new <#= attr.InnerReturnTypeAsync #>(Wrapper, Members.<#= attr.Name #>, EntityFlavor.Async);
 <#
                 }
                 else
@@ -636,6 +693,10 @@ if (!DALModel.IsAbstract)
                 if (attr.ForeignProperty is not null)
                 {
 #>
+        private void Clear<#= attr.Name #>(DateTime? moment)
+        {
+            ((ILookupHelperAsync<<#= attr.EntityReturnType.ClassName #>>)InnerData.<#= attr.Name #>).ClearLookup(moment);
+        }
         private Task Clear<#= attr.Name #>Async(DateTime? moment)
         {
             return ((ILookupHelperAsync<<#= attr.EntityReturnType.ClassName #>>)InnerData.<#= attr.Name #>).ClearLookupAsync(moment);
@@ -675,6 +736,10 @@ if (!DALModel.IsAbstract)
                 if (attr.ForeignProperty is not null)
                 {
 #>
+        private void Clear<#= attr.Name #>(DateTime? moment)
+        {
+            ((ILookupHelperAsync<<#= attr.OuterReturnTypeAsync #>>)InnerData.<#= attr.Name #>).ClearLookup(moment);
+        }
         private Task Clear<#= attr.Name #>Async(DateTime? moment)
         {
             return ((ILookupHelperAsync<<#= attr.OuterReturnTypeAsync #>>)InnerData.<#= attr.Name #>).ClearLookupAsync(moment);
@@ -857,7 +922,7 @@ if (!DALModel.IsAbstract)
                 return conditions.ToArray();
             });
         }
-        public Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #><#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>)
+        public async Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #><#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
 <#
@@ -877,7 +942,8 @@ if (!DALModel.IsAbstract)
                     }
                 }
 #>
-            return ((ILookupHelperAsync<<#= attr.ForeignEntity.ClassName #>>)InnerData.<#= attr.Name #>).AddItemAsync(<#= attr.ForeignEntity.Name.ToCamelCase() #>, null, properties);
+            await InnerData.<#= attr.Name #>.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<<#= attr.ForeignEntity.ClassName #>>)InnerData.<#= attr.Name #>).AddItem(<#= attr.ForeignEntity.Name.ToCamelCase() #>, null, properties);
         }
         public async Task Remove<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>)
         {
@@ -1002,7 +1068,7 @@ if (!DALModel.IsAbstract)
                 return conditions.ToArray();
             });
         }
-        public Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>)
+        public async Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>)
         {
             if (moment is null)
                 moment = Transaction.Current?.TransactionDate ??  DateTime.UtcNow;
@@ -1025,7 +1091,8 @@ if (!DALModel.IsAbstract)
                     }
                 }
 #>
-            return ((ILookupHelperAsync<<#= attr.ForeignEntity.ClassName #>>)InnerData.<#= attr.Name #>).AddItemAsync(<#= attr.ForeignEntity.Name.ToCamelCase() #>, moment, properties);
+            await InnerData.<#= attr.Name #>.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<<#= attr.ForeignEntity.ClassName #>>)InnerData.<#= attr.Name #>).AddItem(<#= attr.ForeignEntity.Name.ToCamelCase() #>, moment, properties);
         }
         public async Task Remove<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment)
         {
@@ -1535,9 +1602,6 @@ if (!DALModel.IsAbstract)
 <#
     List<string> events = new List<string>();
     events.Add("OnNew");
-    events.Add("OnDelete");
-    events.Add("OnSave");
-    events.Add("OnAfterSave");
 
     foreach (string evnt in events)
     {
@@ -1547,8 +1611,8 @@ if (!DALModel.IsAbstract)
 
             private bool <#= evnt.ToCamelCase() #>IsRegistered = false;
 
-            private EventHandler<<#= DALModel.ClassName #>, EntityEventArgs> <#= evnt.ToCamelCase() #>;
-            public event EventHandler<<#= DALModel.ClassName #>, EntityEventArgs> <#= evnt #>
+            private dst.EventHandler<<#= DALModel.ClassName #>, EntityEventArgs> <#= evnt.ToCamelCase() #>;
+            public event dst.EventHandler<<#= DALModel.ClassName #>, EntityEventArgs> <#= evnt #>
             {
                 add
                 {
@@ -1579,7 +1643,7 @@ if (!DALModel.IsAbstract)
             
             private void <#= evnt.ToCamelCase() #>Proxy(object sender, EntityEventArgs args)
             {
-                EventHandler<<#= DALModel.ClassName #>, EntityEventArgs> handler = <#= evnt.ToCamelCase() #>;
+                dst.EventHandler<<#= DALModel.ClassName #>, EntityEventArgs> handler = <#= evnt.ToCamelCase() #>;
                 if (handler is not null)
                     handler.Invoke((<#= DALModel.ClassName #>)sender, args);
             }
@@ -1589,68 +1653,6 @@ if (!DALModel.IsAbstract)
     }
 #>
 
-            #region OnPropertyChange
-
-            public static class OnPropertyChange
-            {
-
-<#
-    foreach (Entity inherited in DALModel.GetBaseTypesAndSelf())
-    {
-        foreach (Property attr in inherited.Properties)
-        {		
-            string evnt = "On" + attr.Name;
-#>
-                #region <#= evnt #>
-
-                private static bool <#= evnt.ToCamelCase() #>IsRegistered = false;
-
-                private static EventHandler<<#= DALModel.ClassName #>, PropertyEventArgs> <#= evnt.ToCamelCase() #>;
-                public static event EventHandler<<#= DALModel.ClassName #>, PropertyEventArgs> <#= evnt #>
-                {
-                    add
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            if (!<#= evnt.ToCamelCase() #>IsRegistered)
-                            {
-                                Members.<#= attr.Name #>.Events.OnChange -= <#= evnt.ToCamelCase() #>Proxy;
-                                Members.<#= attr.Name #>.Events.OnChange += <#= evnt.ToCamelCase() #>Proxy;
-                                <#= evnt.ToCamelCase() #>IsRegistered = true;
-                            }
-                            <#= evnt.ToCamelCase() #> += value;
-                        }
-                    }
-                    remove
-                    {
-                        lock (typeof(OnPropertyChange))
-                        {
-                            <#= evnt.ToCamelCase() #> -= value;
-                            if (<#= evnt.ToCamelCase() #> is null && <#= evnt.ToCamelCase() #>IsRegistered)
-                            {
-                                Members.<#= attr.Name #>.Events.OnChange -= <#= evnt.ToCamelCase() #>Proxy;
-                                <#= evnt.ToCamelCase() #>IsRegistered = false;
-                            }
-                        }
-                    }
-                }
-            
-                private static void <#= evnt.ToCamelCase() #>Proxy(object sender, PropertyEventArgs args)
-                {
-                    EventHandler<<#= DALModel.ClassName #>, PropertyEventArgs> handler = <#= evnt.ToCamelCase() #>;
-                    if (handler is not null)
-                        handler.Invoke((<#= DALModel.ClassName #>)sender, args);
-                }
-
-                #endregion
-
-<#
-        }
-    }
-#>
-            }
-
-            #endregion
         }
 
         #endregion
