@@ -280,7 +280,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open
 - Follow-up:
 
-### 🔴 F-8: `ToString()` of an async entity can throw
+### 🟢 F-8: `ToString()` of an async entity can throw
 
 - Surfaces: S-18
 - Status: Resolved
