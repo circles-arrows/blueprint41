@@ -241,6 +241,10 @@ Every entity is generated in a **flavor**:
 
 Both typed flavors can be generated side by side for the same model (different namespaces, e.g. `Datastore.Manipulation.Sync` and `.Async`).
 
+Generated `ToString()` reads the key and `Entity.DisplayProperty` directly from the data bag, without invoking lazy getters. The display property is a non-key string attribute, selected per entity including inherited properties: unique indexes first, then indexed, then unindexed; within a tier prefer `Code`, `Name`, suffix `Code`, suffix `Name`, then other names, with ordinal tie-breaking. It is recalculated during upgrades and cached after upgrade. `HasUid` and `DoesntExist` show `<not loaded>` for the display value. The generated debugger proxy exposes the persistence state and raw data, and relationship proxies expose loaded state, in-memory items and relationship metadata without loading. Unloaded relationships can have pending transaction actions that are not in the snapshot. Time-dependent snapshots include all in-memory intervals, not a lookup at the transaction time.
+
+Entities are transaction-bound persistence objects, not supported serialization targets. Applications should map explicitly loaded data to DTOs rather than depend on reflection serializers or an accidental lazy-loaded graph.
+
 Abstract entities and interfaces are generated as an interface plus an `OGMAbstractImpl<TSelf,TInterface,TKey>` class with static load/query helpers.
 
 Relationship properties are exposed as:

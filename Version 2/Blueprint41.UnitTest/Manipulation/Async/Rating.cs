@@ -29,6 +29,8 @@ namespace Datastore.Manipulation.Async
         string Description { get; }
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(Rating.DebuggerView))]
     public partial class Rating : OGM<Rating, Rating.RatingData, System.String>, IBaseEntity, IRatingOriginalData
     {
         #region Initialize
@@ -106,7 +108,20 @@ namespace Datastore.Manipulation.Async
 
         public override string ToString()
         {
-            return $"Rating => Code : {this.Code}, Name : {this.Name}, Description : {this.Description}, Uid : {this.Uid}, LastModifiedOn : {this.LastModifiedOn}";
+            return $"Rating {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Code: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Code ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly Rating entity;
+            public DebuggerView(Rating entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Code => entity.InnerData.Code;
+            public string Name => entity.InnerData.Name;
+            public string Description => entity.InnerData.Description;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
         }
 
         public override int GetHashCode()

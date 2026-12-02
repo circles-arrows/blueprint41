@@ -68,6 +68,8 @@ A code generator turns the model into C# source code:
 
 Because the code is generated from the model, the compiler tells you which code is affected when the model changes.
 
+Generated entities have a concise `ToString()` showing their type, key and selected display property without loading data. The expanded debugger view shows persistence state, in-memory properties and relationship snapshots; an unloaded relationship is not an empty one. Entities are transaction-bound and are not supported serialization targets; use explicit DTOs when serializing data.
+
 ### 6. Unit of work with transactions
 
 Data is read and changed inside an ambient session or transaction that is started for a model. Blocking code uses `Session` / `Transaction` from the `Blueprint41.Blocking` namespace (`using (Transaction.Begin<MyModel>()) { ... Transaction.Commit(); }`), async code uses `AsyncSession` / `AsyncTransaction` from the `Blueprint41.Async` namespace (`await using (AsyncTransaction.Begin<MyModel>()) { ... await AsyncTransaction.CommitAsync(); }`). The blocking classes only expose blocking members and the async classes only async members, and each throws when it is used inside a scope of the other flavor. Everything inside that block (same thread or async context) goes to the database of that model. Each model connects to one database, and an application can use several models, and therefore several databases, side by side. Loaded objects are tracked in the transaction, changes are kept in memory and written to the database on `Transaction.Flush()` / `Transaction.Commit()` (or `AsyncTransaction.FlushAsync()` / `AsyncTransaction.CommitAsync()`). Features include:

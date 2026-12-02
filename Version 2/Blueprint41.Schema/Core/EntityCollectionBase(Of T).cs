@@ -18,6 +18,19 @@ namespace Blueprint41.Core
         protected Action<TEntity>? EagerLoadLogic;
 
         protected private IObservableList<TEntity>? innerData = null;
+
+        protected string DebuggerSummary => ObservableList<TEntity>.GetDebuggerSummary(IsLoaded, ParentProperty, Relationship, innerData);
+
+        internal sealed class DebuggerView
+        {
+            private readonly EntityCollectionBase<TEntity> collection;
+            public DebuggerView(EntityCollectionBase<TEntity> collection) => this.collection = collection;
+            public bool IsLoaded => collection.IsLoaded;
+            public int Count => collection.innerData?.Count ?? 0;
+            public TEntity[] Items => collection.innerData?.Select(item => item.Item).ToArray() ?? Array.Empty<TEntity>();
+            public CollectionItem<TEntity>[] Relationships => collection.innerData?.ToArray() ?? Array.Empty<CollectionItem<TEntity>>();
+        }
+
         protected IObservableList<TEntity> InnerData
         {
             get

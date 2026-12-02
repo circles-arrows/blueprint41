@@ -30,6 +30,8 @@ namespace Datastore.Manipulation.Async
         Task<IEnumerable<Restaurant>> RestaurantsAsync();
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(City.DebuggerView))]
     public partial class City : OGM<City, City.CityData, System.String>, IBaseEntity, ICityOriginalData
     {
         #region Initialize
@@ -96,7 +98,21 @@ namespace Datastore.Manipulation.Async
 
         public override string ToString()
         {
-            return $"City => Name : {this.Name}, State : {this.State?.ToString() ?? "null"}, Country : {this.Country?.ToString() ?? "null"}, Uid : {this.Uid}, LastModifiedOn : {this.LastModifiedOn}";
+            return $"City {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly City entity;
+            public DebuggerView(City entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Name => entity.InnerData.Name;
+            public string State => entity.InnerData.State;
+            public string Country => entity.InnerData.Country;
+            public EntityCollectionAsync<Restaurant> Restaurants => entity.InnerData.Restaurants;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
         }
 
         public override int GetHashCode()

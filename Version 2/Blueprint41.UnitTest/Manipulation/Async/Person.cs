@@ -34,6 +34,8 @@ namespace Datastore.Manipulation.Async
         Task<City> GetCityAsync(DateTime moment);
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(Person.DebuggerView))]
     public partial class Person : OGM<Person, Person.PersonData, System.String>, IBaseEntity, IPersonOriginalData
     {
         #region Initialize
@@ -89,7 +91,24 @@ namespace Datastore.Manipulation.Async
 
         public override string ToString()
         {
-            return $"Person => Name : {this.Name}, Uid : {this.Uid}, LastModifiedOn : {this.LastModifiedOn}";
+            return $"Person {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly Person entity;
+            public DebuggerView(Person entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Name => entity.InnerData.Name;
+            public EntityCollectionAsync<Restaurant> Restaurants => entity.InnerData.Restaurants;
+            public EntityCollectionAsync<Movie> DirectedMovies => entity.InnerData.DirectedMovies;
+            public EntityCollectionAsync<Movie> ActedInMovies => entity.InnerData.ActedInMovies;
+            public EntityTimeCollectionAsync<StreamingService> StreamingServiceSubscriptions => entity.InnerData.StreamingServiceSubscriptions;
+            public EntityCollectionAsync<Movie> WatchedMovies => entity.InnerData.WatchedMovies;
+            public EntityTimeCollectionAsync<City> City => entity.InnerData.City;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
         }
 
         public override int GetHashCode()

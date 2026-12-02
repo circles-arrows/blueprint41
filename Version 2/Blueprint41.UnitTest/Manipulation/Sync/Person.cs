@@ -30,6 +30,8 @@ namespace Datastore.Manipulation.Sync
         City City { get; }
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(Person.DebuggerView))]
     public partial class Person : OGM<Person, Person.PersonData, System.String>, IBaseEntity, IPersonOriginalData
     {
         #region Initialize
@@ -85,7 +87,24 @@ namespace Datastore.Manipulation.Sync
 
         public override string ToString()
         {
-            return $"Person => Name : {this.Name}, Uid : {this.Uid}, LastModifiedOn : {this.LastModifiedOn}";
+            return $"Person {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly Person entity;
+            public DebuggerView(Person entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Name => entity.InnerData.Name;
+            public EntityCollection<Restaurant> Restaurants => entity.InnerData.Restaurants;
+            public EntityCollection<Movie> DirectedMovies => entity.InnerData.DirectedMovies;
+            public EntityCollection<Movie> ActedInMovies => entity.InnerData.ActedInMovies;
+            public EntityTimeCollection<StreamingService> StreamingServiceSubscriptions => entity.InnerData.StreamingServiceSubscriptions;
+            public EntityCollection<Movie> WatchedMovies => entity.InnerData.WatchedMovies;
+            public EntityTimeCollection<City> City => entity.InnerData.City;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
         }
 
         public override int GetHashCode()

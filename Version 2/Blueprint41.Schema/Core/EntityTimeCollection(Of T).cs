@@ -8,6 +8,8 @@ using Blueprint41.Persistence;
 
 namespace Blueprint41.Core
 {
+    [System.Diagnostics.DebuggerDisplay("{DebuggerSummary,nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(EntityCollectionBase<>.DebuggerView))]
     public partial class EntityTimeCollection<TEntity> : EntityCollectionBase<TEntity>
         where TEntity : class, OGM
     {

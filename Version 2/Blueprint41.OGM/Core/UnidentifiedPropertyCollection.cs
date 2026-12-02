@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 namespace Blueprint41.Core
 {
+    [System.Diagnostics.DebuggerDisplay("Count = {UnidentifiedBacking.Count}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(UnidentifiedPropertyCollection.DebuggerView))]
     public class UnidentifiedPropertyCollection : IDictionary<string, object?>
     {
         internal UnidentifiedPropertyCollection(OGM parent)
@@ -23,6 +25,14 @@ namespace Blueprint41.Core
 
         private Dictionary<string, object?> UnidentifiedBacking = new Dictionary<string, object?>();
         private OGMImpl Parent;
+
+        internal sealed class DebuggerView
+        {
+            private readonly UnidentifiedPropertyCollection collection;
+            public DebuggerView(UnidentifiedPropertyCollection collection) => this.collection = collection;
+            public int Count => collection.UnidentifiedBacking.Count;
+            public KeyValuePair<string, object?>[] Items => collection.UnidentifiedBacking.ToArray();
+        }
 
         internal void ForEachInternal(Action<KeyValuePair<string, object?>> action)
         {

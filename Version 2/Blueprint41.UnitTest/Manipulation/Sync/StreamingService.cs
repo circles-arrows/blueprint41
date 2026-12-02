@@ -25,6 +25,8 @@ namespace Datastore.Manipulation.Sync
         IEnumerable<Person> Subscribers { get; }
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(StreamingService.DebuggerView))]
     public partial class StreamingService : OGM<StreamingService, StreamingService.StreamingServiceData, System.String>, IBaseEntity, IStreamingServiceOriginalData
     {
         #region Initialize
@@ -91,7 +93,19 @@ namespace Datastore.Manipulation.Sync
 
         public override string ToString()
         {
-            return $"StreamingService => Name : {this.Name}, Uid : {this.Uid}, LastModifiedOn : {this.LastModifiedOn}";
+            return $"StreamingService {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly StreamingService entity;
+            public DebuggerView(StreamingService entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Name => entity.InnerData.Name;
+            public EntityTimeCollection<Person> Subscribers => entity.InnerData.Subscribers;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
         }
 
         public override int GetHashCode()

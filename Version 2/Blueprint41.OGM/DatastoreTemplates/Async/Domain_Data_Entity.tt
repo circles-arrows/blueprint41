@@ -102,6 +102,8 @@ if (!DALModel.IsAbstract)
 #>
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(<#= DALModel.ClassName #>.DebuggerView))]
     public partial class <#= DALModel.ClassName #> : OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>,<# if(!string.IsNullOrEmpty(baseTypes)) { #> <#= baseTypes #>,<# } #> I<#= DALModel.ClassName #>OriginalData
     {
         #region Initialize
@@ -259,7 +261,48 @@ if (!DALModel.IsAbstract)
 
         public override string ToString()
         {
-            return $"<#= DALModel.ClassName #> => <#= string.Join(", ", DALModel.GetPropertiesOfBaseTypesAndSelf().Where(x => x.SystemReturnType is not null).Select(x => x.Nullable ? string.Format("{0} : {{this.{0}?.ToString() ?? \"null\"}}", x.Name) : string.Format("{0} : {{this.{0}}}", x.Name))) #>";
+<#
+    EntityProperty displayProperty = DALModel.DisplayProperty;
+    if (displayProperty is null)
+    {
+#>
+            return $"<#= DALModel.ClassName #> {{ <#= DALModel.Key.Name #>: {((object)InnerData.<#= DALModel.Key.Name #>)?.ToString() ?? "null"} }}";
+<#
+    }
+    else
+    {
+#>
+            return $"<#= DALModel.ClassName #> {{ <#= DALModel.Key.Name #>: {((object)InnerData.<#= DALModel.Key.Name #>)?.ToString() ?? "null"}, <#= displayProperty.Name #>: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.<#= displayProperty.Name #> ?? "null")} }}";
+<#
+    }
+#>
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly <#= DALModel.ClassName #> entity;
+            public DebuggerView(<#= DALModel.ClassName #> entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+<#
+    foreach (EntityProperty attr in DALModel.GetPropertiesOfBaseTypesAndSelf())
+    {
+#>
+            public <#= attr.InnerReturnTypeAsync #> <#= attr.Name #> => entity.InnerData.<#= attr.Name #>;
+<#
+    }
+    if (DALModel.NodeType is null)
+    {
+#>
+            public string <#= DALModel.NodeTypeName #> => entity.InnerData.<#= DALModel.NodeTypeName #>;
+<#
+    }
+    if (inheritedUnidentifiedProp is not null)
+    {
+#>
+            public IDictionary<string, object> <#= inheritedUnidentifiedProp.UnidentifiedProperties #> => entity.InnerData.UnidentifiedProperties;
+<#
+    }
+#>
         }
 
         public override int GetHashCode()

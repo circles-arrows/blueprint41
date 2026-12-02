@@ -45,6 +45,7 @@ namespace Blueprint41
             this.functionalId = functionalId;
 
             key = new Lazy<EntityProperty?>(delegate () { return GetPropertiesOfBaseTypesAndSelf().SingleOrDefault(x => x.IsKey); }, true);
+            displayProperty = new Lazy<EntityProperty?>(FindDisplayProperty, true);
             nodeType = new Lazy<EntityProperty?>(delegate () { return GetPropertiesOfBaseTypesAndSelf().SingleOrDefault(x => x.IsNodeType); }, true);
             rowVersion = new Lazy<EntityProperty?>(delegate () { return GetPropertiesOfBaseTypesAndSelf().SingleOrDefault(x => x.IsRowVersion); }, true);
 
@@ -320,6 +321,25 @@ namespace Blueprint41
             }
         }
         private Lazy<EntityProperty?> key;
+
+        /// <summary>
+        /// The string property selected for a concise entity display, if one exists.
+        /// </summary>
+        public EntityProperty? DisplayProperty => Parent.IsUpgraded ? displayProperty.Value : FindDisplayProperty();
+        private Lazy<EntityProperty?> displayProperty;
+
+        private EntityProperty? FindDisplayProperty()
+        {
+            return GetPropertiesOfBaseTypesAndSelf()
+                .Where(property => property.PropertyType == PropertyType.Attribute && property.SystemReturnType == typeof(string) && !property.IsKey && !property.IsNodeType)
+                .OrderBy(property => property.IndexType == IndexType.Unique ? 0 : property.IndexType == IndexType.Indexed ? 1 : 2)
+                .ThenBy(property => property.Name.Equals("Code", StringComparison.OrdinalIgnoreCase) ? 0 :
+                    property.Name.Equals("Name", StringComparison.OrdinalIgnoreCase) ? 1 :
+                    property.Name.EndsWith("Code", StringComparison.OrdinalIgnoreCase) ? 2 :
+                    property.Name.EndsWith("Name", StringComparison.OrdinalIgnoreCase) ? 3 : 4)
+                .ThenBy(property => property.Name, StringComparer.Ordinal)
+                .FirstOrDefault();
+        }
 
         /// <summary>
         /// The definition for the property that represents the concrete type

@@ -29,6 +29,18 @@ namespace Blueprint41.Core
         private List<CollectionItem<T>?> InnerList;
         private Dictionary<T, List<int>> InnerDict;
 
+        internal static string GetDebuggerSummary(bool isLoaded, Property? property, Relationship relationship, IObservableList<T>? items)
+        {
+            if (!isLoaded)
+                return "Not loaded (0 in memory)";
+            if (property?.PropertyType == PropertyType.Lookup)
+            {
+                string keys = items is null || items.Count == 0 ? "null" : string.Join(", ", items.Select(item => item.Item.GetKey()?.ToString() ?? "null"));
+                return $"Loaded: {keys}{(relationship.IsTimeDependent ? " (all intervals)" : "")}";
+            }
+            return $"Loaded: {items?.Count ?? 0} in memory";
+        }
+
         public event NotifyChangedEventHandler<CollectionItem<T>?>? BeforeCollectionChanged;
         public event NotifyChangedEventHandler<CollectionItem<T>?>? CollectionChanged;
 

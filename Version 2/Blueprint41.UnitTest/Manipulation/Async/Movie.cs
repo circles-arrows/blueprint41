@@ -30,6 +30,8 @@ namespace Datastore.Manipulation.Async
         Task<Rating> GetCertificationAsync();
     }
 
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(Movie.DebuggerView))]
     public partial class Movie : OGM<Movie, Movie.MovieData, System.String>, IBaseEntity, IMovieOriginalData
     {
         #region Initialize
@@ -96,7 +98,21 @@ namespace Datastore.Manipulation.Async
 
         public override string ToString()
         {
-            return $"Movie => Title : {this.Title}, Uid : {this.Uid}, LastModifiedOn : {this.LastModifiedOn}";
+            return $"Movie {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Title: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Title ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly Movie entity;
+            public DebuggerView(Movie entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Title => entity.InnerData.Title;
+            public EntityCollectionAsync<Person> Director => entity.InnerData.Director;
+            public EntityCollectionAsync<Person> Actors => entity.InnerData.Actors;
+            public EntityCollectionAsync<Rating> Certification => entity.InnerData.Certification;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
         }
 
         public override int GetHashCode()

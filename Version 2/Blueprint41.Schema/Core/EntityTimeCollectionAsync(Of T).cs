@@ -9,6 +9,8 @@ using Blueprint41.Persistence;
 
 namespace Blueprint41.Core
 {
+    [System.Diagnostics.DebuggerDisplay("{DebuggerSummary,nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(EntityCollectionAsyncBase<>.DebuggerView))]
     public partial class EntityTimeCollectionAsync<TEntity> : EntityCollectionAsyncBase<TEntity>
         where TEntity : class, OGM
     {
