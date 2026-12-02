@@ -48,6 +48,34 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public async Task FunctionalIdMethodsCheckTransactionFlavor()
+        {
+            Driver.Configure<Neo4j.Driver.IDriver>();
+            MockModel model = MockModel.ConnectTest(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD), DatabaseConnectionSettings.DATA_BASE);
+            model.Execute(false);
+            FunctionalId functionalId = model.FunctionalIds.UUID;
+
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => functionalId.NextFunctionId());
+            Assert.That(error.Message, Does.Contain("There is no transaction"));
+            error = Assert.ThrowsAsync<InvalidOperationException>(() => functionalId.NextFunctionIdAsync());
+            Assert.That(error.Message, Does.Contain("There is no transaction"));
+
+            using (Transaction.Begin<MockModel>())
+            {
+                error = Assert.ThrowsAsync<InvalidOperationException>(() => functionalId.NextFunctionIdAsync());
+                Assert.That(error.Message, Does.Contain("requires an Async transaction").And.Contain("Use FunctionalId.NextFunctionId() instead"));
+                Assert.That(Guid.TryParse(functionalId.NextFunctionId(), out _), Is.True);
+            }
+
+            await using (AsyncTransaction.Begin<MockModel>())
+            {
+                error = Assert.Throws<InvalidOperationException>(() => functionalId.NextFunctionId());
+                Assert.That(error.Message, Does.Contain("requires a Blocking transaction").And.Contain("Use FunctionalId.NextFunctionIdAsync() instead"));
+                Assert.That(Guid.TryParse(await functionalId.NextFunctionIdAsync(), out _), Is.True);
+            }
+        }
+
+        [Test]
         public async Task QueryExecutionChecksTransactionFlavor()
         {
             Driver.Configure<Neo4j.Driver.IDriver>();

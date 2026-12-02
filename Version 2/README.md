@@ -138,5 +138,5 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the technical design and [ROADMAP.md]
 - Target frameworks: `net48` and `net10.0`.
 - The unit tests need a running database. Connection settings are in `Blueprint41.UnitTest\DatabaseConnectionSettings.cs`; the build defines `NEO4J` or `MEMGRAPH` (and the machine name) as compilation constants to pick the right settings.
 - Memgraph can be started with:
-  `docker run --name MEMGRAPH -p 7690:7687 -e MEMGRAPH="--storage-enable-schema-metadata=True" memgraph/memgraph-mage:latest`
+  `docker run --name MEMGRAPH -p 7690:7687 memgraph/memgraph-mage:latest --storage-enable-schema-metadata=true`
 - Neo4j tests require the APOC plugin (used to clear the schema between tests).

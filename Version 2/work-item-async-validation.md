@@ -161,7 +161,7 @@ Paths are relative to `Version 2`. Line numbers are taken from the 2026-12-01 sc
 | S-45 | `Refactor.HasFullTextSearchIndexes` / `SchemaInfo` (`Thread.Sleep` line 60) | `Blueprint41.Schema\DatastoreModel.cs` 313–314; `Persistence\Translator\QueryTranslator.cs` 744–751; `Refactoring\Schema\SchemaInfo.cs` `LoadData` 38–64 | Blocks | F-2 | Sync `runner.Run(...)` + `FirstOrDefault()`/`ToList()`, and `Thread.Sleep(500)` retries while indexes are populating. Only reachable from `DatastoreModel.Execute` (upgrade / startup), so from async runtime code only through the implicit first touch of S-02. |
 | S-46 | `FunctionalId` lock, `TransactionLogger` lock | `FunctionalId.cs` 93; `Blueprint41.Schema\Persistence\TransactionLogger.cs` 75–148; `Transaction.cs` 203–235 | Async | – | `FunctionalId.SeenUid` `lock(this)` only wraps in-memory work. `TransactionLogger` does sync file I/O under `lock (FileLock)` when `SimpleLogging` is on, but `IStatementRunnerAsync.RunAsync` only logs for the void provider under `#if DEBUG`. Side note (not blocking): with a real database, async queries are not logged at all. |
 | S-47 | Obsolete `OGMAbstractImpl.LoadWhere(string conditions, IParameter[] parameters)` | `Blueprint41.OGM\Core\OGMAbstractImpl(Of TSelf,TInterface,TKey).cs` 99–103 | Blocks | F-10 | No `EnsureStaticFlavor(false)`; calls the sync `NodePersistenceProvider.LoadWhere<TInterface>` → `Transaction.Run` → `Driver.RunBlocking`. |
-| S-48 | `FunctionalId.NextFunctionId()` | `Blueprint41.Schema\FunctionalId.cs` 105–108 → `NodePersistenceProvider.NextFunctionID` 232 | Blocks | F-11 | Public and sync, next to `NextFunctionIdAsync`. `Transaction.Run(...).FirstOrDefault()`. Generated code does not call it. |
+| S-48 | `FunctionalId.NextFunctionId()` / `NextFunctionIdAsync()` | `Blueprint41.Schema\FunctionalId.cs` → `NodePersistenceProvider.NextFunctionID` / `NextFunctionIDAsync` | Guarded | F-11 | Both provider methods check the running transaction flavor before issuing a query; the blocking method rejects an async transaction and vice versa. |
 
 ## 6. Findings
 
@@ -314,18 +314,15 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open
 - Follow-up:
 
-### 🔴 F-11: `FunctionalId.NextFunctionId()` is public, sync and blocks
+### 🟢 F-11: `FunctionalId.NextFunctionId()` is public, sync and blocks
 
 - Surfaces: S-48
-- Status: Blocks
-- Call chain: `FunctionalId.NextFunctionId()` (`Blueprint41.Schema\FunctionalId.cs` 105–108) → `NodePersistenceProvider.NextFunctionID(...)` → `Transaction.Run(NextFunctionalIdQuery(...)).FirstOrDefault()` (`NodePersistenceProvider.cs` 232) → `Driver.RunBlocking`.
-- Impact: Only for users who call it directly; generated OGM and query code do not use it (they use the async path through `ApplyFunctionalIdsAsync`, S-09). It sits next to `NextFunctionIdAsync`, so in an async scope it is easy to pick the wrong one.
-- Possible solutions:
-  1. Throw when the running transaction is async (needs the transaction flavor from F-5, solution 1).
-  2. Mark it `[Obsolete]` with a hint to `NextFunctionIdAsync` for async code (documentation-level).
-  3. Accept (low risk).
-- Decision (developer, step 5): open. Note from step 6: solution 1 is now possible, but `NodePersistenceProvider.NextFunctionID` uses the flavor-neutral `TransactionBase.Run`, so the method still blocks inside an `AsyncTransaction`.
-- Follow-up:
+- Status: Resolved (Guarded)
+- Original call chain: `FunctionalId.NextFunctionId()` → `NodePersistenceProvider.NextFunctionID(...)` → `TransactionBase.Run(NextFunctionalIdQuery(...)).FirstOrDefault()` → `Driver.RunBlocking`, including inside an async transaction.
+- Impact: Direct users could choose the blocking method in an async transaction. Generated OGM and query code do not use it; async commit applies functional ids separately (S-09).
+- Decision (developer, step 5): Guard `NodePersistenceProvider.NextFunctionID` and `NextFunctionIDAsync` against a running transaction of the wrong flavor. The provider is an internal persistence component, not intended for normal application use; for low-level operations where flavor cannot reliably be determined, choosing the appropriate method is the caller's responsibility. Keep both `FunctionalId` methods public without obsoleting the blocking method.
+- Follow-up: Both provider methods now validate `TransactionBase.RunningTransaction.Flavor` before building or running the query and direct callers to the matching `FunctionalId` method on mismatch. The shared query now ends in `RETURN key`: previously its `WITH`/`YIELD` fragment was not a complete query, so even correctly matched calls could fail.
+- Verification: the Neo4j `TestCursorFlavor` fixture passed all six tests on both net48 and net10.0, including both mismatches, missing transactions and successful blocking/async UUID calls. Memgraph and the Neo4j functional-id plugin procedures were not available for execution tests.
 
 ### 🔴 F-12: Async template emits a call to a non-existent `WhereAsync` for abstract relationship targets
 
@@ -350,3 +347,4 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 | 2026-12-02 | 5–6 | Replaced the initial F-6 cursor guard with separate `ResultCursor` and `AsyncResultCursor` types through the driver, statement runners and consumers. Added `TransactionBase.Flavor` and symmetric query execution guards; removed `GetTaskResult`. Added cursor API/driver tests and query-flavor integration tests. The solution builds, and five non-destructive Neo4j tests pass on net10.0 and net48. Low-level driver sessions and transactions remain dual-flavor. |
 | 2026-12-02 | 5 | F-6 resolved: direct users of low-level driver APIs are responsible for choosing the appropriate synchronous or async method. |
 | 2026-12-02 | 5–6 | F-8 resolved with concise non-loading entity strings, per-entity display-property selection and debugger snapshots for both flavors. Entity serialization remains unsupported; explicit display properties and sensitive-property handling are future roadmap items. The targeted fixture passed 88 cases across both test projects and target frameworks. |
+| 2026-12-02 | 5–6 | F-11 resolved: both functional-id provider methods guard the running transaction flavor; callers remain responsible for choosing low-level methods where flavor cannot be checked. Fixed the shared query's missing `RETURN key`. The solution builds and the six Neo4j cursor/flavor tests pass on both target frameworks; Memgraph and functional-id plugin procedures were not tested. |

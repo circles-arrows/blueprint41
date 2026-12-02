@@ -28,6 +28,10 @@ Treat everything else as an invitation to discuss: feedback, opinions, questions
 
 When unsure whether a message is a call to action, ask.
 
+## Unit test database prerequisites
+
+If unit tests require Neo4j or Memgraph and the required database is not running, ask the user to start it. Do not look for Docker or attempt to start, configure, or otherwise manage a database yourself.
+
 ## Be reluctant to add new types; place new methods deliberately
 
 Every new type adds a concept that the developer has to learn and maintain. The goal is to keep the number of types small, not to forbid them. Prefer putting code in an existing type when that does not blur its responsibility.

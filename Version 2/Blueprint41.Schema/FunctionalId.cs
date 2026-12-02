@@ -99,17 +99,19 @@ namespace Blueprint41
         }
 
         /// <summary>
-        /// Get the next functional id
+        /// Get the next functional id in a blocking transaction.
         /// </summary>
         /// <returns>The next functional id</returns>
+        /// <exception cref="InvalidOperationException">There is no active blocking transaction.</exception>
         public string NextFunctionId()
         {
             return TransactionBase.RunningTransaction.NodePersistenceProvider.NextFunctionID(this);
         }
         /// <summary>
-        /// Get the next functional id
+        /// Get the next functional id in an async transaction.
         /// </summary>
         /// <returns>The next functional id</returns>
+        /// <exception cref="InvalidOperationException">There is no active async transaction.</exception>
         public Task<string> NextFunctionIdAsync()
         {
             return TransactionBase.RunningTransaction.NodePersistenceProvider.NextFunctionIDAsync(this);

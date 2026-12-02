@@ -245,7 +245,11 @@ namespace Blueprint41.Persistence
             if (functionalId is null)
                 throw new ArgumentNullException("functionalId");
 
-            driver.Record? result = TransactionBase.Run(NextFunctionalIdQuery(functionalId)).FirstOrDefault();
+            TransactionBase trans = TransactionBase.RunningTransaction;
+            if (trans.Flavor != EntityFlavor.Blocking)
+                throw new InvalidOperationException($"FunctionalId.NextFunctionId() requires a Blocking transaction, but the running transaction is {trans.Flavor}. Use FunctionalId.NextFunctionIdAsync() instead.");
+
+            driver.Record? result = TransactionBase.Run($"{NextFunctionalIdQuery(functionalId)} RETURN key").FirstOrDefault();
             return result?["key"]?.ToString()!;
         }
         private string NextFunctionalIdQuery(FunctionalId functionalId)
@@ -764,7 +768,11 @@ namespace Blueprint41.Persistence
             if (functionalId is null)
                 throw new ArgumentNullException("functionalId");
 
-            driver.AsyncResultCursor results = await TransactionBase.RunAsync(NextFunctionalIdQuery(functionalId));
+            TransactionBase trans = TransactionBase.RunningTransaction;
+            if (trans.Flavor != EntityFlavor.Async)
+                throw new InvalidOperationException($"FunctionalId.NextFunctionIdAsync() requires an Async transaction, but the running transaction is {trans.Flavor}. Use FunctionalId.NextFunctionId() instead.");
+
+            driver.AsyncResultCursor results = await TransactionBase.RunAsync($"{NextFunctionalIdQuery(functionalId)} RETURN key");
             driver.Record? result = await results.FirstOrDefaultAsync();
             
             return result?["key"]?.ToString()!;

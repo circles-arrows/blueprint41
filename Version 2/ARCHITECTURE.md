@@ -196,6 +196,8 @@ They are used in two ways:
 
 A provider without a URI is a "void provider": it allows using the model (e.g. for code generation) without a database.
 
+`FunctionalId.NextFunctionId()` and `NextFunctionIdAsync()` require a running transaction of the matching flavor; the node provider checks before issuing a query. The provider is an internal persistence component, not a normal application API. For other low-level operations without a reliable flavor check, callers are responsible for choosing the appropriate API.
+
 | Class | Role |
 |---|---|
 | `Persistence\PersistenceProvider` | Connection info, database capabilities, session/transaction factory, type conversion, access to the providers/translator/templates/schema info. |

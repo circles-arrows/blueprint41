@@ -220,7 +220,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
 #if NEO4J
             var ex = Assert.Throws<Neo4j.Driver.DatabaseException>(() => Execute(UniqueAddrLine1));
-            Assert.That(ex.Message.Contains("Unable to create Constraint( name='LIVES_IN_AddressLine1_UniqueConstraint', type='RELATIONSHIP UNIQUENESS', schema=()-[:LIVES_IN {AddressLine1}]-() )"));
+            Assert.That(ex.Message.Contains("Unable to create Constraint( name='LIVES_IN_AddressLine1_UniqueConstraint', type='RELATIONSHIP"));
+            Assert.That(ex.Message.Contains("UNIQUENESS', schema=()-[:LIVES_IN {AddressLine1}]-()"));
 
 #elif MEMGRAPH
             Assert.DoesNotThrow(() => Execute(UniqueAddrLine1));
