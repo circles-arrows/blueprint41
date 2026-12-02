@@ -57,6 +57,7 @@ namespace Blueprint41
         private protected TransactionLogger? Logger { get; private set; }
         public static void Log(string message) => RunningSession.Logger?.Log(message);
 
+        public abstract EntityFlavor Flavor { get; }
         public DateTime TransactionDate { get; private set; }
         public OptimizeFor OptimizeFor { get; private set; }
         public ReadWriteMode ReadWriteMode { get; private set; }
@@ -138,12 +139,12 @@ namespace Blueprint41
         }
         protected internal Bookmarks? Consistency;
 
-        static protected internal Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-        static protected internal Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<AsyncResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<AsyncResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
         static protected internal ResultCursor Run(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatement(cypher, null, memberName, sourceFilePath, sourceLineNumber);
         static protected internal ResultCursor Run(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningSession.RunStatement(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
 
-        protected internal Task<ResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
+        protected internal Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             if (PersistenceProvider.IsVoidProvider)
             {
@@ -152,7 +153,7 @@ namespace Blueprint41
                 if (Logger is not null)
                     Logger.Stop(cypher, null, memberName, sourceFilePath, sourceLineNumber);
 #endif
-                return Task.FromResult(new ResultCursor());
+                return Task.FromResult(new AsyncResultCursor());
             }
             else
             {

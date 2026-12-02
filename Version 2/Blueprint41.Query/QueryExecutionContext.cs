@@ -56,9 +56,11 @@ namespace Blueprint41
         }
         public List<dynamic> Execute(NodeMapping nodeMapping = NodeMapping.AsReadOnlyEntity)
         {
-            List<dynamic> items = new List<dynamic>();
-
             TransactionBase transaction = TransactionBase.RunningTransaction;
+            if (transaction.Flavor != EntityFlavor.Blocking)
+                throw new InvalidOperationException("Blocking query execution is not allowed inside an async transaction. Use ExecuteAsync instead.");
+
+            List<dynamic> items = new List<dynamic>();
             Dictionary<string, object?> parameters = new Dictionary<string, object?>(QueryParameters.Count);
             foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
             {
@@ -167,9 +169,11 @@ namespace Blueprint41
         }
         public async Task<List<dynamic>> ExecuteAsync(NodeMapping nodeMapping = NodeMapping.AsReadOnlyEntity)
         {
-            List<dynamic> items = new List<dynamic>();
-
             TransactionBase transaction = TransactionBase.RunningTransaction;
+            if (transaction.Flavor != EntityFlavor.Async)
+                throw new InvalidOperationException("Async query execution is not allowed inside a blocking transaction. Use Execute instead.");
+
+            List<dynamic> items = new List<dynamic>();
             Dictionary<string, object?> parameters = new Dictionary<string, object?>(QueryParameters.Count);
             foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
             {
@@ -179,7 +183,7 @@ namespace Blueprint41
                     parameters.Add(queryParameter.Key, transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
             }
 
-            ResultCursor? result = await TransactionBase.RunAsync(CompiledQuery.QueryText, parameters);
+            AsyncResultCursor? result = await TransactionBase.RunAsync(CompiledQuery.QueryText, parameters);
             if (result is not null)
             {
                 foreach (Record? row in await result.ToListAsync())

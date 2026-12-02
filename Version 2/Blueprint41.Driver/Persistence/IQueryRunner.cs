@@ -9,7 +9,7 @@ namespace Blueprint41.Persistence
         ResultCursor Run(string query);
         ResultCursor Run(string query, Dictionary<string, object?> parameters);
 
-        Task<ResultCursor> RunAsync(string query);
-        Task<ResultCursor> RunAsync(string query, Dictionary<string, object?> parameters);
+        Task<AsyncResultCursor> RunAsync(string query);
+        Task<AsyncResultCursor> RunAsync(string query, Dictionary<string, object?> parameters);
     }
 }

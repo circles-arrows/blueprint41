@@ -6,6 +6,14 @@ The main goal of Blueprint41 version 2 is async support (see [ARCHITECTURE.md](A
 
 This work item verifies that no code path exists from the Async API surface to a blocking database call, and documents every path that does exist, together with possible solutions.
 
+## Status colors
+
+| Color | Meaning |
+|---|---|
+| 🟢 Green | Finished or solved: the finding is resolved and, where applicable, implemented. |
+| 🟡 Yellow | Worked on or discussed: code, a decision or a partial fix exists, but work remains. |
+| 🔴 Red | Not started or not discussed yet: no decision or implementation work has been recorded. |
+
 ## 2. How to work on this item
 
 This document is the single source of truth for the work and is updated as the work progresses, so it does not have to be finished in one session.
@@ -97,8 +105,8 @@ Paths are relative to `Version 2`. Line numbers are taken from the 2026-12-01 sc
 | S-09 | `ApplyFunctionalIdsAsync()` / `ApplyFunctionalIdAsync()` | `Blueprint41.Schema\Transaction.cs` 297–342, 717–728 | Async | – | `PersistenceProvider.HasProcedure` is an in-memory `HashSet` lookup (filled by S-03). The lock is commented out (`//TODO: Fix Lock Issue`, line 326): no blocking, but a thread-safety note for review. |
 | S-10 | Sync static `Transaction.Commit()` / `Flush()` / `Rollback()` called inside an async transaction | `Blueprint41.Schema\Transaction.cs` 559–676, `FlushInternal` 344–455, `CommitInternal` 731–740, `RollbackInternal` 753–760 | Blocks | F-5 | Entities are guarded (`ValidateSave`/`Save` → `EnsureFlavor`), but relationship actions, `GetDriverTransaction()` and `t.Commit()`/`t.Rollback()` block. |
 | S-11 | Events `OnBegin` / `OnCommit` raised on async paths | `Blueprint41.Schema\Transaction.cs` ctor line 64 → `RaiseOnBegin` 1123; `CommitAsyncInternal` → `RaiseOnCommit` 1137 | Unclear | F-4 | Sync `EventHandler` invocation; blocking depends on user handlers. |
-| S-12 | Sync statement runners: `Transaction.Run(...)`, `Session.Run(...)`, `IStatementRunner.Run` | `Blueprint41.Schema\Transaction.cs` 199–296; `Blueprint41.Schema\Session.cs` | Blocks | F-6 | Public and usable inside an async scope. |
-| S-13 | Driver facade sync members reachable from results of async calls (`ResultCursor.Keys/Peek/Fetch/First/FirstOrDefault/ToList/Consume/Statistics`, `DriverSession.Run/BeginTransaction/Dispose`, `DriverTransaction.Run/Commit/Rollback/Dispose`, `Driver.Dispose`) | `Blueprint41.Driver\Persistence\ResultCursor.cs` 21–85; `DriverSession.cs`; `DriverTransaction.cs`; `Driver.cs` 2018–2023, 2049 | Blocks | F-6 | All use `Driver.RunBlocking` (`CustomTaskScheduler.RunBlocking`, `CustomTaskScheduler.cs` 97–111). The `.Result` at `Driver.cs` 652/657 is read after `await` and is fine. |
+| S-12 | Sync statement runners: `Transaction.Run(...)`, `Session.Run(...)`, `IStatementRunner.Run` | `Blueprint41.Schema\Blocking\Transaction.cs`; `Blueprint41.Schema\Blocking\Session.cs` | Guarded | F-6 | Blocking transaction/session entry points reject async scopes; async statement runners return `AsyncResultCursor`. |
+| S-13 | Driver facade sync members reachable from async code | `Blueprint41.Driver\Persistence\ResultCursor.cs`; `AsyncResultCursor.cs`; `DriverSession.cs`; `DriverTransaction.cs` | Blocks | F-6 | Async runs return `AsyncResultCursor`, which has no blocking consumption members. The low-level `DriverSession` and `DriverTransaction` still expose both sync and async operations; explicitly calling their sync operations can block. |
 | S-14 | `Transaction.LoadAllAsync(...)` (`OptimizeFor.RecursiveSubGraphAccess`) | `Blueprint41.Schema\Transaction.cs` 1015–1058 | Async | – | Groups the parents and awaits `RelationshipPersistenceProvider.LoadAsync(parents, collection)` (S-29); no sync calls. |
 
 **Generated entity members and base classes (`Domain_Data_Entity.tt`, `OGM<TWrapper,TData,TKey>`, `OGMImpl`, `OgmClass`, `Data`)**
@@ -144,11 +152,11 @@ Paths are relative to `Version 2`. Line numbers are taken from the 2026-12-01 sc
 | ID | Surface (member / pattern) | Location | Status | Finding | Notes |
 |---|---|---|---|---|---|
 | S-38 | Query `Compile()`, `QueryTranslator`, schema/version lookups | `Blueprint41.Query\Query\Query.cs` `Compile()` 474–484; `Blueprint41.Schema\Persistence\Provider\PersistenceProvider.cs` `SupportedTypeMappings` 297, `Translator` 513–528 | Async | – | In-memory: `CompileState` uses the `Lazy` type mappings and the `Translator`, which is picked from `Major`/`IsNeo4j`/`IsMemgraph` (plain properties filled by S-03). `GetOrInit` takes a short static `lock` around a constructor only. No I/O in the query translator's compile path; its I/O members (`HasFullTextSearchIndexes`, `HasScript`, `CommitScript`, `ShouldRefreshFunctionalIds`, `SetLastRun`, `QueryTranslator.cs` 744–885) are only used by upgrades (S-45). |
-| S-39 | `QueryExecutionContext.ExecuteAsync` and mapping to Async entities | `Blueprint41.Query\QueryExecutionContext.cs` 168–270 | Async | F-6 | Awaits `Transaction.RunAsync` + `ToListAsync`, and maps with `MapMethod.Async`/`NewList.Async` and `EntityFlavor.Async`. The ctor and `SetParameter` only convert values. The public sync `Execute()` (57–71, `Transaction.Run` + `ToList`) sits next to it on the same `IQueryExecutionContext` and is not guarded (part of F-6). `ToString()`/`DebuggerDisplay` are in-memory. |
+| S-39 | `QueryExecutionContext.Execute` / `ExecuteAsync` and result mapping | `Blueprint41.Query\QueryExecutionContext.cs` | Guarded | F-6 | Both methods check `TransactionBase.RunningTransaction.Flavor` before executing and reject the other flavor. `ExecuteAsync` awaits `RunAsync` and `ToListAsync` and maps async entities. |
 | S-40 | `InitializeStoredQueries` (`lock(typeof(TWrapper))` + `Compile()`) | `OGM(Of TWrapper,TData,TKey).cs` 645–660; `OGMAbstractImpl(Of TSelf,TInterface,TKey).cs` (`lock(typeof(TInterface))`) | Async | – | The lock only wraps `RegisterGeneratedStoredQueries`/`RegisterStoredQueries` → `RegisterQuery` → `Compile()` (S-38, in-memory). `Instance` is created with `GetUninitializedObject` (line 263), so no constructor or `OnNew` runs. |
 | S-41 | Remaining Async templates (relationship classes, abstract entities, `Register`) and `OGMAbstractImpl` | `Async\Domain_Data_Entity_Relation.tt` 75–208, 360–382; `Async\Domain_Data_Entity_Abstract.tt` 262–345, 419; `Blueprint41.OGM\Core\OGMAbstractImpl(Of TSelf,TInterface,TKey).cs` | Guarded | F-7, F-10 | Relationship classes: `AssignAsync`, `WhereAsync`, `LoadAsync` only use `Compile()` → `GetExecutionContext()` → `ExecuteAsync` (S-38/S-39). Abstract entities: the template only emits the sync `LoadBy{Attr}` / `LoadByKeys` (→ `FromQuery` → guarded `LoadWhere`) and no async loaders at all, so Async abstract types have no async static loaders (F-10). `OGMAbstractImpl` sync loaders are guarded, except S-47. `Async\Domain_Data_Register.tt` 22–36: `Register.Types()` reads `{Model}.Model` (F-2/F-3), and its `lock (typeof(Register))` only wraps the in-memory `SetRuntimeTypes`. |
 | S-42 | `UnidentifiedPropertyCollection` | `Blueprint41.OGM\Core\UnidentifiedPropertyCollection.cs` 57–168 | Guarded | F-7 | Every member calls `Parent.LazyGet()` or `Parent.LazySet()` (→ `LazyGet()`, `OGM(Of...)` 331–336), which throws for an Async entity that is not loaded. Otherwise in-memory. |
-| S-43 | `AsyncHelper` sync-over-async (`task.Wait()` 88, `Wait(100)` 94, `.Result` 118) | `Blueprint41.Driver\Core\AsyncHelper.cs` (internal); callers `CustomTask.Wait` (`CustomTask.cs` 118), `CustomTaskScheduler.RunBlocking` 97–111 and `Wait` 141–155; `Blueprint41.Schema\Core\ExtensionMethods.cs` `GetTaskResult` 418 | Blocks | F-6 | Only reached through `Driver.RunBlocking` (S-13) and the public extension `Task<T>.GetTaskResult()`, which has no callers in `Version 2` but is user-callable. `RunSync` has no callers. |
+| S-43 | `AsyncHelper` sync-over-async | `Blueprint41.Driver\Core\AsyncHelper.cs`; `CustomTaskScheduler` | Blocks | F-6 | Used by blocking driver operations. The unused public `GetTaskResult` extension was removed. |
 | S-44 | `ExtensionMethods.Continue(...)` (`ContinueWith` + `GetResult`) | `Blueprint41.Schema\Core\ExtensionMethods.cs` 421–436 | Async | – | `GetResult()` runs inside the `ContinueWith` callback, when the antecedent task has already completed; it does not block. |
 | S-45 | `Refactor.HasFullTextSearchIndexes` / `SchemaInfo` (`Thread.Sleep` line 60) | `Blueprint41.Schema\DatastoreModel.cs` 313–314; `Persistence\Translator\QueryTranslator.cs` 744–751; `Refactoring\Schema\SchemaInfo.cs` `LoadData` 38–64 | Blocks | F-2 | Sync `runner.Run(...)` + `FirstOrDefault()`/`ToList()`, and `Thread.Sleep(500)` retries while indexes are populating. Only reachable from `DatastoreModel.Execute` (upgrade / startup), so from async runtime code only through the implicit first touch of S-02. |
 | S-46 | `FunctionalId` lock, `TransactionLogger` lock | `FunctionalId.cs` 93; `Blueprint41.Schema\Persistence\TransactionLogger.cs` 75–148; `Transaction.cs` 203–235 | Async | – | `FunctionalId.SeenUid` `lock(this)` only wraps in-memory work. `TransactionLogger` does sync file I/O under `lock (FileLock)` when `SimpleLogging` is on, but `IStatementRunnerAsync.RunAsync` only logs for the void provider under `#if DEBUG`. Side note (not blocking): with a real database, async queries are not logged at all. |
@@ -171,7 +179,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Follow-up: <link to commit/roadmap item, or empty>
 ```
 
-### F-1: Sync `Dispose` of an async transaction or session blocks
+### 🟢 F-1: Sync `Dispose` of an async transaction or session blocks
 
 - Surfaces: S-05
 - Status: Blocks
@@ -185,7 +193,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): solution 1, as part of the transaction/session split (see F-5). `DisposableScope<T>` no longer implements `IDisposable`/`IAsyncDisposable`; the blocking `Transaction`/`Session` implement only `IDisposable` and `AsyncTransaction`/`AsyncSession` only `IAsyncDisposable`, so `using (AsyncTransaction.Begin<MyModel>())` does not compile. The finalizer of an async scope never blocks: it starts `DisposeScopeAsync()` in the background and only observes its exception. Deviation from the agreed design ("release without database I/O"): that background cleanup still rolls back an uncommitted driver transaction asynchronously, because the driver objects have no I/O-free release. Solution 4 not done.
 - Follow-up: implemented in step 6 (2026-12-02).
 
-### F-2: First touch of the model can run blocking initialization and upgrade checks
+### 🟢 F-2: First touch of the model can run blocking initialization and upgrade checks
 
 - Surfaces: S-02, S-03, S-45 (S-01 and every generated member that touches `{Model}.Model` go through this)
 - Status: Blocks
@@ -198,7 +206,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): resolved, expected behavior (won't fix). Model initialization is blocking by design: connecting the model is expected to block, and touching the model before it is connected (which initializes it implicitly) is expected to block as well.
 - Follow-up: none
 
-### F-3: `Model` spin-waits with `Thread.Sleep` until upgrades are done
+### 🟢 F-3: `Model` spin-waits with `Thread.Sleep` until upgrades are done
 
 - Surfaces: S-04
 - Status: Related
@@ -210,7 +218,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): resolved, expected behavior (won't fix). Same decision as F-2: waiting for model initialization or connection to finish is blocking by design.
 - Follow-up: none
 
-### F-4: Transaction events are raised synchronously on async paths
+### 🟡 F-4: Transaction events are raised synchronously on async paths
 
 - Surfaces: S-11 (entity event `OnNew`: S-26 is Guarded, because `Entity.RaiseOnNew` (`Blueprint41.Schema\Entity.cs` 975–986) throws `NotSupportedException` for Async entities with subscribed handlers)
 - Status: Unclear
@@ -222,7 +230,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open
 - Follow-up:
 
-### F-5: Sync `Transaction.Commit()` / `Flush()` / `Rollback()` work inside an async transaction and block
+### 🟢 F-5: Sync `Transaction.Commit()` / `Flush()` / `Rollback()` work inside an async transaction and block
 
 - Surfaces: S-10
 - Status: Blocks
@@ -244,18 +252,20 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
   - Events (`Execute`, `OnBegin`, `OnCommit`) stay on the base for now; sync/async events are handled later (F-4).
 - Follow-up: implemented in step 6 (2026-12-02).
 
-### F-6: Public sync statement runners and driver facade members are usable from async code
+### 🟢 F-6: Public sync statement runners and driver facade members are usable from async code
 
 - Surfaces: S-12, S-13, S-39 (sync `Execute`), S-43
-- Status: Blocks
-- Call chain: user code → `Transaction.Run(...)` / `Session.Run(...)` → `DriverTransaction.Run` / `DriverSession.Run` (`Driver.RunBlocking` → `CustomTask.Wait` → `AsyncHelper.WaitEx`). The same goes for `query.GetExecutionContext().Execute()` (`Blueprint41.Query\QueryExecutionContext.cs` 57–71, `Transaction.Run` + `ToList()`), which sits next to `ExecuteAsync` and is not guarded, and for the public extension `Task<T>.GetTaskResult()` (`Blueprint41.Schema\Core\ExtensionMethods.cs` 418, `WaitEx().ResultEx()`). Also: `await Transaction.RunAsync(...)` returns a `ResultCursor` whose sync members `Keys`, `Peek`, `Fetch`, `First`, `FirstOrDefault`, `ToList`, `Consume`, `Statistics` (`Blueprint41.Driver\Persistence\ResultCursor.cs` 21–85) all call `Driver.RunBlocking`.
-- Impact: A user who writes `(await Transaction.RunAsync(cypher)).ToList()` instead of `await ...ToListAsync()` blocks without noticing; the sync and async members sit side by side on the same type.
+- Status: Resolved. Transaction/session, cursor and query execution paths have been addressed; direct use of synchronous low-level driver APIs is the driver's user's responsibility.
+- Original call chain: user code → `Transaction.Run(...)` / `Session.Run(...)` → `DriverTransaction.Run` / `DriverSession.Run` (`Driver.RunBlocking` → `CustomTask.Wait` → `AsyncHelper.WaitEx`). The same went for `query.GetExecutionContext().Execute()` and the public extension `Task<T>.GetTaskResult()`. An async run returned a `ResultCursor` whose synchronous consumption members called `Driver.RunBlocking`.
+- Original impact: Writing `(await Transaction.RunAsync(cypher)).ToList()` instead of `await ...ToListAsync()` blocked without noticing. The cursor split makes that mistake fail at compile time.
 - Possible solutions:
   1. Split `ResultCursor` into a sync and an async cursor type, and return the async one from `RunAsync`.
   2. Run-time guard: sync cursor members throw when the owning transaction is async.
   3. Analyzer / documentation only.
-- Decision (developer, step 5): partly resolved by the split of F-5: the static `Run` is only on the blocking `Transaction`/`Session` and `RunAsync` only on `AsyncTransaction`/`AsyncSession`, each guarded against the other flavor. Still open for the next review: the sync members of `ResultCursor` returned by `RunAsync`, the unguarded `QueryExecutionContext.Execute()`, and `Task<T>.GetTaskResult()`.
-- Follow-up: `Run`/`RunAsync` part implemented in step 6 (2026-12-02).: Sync members on Async flavored types throw at run time instead of failing at compile time
+- Decision (developer, step 5): split `ResultCursor` and `AsyncResultCursor` so each exposes only its own flavor's I/O operations; use `TransactionBase.Flavor` to guard query execution in both directions; remove the unused `GetTaskResult` extension. The blocking and async transaction/session `Run` entry points remain separately guarded. Low-level `DriverSession` and `DriverTransaction` remain dual-flavor: direct driver users are responsible for choosing synchronous or async methods.
+- Follow-up: implemented 2026-12-02; no further changes required for the low-level driver APIs.
+
+### 🟡 F-7: Sync members on Async flavored types throw at run time instead of failing at compile time
 
 - Surfaces: S-16, S-17, S-33, S-41 (sync `LoadBy{Attr}`/`LoadByKeys` of Async abstract types and the guarded `OGMAbstractImpl` loaders), S-42
 - Status: Guarded
@@ -270,7 +280,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open
 - Follow-up:
 
-### F-8: `ToString()` of an async entity can throw
+### 🔴 F-8: `ToString()` of an async entity can throw
 
 - Surfaces: S-18
 - Status: Guarded
@@ -281,7 +291,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open
 - Follow-up:
 
-### F-9: Static-data `Get{Class}KeyBy{Attr}` template code uses sync APIs
+### 🟡 F-9: Static-data `Get{Class}KeyBy{Attr}` template code uses sync APIs
 
 - Surfaces: S-25
 - Status: Guarded
@@ -293,7 +303,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open. Note from step 6: the Blocking template now emits `using (Blueprint41.Blocking.Transaction.Begin<{Model}>())`, so the blocking variant compiles again. The Async template (`Async\Domain_Data_Entity.tt` 237) still emits the stale `Transaction.Begin()` + sync `GetAll()` and was left unchanged on purpose until this finding is decided.
 - Follow-up:
 
-### F-10: Async abstract types have no async loaders, and one obsolete sync loader is not guarded
+### 🔴 F-10: Async abstract types have no async loaders, and one obsolete sync loader is not guarded
 
 - Surfaces: S-47, S-41
 - Status: Blocks
@@ -305,7 +315,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open
 - Follow-up:
 
-### F-11: `FunctionalId.NextFunctionId()` is public, sync and blocks
+### 🔴 F-11: `FunctionalId.NextFunctionId()` is public, sync and blocks
 
 - Surfaces: S-48
 - Status: Blocks
@@ -318,7 +328,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Decision (developer, step 5): open. Note from step 6: solution 1 is now possible, but `NodePersistenceProvider.NextFunctionID` uses the flavor-neutral `TransactionBase.Run`, so the method still blocks inside an `AsyncTransaction`.
 - Follow-up:
 
-### F-12: Async template emits a call to a non-existent `WhereAsync` for abstract relationship targets
+### 🔴 F-12: Async template emits a call to a non-existent `WhereAsync` for abstract relationship targets
 
 - Surfaces: S-37
 - Status: Related
@@ -337,4 +347,6 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 | 2026-12-01 | – | Work item created; scanning not started. |
 | 2026-12-01 | 1–4 | Scanned the blocking primitives (driver facade `RunBlocking`, `AsyncHelper`, sync `Run`, `Thread.Sleep`, `.Result`/`.Wait()`/`GetResult()`) and traced every Async surface top-down. Inventory S-01…S-48 is complete; no `To verify` items remain. Result: the async core paths (begin/commit/rollback/dispose async, static async loaders, `SaveAsync`, flush, relationship actions, both persistence providers, async collections, query `Compile`/`ExecuteAsync`, relationship templates) never reach a blocking call. Blocking findings: F-1 (sync `Dispose`/`using` instead of `await using`, the most likely to hit), F-2/F-3 (implicit model initialization and spin wait before `Connect` completes), F-5 (sync `Commit`/`Flush`/`Rollback` inside an async transaction, partly unguarded), F-6 (public sync runners/cursor members/`Execute()`/`GetTaskResult`), F-10 (obsolete unguarded `OGMAbstractImpl.LoadWhere` and no async loaders for abstract types), F-11 (`FunctionalId.NextFunctionId`). Guarded/related: F-4, F-7, F-8, F-9, F-12. Side notes for review (not blocking): committed `DriverTransaction` not disposed in `CleanupAsync`, old session not disposed in `RetryAsyncInternal`, commented-out lock in `ApplyFunctionalIdAsync`, `EntityCollectionAsync.GetItemsAsync` not implemented, mixed-flavor `InvalidCastException` in both flush paths, async queries are not logged. Waiting for developer review (step 5). |
 | 2026-12-02 | 5 | Developer review, first round. F-2 and F-3 resolved as expected behavior: model initialization and connecting are blocking by design. The developer proposed a fix for F-1/F-5/F-6: split `Transaction` into `TransactionBase` with a sync `Transaction` and an `AsyncTransaction`, returned by `BeginTransaction()` / `BeginTransactionAsync()`. Open design questions are being discussed before the change starts (step 6). |
-| 2026-12-02 | 5–6 | Design agreed and implemented for F-1, F-5 and the `Run` part of F-6 (see their decisions): `TransactionBase`/`SessionBase` plus `Blueprint41.Blocking.Transaction`/`Session` and `Blueprint41.Async.AsyncTransaction`/`AsyncSession`, started with `Begin<TModel>()`; `DatastoreModel.Begin*` removed. Migrated the library internals, both entity templates (`Transaction.Current` → `TransactionBase.Current`), the generated unit-test code, the mock provider (`MockNeo4jAsyncTransaction`), the unit tests, the Laboratory and `README.md`/`ARCHITECTURE.md`. The Async relationship tests no longer use sync helpers inside async transactions (would now throw). Added guard tests in both `TestNeo4jTransaction` fixtures. Verification: the whole solution builds for net48 and net10.0 with 0 errors and the baseline 59 warnings. Neo4j unit tests (net10.0 and net48): 57 passed, 45 failed; the same 45 fail on a clean `HEAD` worktree, all because the test server lacks the Blueprint41 server procedures (`blueprint41.functionalid.*`), so no regressions. Memgraph tests not run. Still open for the next review: F-4, F-6 (`ResultCursor` sync members, `QueryExecutionContext.Execute`, `GetTaskResult`), F-7–F-12, and the pre-existing CS0114 in the mock provider (its `GetDriverTransaction` hides instead of overrides, so `MockTransaction` logging is never used). |
+| 2026-12-02 | 5–6 | Initial F-6 runtime guards were implemented; the subsequent review replaced them with a cursor type split. Design agreed and implemented for F-1, F-5 and the `Run` part of F-6 (see their decisions): `TransactionBase`/`SessionBase` plus `Blueprint41.Blocking.Transaction`/`Session` and `Blueprint41.Async.AsyncTransaction`/`AsyncSession`, started with `Begin<TModel>()`; `DatastoreModel.Begin*` removed. Migrated the library internals, both entity templates (`Transaction.Current` → `TransactionBase.Current`), the generated unit-test code, the mock provider (`MockNeo4jAsyncTransaction`), the unit tests, the Laboratory and `README.md`/`ARCHITECTURE.md`. The Async relationship tests no longer use sync helpers inside async transactions (would now throw). Added guard tests in both `TestNeo4jTransaction` fixtures. Verification: the whole solution builds for net48 and net10.0 with 0 errors and the baseline 59 warnings. Neo4j unit tests (net10.0 and net48): 57 passed, 45 failed; the same 45 fail on a clean `HEAD` worktree, all because the test server lacks the Blueprint41 server procedures (`blueprint41.functionalid.*`), so no regressions. Memgraph tests not run. Still open for the next review: F-4, the remaining low-level facade scope of F-6, F-7–F-12, and the pre-existing CS0114 in the mock provider (its `GetDriverTransaction` hides instead of overrides, so `MockTransaction` logging is never used). |
+| 2026-12-02 | 5–6 | Replaced the initial F-6 cursor guard with separate `ResultCursor` and `AsyncResultCursor` types through the driver, statement runners and consumers. Added `TransactionBase.Flavor` and symmetric query execution guards; removed `GetTaskResult`. Added cursor API/driver tests and query-flavor integration tests. The solution builds, and five non-destructive Neo4j tests pass on net10.0 and net48. Low-level driver sessions and transactions remain dual-flavor. |
+| 2026-12-02 | 5 | F-6 resolved: direct users of low-level driver APIs are responsible for choosing the appropriate synchronous or async method. |

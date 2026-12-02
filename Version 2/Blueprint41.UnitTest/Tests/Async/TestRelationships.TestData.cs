@@ -813,7 +813,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 { "out", @out.GetKey()! },
             };
 
-            ResultCursor result = await AsyncTransaction.RunAsync(cypher, parameters!);
+            AsyncResultCursor result = await AsyncTransaction.RunAsync(cypher, parameters!);
 
             return (await result.ToListAsync()).Select(delegate (Record record)
             {
@@ -843,7 +843,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 { "out", @out.GetKey()! },
             };
 
-            ResultCursor result = await AsyncTransaction.RunAsync(cypher, parameters!);
+            AsyncResultCursor result = await AsyncTransaction.RunAsync(cypher, parameters!);
             List<Record> list = await result.ToListAsync();
 
             return list.Select(delegate (Record record)
@@ -872,7 +872,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         properties(r) AS Properties
                 """;
 
-            ResultCursor result = await AsyncTransaction.RunAsync(cypher);
+            AsyncResultCursor result = await AsyncTransaction.RunAsync(cypher);
 
             return (await result.ToListAsync()).Select(delegate (Record record)
             {

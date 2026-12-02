@@ -92,7 +92,7 @@ flowchart TB
 
 The Neo4j driver is async only. Blocking APIs are implemented with `Driver.RunBlocking(...)`, which runs the async work on a dedicated `CustomTaskScheduler` (main + sub queue, self-tuning thread counts) to avoid thread-pool starvation and deadlocks of naive sync-over-async.
 
-Wrapper objects (`DriverSession`, `DriverTransaction`, `ResultCursor`, `Record`, ...) hold the real driver object in `_instance` and forward calls through the `DriverTypeInfo` members.
+Wrapper objects (`DriverSession`, `DriverTransaction`, `AsyncResultCursor`, `Record`, ...) hold the real driver object in `_instance` and forward calls through the `DriverTypeInfo` members. Blocking `ResultCursor` wraps an `AsyncResultCursor` internally, but exposes only blocking operations; `AsyncResultCursor` exposes only async I/O operations.
 
 | Class | Role |
 |---|---|
@@ -100,7 +100,7 @@ Wrapper objects (`DriverSession`, `DriverTransaction`, `ResultCursor`, `Record`,
 | `Driver.DriverTypeInfo`, `Member`, `InstanceMethod`, `StaticProperty`, ... | Reflection metadata describing a driver type and its members. |
 | `Driver.RuntimeCodeGen` | Emits proxy types implementing the driver's `ILogger` / `IServerAddressResolver` interfaces. |
 | `DriverSession`, `DriverTransaction`, `IQueryRunner` | Session/transaction wrappers with sync and async `Run`. |
-| `ResultCursor`, `Record`, `NodeResult`, `RelationshipResult`, `ResultSummary`, `Counters`, `Notification`, `QueryPlan`, `QueryProfile` | Result wrappers. |
+| `ResultCursor`, `AsyncResultCursor`, `Record`, `NodeResult`, `RelationshipResult`, `ResultSummary`, `Counters`, `Notification`, `QueryPlan`, `QueryProfile` | Result wrappers; `Run` returns a blocking cursor and `RunAsync` an async cursor. |
 | `AuthToken`/`AuthTokens`, `Bookmarks`, `AccessMode`, `Config\ConfigBuilder`, `SessionConfigBuilder`, `TransactionConfigBuilder`, `ServerAddress`, `TrustManager`, `Logger` | Configuration wrappers. |
 | `Core\CustomTaskScheduler`, `CustomThreadSafeTaskScheduler`, `CustomTaskQueue`, `CustomTaskQueueOptions`, `CustomTask` | Scheduler for sync-over-async. |
 | `Core\DelegateHelper`, `Core\AtomicDictionary<TKey,TValue>` | Fast compiled delegates and lock-free caches used by the binding. |

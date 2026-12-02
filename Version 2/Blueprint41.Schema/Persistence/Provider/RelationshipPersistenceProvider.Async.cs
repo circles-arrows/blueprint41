@@ -225,7 +225,7 @@ namespace Blueprint41.Persistence
                 parameters.Add("MinDateTime", Conversion<DateTime, long>.Convert(DateTime.MinValue));
                 parameters.Add("MaxDateTime", Conversion<DateTime, long>.Convert(DateTime.MaxValue));
 
-                driver.ResultCursor result = await runner.RunStatementAsync(find, parameters);
+                driver.AsyncResultCursor result = await runner.RunStatementAsync(find, parameters);
                 driver.Record? record = await result.FirstOrDefaultAsync();
                 int count = record?["Count"].As<int>() ?? 0;
                 if (count > 0)

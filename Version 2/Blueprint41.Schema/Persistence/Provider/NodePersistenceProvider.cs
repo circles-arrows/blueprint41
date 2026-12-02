@@ -752,7 +752,7 @@ namespace Blueprint41.Persistence
             parameters.Add("newValues", node);
 
 
-            driver.ResultCursor result = await trans.RunStatementAsync(match, parameters);
+            driver.AsyncResultCursor result = await trans.RunStatementAsync(match, parameters);
             if (!(await GetStatisticsAsync(result)).ContainsUpdates)
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
 
@@ -764,7 +764,7 @@ namespace Blueprint41.Persistence
             if (functionalId is null)
                 throw new ArgumentNullException("functionalId");
 
-            driver.ResultCursor results = await TransactionBase.RunAsync(NextFunctionalIdQuery(functionalId));
+            driver.AsyncResultCursor results = await TransactionBase.RunAsync(NextFunctionalIdQuery(functionalId));
             driver.Record? result = await results.FirstOrDefaultAsync();
             
             return result?["key"]?.ToString()!;
@@ -858,7 +858,7 @@ namespace Blueprint41.Persistence
             return await LoadAsync<T>(entity, result, trans);
         }
 
-        internal async Task<List<T>> LoadAsync<T>(Entity entity, Persistence.ResultCursor result, TransactionBase trans)
+        internal async Task<List<T>> LoadAsync<T>(Entity entity, Persistence.AsyncResultCursor result, TransactionBase trans)
             where T : class, OGM
         {
             if (entity.Key is null)
@@ -1028,7 +1028,7 @@ namespace Blueprint41.Persistence
             return (await result.FirstOrDefaultAsync()) is not null;
         }
 
-        private Task<driver.Counters> GetStatisticsAsync(driver.ResultCursor result)
+        private Task<driver.Counters> GetStatisticsAsync(driver.AsyncResultCursor result)
         {
             return result.StatisticsAsync();
         }

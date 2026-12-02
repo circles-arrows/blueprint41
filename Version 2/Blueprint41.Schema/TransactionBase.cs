@@ -167,12 +167,12 @@ namespace Blueprint41
         }
         protected internal Bookmarks? Consistency;
 
-        static protected internal Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-        static protected internal Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<AsyncResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        static protected internal Task<AsyncResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
         static protected internal ResultCursor Run(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatement(cypher, null, memberName, sourceFilePath, sourceLineNumber);
         static protected internal ResultCursor Run(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatement(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
 
-        protected internal async Task<ResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
+        protected internal async Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             if (PersistenceProvider.IsVoidProvider)
             {
@@ -182,7 +182,7 @@ namespace Blueprint41
                 if (Logger is not null)
                     Logger.Stop(cypher, null, memberName, sourceFilePath, sourceLineNumber);
 #endif
-                return new ResultCursor();
+                return new AsyncResultCursor();
             }
             else
             {
@@ -257,7 +257,7 @@ namespace Blueprint41
             //lock (functionalId)
             {
                 string getFidQuery = $"CALL blueprint41.functionalid.current('{functionalId.Label}')";
-                ResultCursor result = await RunStatementAsync(getFidQuery);
+                AsyncResultCursor result = await RunStatementAsync(getFidQuery);
                 Record? record = await result.FirstOrDefaultAsync();
                 long? currentFid = record?["Sequence"].As<long?>();
                 if (currentFid.HasValue)
@@ -625,6 +625,7 @@ namespace Blueprint41
         }
         internal const string NoTransactionMessage = "There is no transaction, you should create one first -> using (Transaction.Begin<TModel>()) { ... Transaction.Commit(); } or await using (AsyncTransaction.Begin<TModel>()) { ... await AsyncTransaction.CommitAsync(); }";
 
+        public abstract EntityFlavor Flavor { get; }
         public bool InTransaction { get; private set; }
         public DateTime TransactionDate { get; protected set; }
         public OptimizeFor OptimizeFor { get; private set; }

@@ -14,6 +14,8 @@ namespace Blueprint41.Async
     /// </summary>
     public class AsyncTransaction : TransactionBase, IStatementRunnerAsync
     {
+        public override EntityFlavor Flavor => EntityFlavor.Async;
+
         protected AsyncTransaction(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
             : base(model, readwrite, optimize, logger)
         {
@@ -68,11 +70,11 @@ namespace Blueprint41.Async
         public static Task CommitAsync() => RunningTransaction.CommitCoreAsync();
         public static Task RollbackAsync() => RunningTransaction.RollbackCoreAsync();
 
-        public static new Task<ResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-        public static new Task<ResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        public static new Task<AsyncResultCursor> RunAsync(string cypher, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        public static new Task<AsyncResultCursor> RunAsync(string cypher, Dictionary<string, object?>? parameters, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) => RunningTransaction.RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
 
-        Task<ResultCursor> IStatementRunnerAsync.RunAsync(string cypher, string memberName, string sourceFilePath, int sourceLineNumber) => RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
-        Task<ResultCursor> IStatementRunnerAsync.RunAsync(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber) => RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        Task<AsyncResultCursor> IStatementRunnerAsync.RunAsync(string cypher, string memberName, string sourceFilePath, int sourceLineNumber) => RunStatementAsync(cypher, null, memberName, sourceFilePath, sourceLineNumber);
+        Task<AsyncResultCursor> IStatementRunnerAsync.RunAsync(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber) => RunStatementAsync(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
 
         public AsyncTransaction WithConsistency(params Bookmarks[] consistency)
         {

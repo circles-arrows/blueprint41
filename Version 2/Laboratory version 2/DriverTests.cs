@@ -63,7 +63,7 @@ namespace Laboratory
                 {
                     Console.WriteLine(query);
 
-                    ResultCursor result = await session.RunAsync(query).ConfigureAwait(false);
+                    AsyncResultCursor result = await session.RunAsync(query).ConfigureAwait(false);
                     await result.ConsumeAsync().ConfigureAwait(false);
                 }
                 bookmark = session.LastBookmarks;
@@ -77,7 +77,7 @@ namespace Laboratory
                 {
                     { "actor", "Keanu Reeves" },
                 };
-                ResultCursor result = await session.RunAsync("""
+                AsyncResultCursor result = await session.RunAsync("""
                     MATCH (m:Movie)<-[:ACTED_IN]-(p:Person)
                     WHERE p.name = $actor
                     RETURN m.title AS Movie, p.name AS Actor
@@ -107,7 +107,7 @@ namespace Laboratory
                     await using (DriverTransaction transaction = await session.BeginTransactionAsync(config => { config.WithTimeout(TimeSpan.FromSeconds(30)); }).ConfigureAwait(false))
                     {
 
-                        ResultCursor result = await transaction.RunAsync(query).ConfigureAwait(false);
+                        AsyncResultCursor result = await transaction.RunAsync(query).ConfigureAwait(false);
                         ResultSummary resultSummary = await result.ConsumeAsync().ConfigureAwait(false);
                         System.Diagnostics.Debug.WriteLine(resultSummary.Query.Text);
 
@@ -124,7 +124,7 @@ namespace Laboratory
                     {
                         { "actor", "Keanu Reeves" },
                     };
-                    ResultCursor result = await transaction.RunAsync("""
+                    AsyncResultCursor result = await transaction.RunAsync("""
                     MATCH (m:Movie)<-[:ACTED_IN]-(p:Person)
                     WHERE p.name = $actor
                     RETURN m.title AS Movie, p.name AS Actor
@@ -151,7 +151,7 @@ namespace Laboratory
 
             async Task CleanDB()
             {
-                ResultCursor result;
+                AsyncResultCursor result;
 
                 await using (DriverSession session = driver.Session(config => { config.WithDatabase("unittest"); config.WithDefaultAccessMode(AccessMode.Write); }))
                 {

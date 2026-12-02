@@ -13,6 +13,8 @@ namespace Blueprint41.Blocking
     /// </summary>
     public class Transaction : TransactionBase, IStatementRunner
     {
+        public override EntityFlavor Flavor => EntityFlavor.Blocking;
+
         protected Transaction(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
             : base(model, readwrite, optimize, logger)
         {

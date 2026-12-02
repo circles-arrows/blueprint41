@@ -13,6 +13,8 @@ namespace Blueprint41.Blocking
     /// </summary>
     public class Session : SessionBase, IStatementRunner
     {
+        public override EntityFlavor Flavor => EntityFlavor.Blocking;
+
         protected Session(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
             : base(model, readwrite, optimize, logger)
         {

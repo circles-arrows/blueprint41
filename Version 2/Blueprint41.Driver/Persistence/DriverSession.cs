@@ -25,11 +25,11 @@ namespace Blueprint41.Persistence
         public Task<DriverTransaction> BeginTransactionAsync() => Driver.I_ASYNC_SESSION.BeginTransactionAsync(_instance);
         public Task<DriverTransaction> BeginTransactionAsync(Action<TransactionConfigBuilder> configBuilder) => Driver.I_ASYNC_SESSION.BeginTransactionAsync(_instance, configBuilder);
 
-        public ResultCursor Run(string query) => Driver.RunBlocking(() => Driver.I_ASYNC_SESSION.RunAsync(_instance, query), $"Session.Run({query})");
-        public ResultCursor Run(string query, Dictionary<string, object?> parameters) => Driver.RunBlocking(() => Driver.I_ASYNC_SESSION.RunAsync(_instance, query, parameters), $"Session.Run({query}, {{ {string.Join(", ", parameters.Select(parameter => $"{parameter.Key}: ({parameter.Value?.GetType().Name ?? "object"}){parameter.Value}"))} }})");
+        public ResultCursor Run(string query) => new ResultCursor(Driver.RunBlocking(() => Driver.I_ASYNC_SESSION.RunAsync(_instance, query), $"Session.Run({query})"));
+        public ResultCursor Run(string query, Dictionary<string, object?> parameters) => new ResultCursor(Driver.RunBlocking(() => Driver.I_ASYNC_SESSION.RunAsync(_instance, query, parameters), $"Session.Run({query}, {{ {string.Join(", ", parameters.Select(parameter => $"{parameter.Key}: ({parameter.Value?.GetType().Name ?? "object"}){parameter.Value}"))} }})"));
 
-        public Task<ResultCursor> RunAsync(string query) => Driver.I_ASYNC_SESSION.RunAsync(_instance, query);
-        public Task<ResultCursor> RunAsync(string query, Dictionary<string, object?> parameters) => Driver.I_ASYNC_SESSION.RunAsync(_instance, query, parameters);
+        public Task<AsyncResultCursor> RunAsync(string query) => Driver.I_ASYNC_SESSION.RunAsync(_instance, query);
+        public Task<AsyncResultCursor> RunAsync(string query, Dictionary<string, object?> parameters) => Driver.I_ASYNC_SESSION.RunAsync(_instance, query, parameters);
 
         public void Dispose() => ((IDisposable)_instance).Dispose();
         public ValueTask DisposeAsync() => ((IAsyncDisposable)_instance).DisposeAsync();
