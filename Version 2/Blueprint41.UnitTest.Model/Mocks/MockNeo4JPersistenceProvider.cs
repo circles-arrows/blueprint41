@@ -69,26 +69,26 @@ namespace Blueprint41.UnitTest.Mocks
 
         protected override void Initialize()
         {
-            DriverSession = MockNeo4jPersistenceProvider.CreateMockSession(this, ReadWriteMode, Consistency);
+            _driverSession = MockNeo4jPersistenceProvider.CreateMockSession(this, ReadWriteMode, Consistency);
         }
 
-        public virtual DriverTransaction? GetDriverTransaction()
+        new public virtual DriverTransaction? GetDriverTransaction()
         {
             if (!InTransaction)
                 return null;
 
-            if (_driverTransaction is null && DriverSession is not null)
-                _driverTransaction = Swap(DriverSession.BeginTransaction());
+            if (_driverTransaction is null && _driverSession is not null)
+                _driverTransaction = Swap(_driverSession.BeginTransaction());
 
             return _driverTransaction;
         }
-        public virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
+        new public virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
         {
             if (!InTransaction)
                 return null;
 
-            if (_driverTransaction is null && DriverSession is not null)
-                _driverTransaction = Swap(await DriverSession.BeginTransactionAsync());
+            if (_driverTransaction is null && _driverSession is not null)
+                _driverTransaction = Swap(await _driverSession.BeginTransactionAsync());
 
             return _driverTransaction;
         }
@@ -118,7 +118,7 @@ namespace Blueprint41.UnitTest.Mocks
 
         protected override void Initialize()
         {
-            DriverSession = MockNeo4jPersistenceProvider.CreateMockSession(this, ReadWriteMode, Consistency);
+            _driverSession = MockNeo4jPersistenceProvider.CreateMockSession(this, ReadWriteMode, Consistency);
         }
     }
 }

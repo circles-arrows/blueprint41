@@ -16,8 +16,8 @@ namespace Blueprint41
     /// </summary>
     public abstract class SessionBase : DisposableScope<SessionBase>
     {
-        public DriverSession? DriverSession { get; set; }
-        protected IQueryRunner? StatementRunner => DriverSession;
+        protected DriverSession? _driverSession = null;
+        protected IQueryRunner? StatementRunner => _driverSession;
 
         protected SessionBase(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
         {
@@ -41,7 +41,7 @@ namespace Blueprint41
         {
             AccessMode accessMode = (ReadWriteMode == ReadWriteMode.ReadWrite) ? AccessMode.Write : AccessMode.Read;
 
-            DriverSession = PersistenceProvider.Driver.Session(c =>
+            _driverSession = PersistenceProvider.Driver.Session(c =>
             {
                 if (PersistenceProvider.Database is not null)
                     c.WithDatabase(PersistenceProvider.Database);
@@ -207,7 +207,7 @@ namespace Blueprint41
             }
         }
 
-        public Bookmarks? GetConsistency() => (DriverSession is not null) ? Driver.I_ASYNC_SESSION.LastBookmarks(DriverSession._instance) : null;
+        public Bookmarks? GetConsistency() => (_driverSession is not null) ? Driver.I_ASYNC_SESSION.LastBookmarks(_driverSession._instance) : null;
 
         #endregion
 
@@ -222,13 +222,13 @@ namespace Blueprint41
 
         protected override void Cleanup()
         {
-            DriverSession? s = DriverSession;
+            DriverSession? s = _driverSession;
             if (s is not null)
                 s.Dispose();
         }
         protected override async Task CleanupAsync()
         {
-            DriverSession? s = DriverSession;
+            DriverSession? s = _driverSession;
             if (s is not null)
                 await s.DisposeAsync();
         }

@@ -18,16 +18,13 @@ namespace Blueprint41
     /// </summary>
     public abstract class TransactionBase : DisposableScope<TransactionBase>
     {
-        public DriverSession? DriverSession { get; set; }
-
-
         protected virtual DriverTransaction? GetDriverTransaction()
         {
             if (!InTransaction)
                 return null;
 
-            if (_driverTransaction is null && DriverSession is not null)
-                _driverTransaction = DriverSession.BeginTransaction();
+            if (_driverTransaction is null && _driverSession is not null)
+                _driverTransaction = _driverSession.BeginTransaction();
 
             return _driverTransaction;
         }
@@ -36,15 +33,17 @@ namespace Blueprint41
             if (!InTransaction)
                 return null;
 
-            if (_driverTransaction is null && DriverSession is not null)
-                _driverTransaction = await DriverSession.BeginTransactionAsync();
+            if (_driverTransaction is null && _driverSession is not null)
+                _driverTransaction = await _driverSession.BeginTransactionAsync();
 
             return _driverTransaction;
         }
+
+        protected DriverSession? _driverSession = null;
         protected DriverTransaction? _driverTransaction = null;
 
-        protected IQueryRunner? GetStatementRunner() => GetDriverTransaction() as IQueryRunner ?? DriverSession;
-        protected async Task<IQueryRunner?> GetStatementRunnerAsync() => (await GetDriverTransactionAsync()) as IQueryRunner ?? DriverSession;
+        protected IQueryRunner? GetStatementRunner() => GetDriverTransaction() as IQueryRunner ?? _driverSession;
+        protected async Task<IQueryRunner?> GetStatementRunnerAsync() => (await GetDriverTransactionAsync()) as IQueryRunner ?? _driverSession;
 
         protected TransactionBase(DatastoreModel model, ReadWriteMode readwrite, OptimizeFor optimize, TransactionLogger? logger)
         {
@@ -73,7 +72,7 @@ namespace Blueprint41
         {
             AccessMode accessMode = (ReadWriteMode == ReadWriteMode.ReadWrite) ? AccessMode.Write : AccessMode.Read;
 
-            DriverSession = PersistenceProvider.Driver.Session(c =>
+            _driverSession = PersistenceProvider.Driver.Session(c =>
             {
                 if (PersistenceProvider.Database is not null)
                     c.WithDatabase(PersistenceProvider.Database);
@@ -631,7 +630,7 @@ namespace Blueprint41
         public OptimizeFor OptimizeFor { get; private set; }
         public ReadWriteMode ReadWriteMode { get; private set; }
 
-        public Bookmarks? GetConsistency() => (DriverSession is not null) ? Driver.I_ASYNC_SESSION.LastBookmarks(DriverSession._instance) : null;
+        public Bookmarks? GetConsistency() => (_driverSession is not null) ? Driver.I_ASYNC_SESSION.LastBookmarks(_driverSession._instance) : null;
 
         public bool DisableForeignKeyChecks { get; set; }
 
@@ -658,7 +657,7 @@ namespace Blueprint41
 
         protected void CommitInternal()
         {
-            if (DriverSession is null)
+            if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
             DriverTransaction? t = GetDriverTransaction();
@@ -669,7 +668,7 @@ namespace Blueprint41
         }
         protected async Task CommitAsyncInternal()
         {
-            if (DriverSession is null)
+            if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
             DriverTransaction? t = await GetDriverTransactionAsync();
@@ -680,7 +679,7 @@ namespace Blueprint41
         }
         protected void RollbackInternal()
         {
-            if (DriverSession is null)
+            if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
             DriverTransaction? t = GetDriverTransaction();
@@ -689,7 +688,7 @@ namespace Blueprint41
         }
         protected async Task RollbackAsyncInternal()
         {
-            if (DriverSession is null)
+            if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
             DriverTransaction? t = await GetDriverTransactionAsync();
@@ -713,11 +712,11 @@ namespace Blueprint41
             if (InTransaction)
                 RollbackCore();
 
-            DriverTransaction? t = GetDriverTransaction();
+            DriverTransaction? t = _driverTransaction;
             if (t is not null)
                 t.Dispose();
 
-            DriverSession? s = DriverSession;
+            DriverSession? s = _driverSession;
             if (s is not null)
                 s.Dispose();
         }
@@ -730,11 +729,11 @@ namespace Blueprint41
                 InTransaction = false;
             }
 
-            DriverTransaction? t = await GetDriverTransactionAsync();
+            DriverTransaction? t = _driverTransaction;
             if (t is not null)
                 await t.DisposeAsync();
 
-            DriverSession? s = DriverSession;
+            DriverSession? s = _driverSession;
             if (s is not null)
                 await s.DisposeAsync();
         }
