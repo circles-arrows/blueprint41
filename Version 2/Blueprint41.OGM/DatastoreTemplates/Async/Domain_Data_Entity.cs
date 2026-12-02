@@ -2313,39 +2313,39 @@ if (!DALModel.IsAbstract)
                     {
                         string concreteOuterType = string.Concat("IEnumerable<", concrete.ClassName, ">");
 
-            
+
             #line default
             #line hidden
-            this.Write("        public Task<");
-            
+            this.Write("        public async Task<");
+
             #line 732 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concreteOuterType));
-            
+
             #line default
             #line hidden
             this.Write("> ");
-            
+
             #line 732 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
+
             #line default
             #line hidden
             this.Write("_");
-            
+
             #line 732 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.Name));
-            
+
             #line default
             #line hidden
-            this.Write("Async() { return InnerData.");
-            
+            this.Write("Async() { return (await InnerData.");
+
             #line 732 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
+
             #line default
             #line hidden
-            this.Write(".WhereAsync(item => item is ");
-            
+            this.Write(".LoadAsync()).Where(item => item is ");
+
             #line 732 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.ClassName));
             

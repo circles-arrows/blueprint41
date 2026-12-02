@@ -729,7 +729,7 @@ if (!DALModel.IsAbstract)
                     {
                         string concreteOuterType = string.Concat("IEnumerable<", concrete.ClassName, ">");
 #>
-        public Task<<#= concreteOuterType  #>> <#= attr.Name #>_<#= concrete.Name #>Async() { return InnerData.<#= attr.Name #>.WhereAsync(item => item is <#= concrete.ClassName #>).Cast<<#= concrete.ClassName #>>(); }
+        public async Task<<#= concreteOuterType  #>> <#= attr.Name #>_<#= concrete.Name #>Async() { return (await InnerData.<#= attr.Name #>.LoadAsync()).Where(item => item is <#= concrete.ClassName #>).Cast<<#= concrete.ClassName #>>(); }
 <#
                     }
                 }

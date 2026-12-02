@@ -22,6 +22,9 @@ namespace Datastore.Manipulation.Sync
     public interface IPersonOriginalData : IBaseEntityOriginalData
     {
         string Name { get; }
+        IEnumerable<IDocument> Documents { get; }
+        IEnumerable<Picture> Documents_Picture { get; }
+        IEnumerable<Invoice> Documents_Invoice { get; }
         IEnumerable<Restaurant> Restaurants { get; }
         IEnumerable<Movie> DirectedMovies { get; }
         IEnumerable<Movie> ActedInMovies { get; }
@@ -96,6 +99,7 @@ namespace Datastore.Manipulation.Sync
             public DebuggerView(Person entity) => this.entity = entity;
             public PersistenceState PersistenceState => entity.PersistenceState;
             public string Name => entity.InnerData.Name;
+            public EntityCollection<IDocument> Documents => entity.InnerData.Documents;
             public EntityCollection<Restaurant> Restaurants => entity.InnerData.Restaurants;
             public EntityCollection<Movie> DirectedMovies => entity.InnerData.DirectedMovies;
             public EntityCollection<Movie> ActedInMovies => entity.InnerData.ActedInMovies;
@@ -153,6 +157,7 @@ namespace Datastore.Manipulation.Sync
             public PersonData(PersonData data)
             {
                 Name = data.Name;
+                Documents = data.Documents;
                 Restaurants = data.Restaurants;
                 DirectedMovies = data.DirectedMovies;
                 ActedInMovies = data.ActedInMovies;
@@ -170,6 +175,7 @@ namespace Datastore.Manipulation.Sync
             {
                 NodeType = "Person";
 
+                Documents = new EntityCollection<IDocument>(Wrapper, Members.Documents, EntityFlavor.Blocking);
                 Restaurants = new EntityCollection<Restaurant>(Wrapper, Members.Restaurants, EntityFlavor.Blocking, null);
                 DirectedMovies = new EntityCollection<Movie>(Wrapper, Members.DirectedMovies, EntityFlavor.Blocking, null);
                 ActedInMovies = new EntityCollection<Movie>(Wrapper, Members.ActedInMovies, EntityFlavor.Blocking, null);
@@ -209,6 +215,7 @@ namespace Datastore.Manipulation.Sync
             #region Members for interface IPerson
 
             public string Name { get; set; }
+            public EntityCollection<IDocument> Documents { get; private set; }
             public EntityCollection<Restaurant> Restaurants { get; private set; }
             public EntityCollection<Movie> DirectedMovies { get; private set; }
             public EntityCollection<Movie> ActedInMovies { get; private set; }
@@ -232,6 +239,9 @@ namespace Datastore.Manipulation.Sync
         #region Members for interface IPerson
 
         public string Name { get { LazyGet(); return InnerData.Name; } set { if (LazySet(Members.Name, InnerData.Name, value)) InnerData.Name = value; } }
+        public EntityCollection<IDocument> Documents { get { return InnerData.Documents; } }
+        public IEnumerable<Picture> Documents_Picture { get { return InnerData.Documents.Where(item => item is Picture).Cast<Picture>(); } }
+        public IEnumerable<Invoice> Documents_Invoice { get { return InnerData.Documents.Where(item => item is Invoice).Cast<Invoice>(); } }
         public EntityCollection<Restaurant> Restaurants { get { return InnerData.Restaurants; } }
         private void ClearRestaurants(DateTime? moment)
         {
@@ -287,6 +297,65 @@ namespace Datastore.Manipulation.Sync
         #endregion
 
         #region Relationship Properties
+
+        #region Documents (Collection)
+
+        public List<PERSON_HAS_DOCUMENT> DocumentRelations()
+        {
+            return PERSON_HAS_DOCUMENT.Load(_queryDocumentRelations.Value, ("key", Uid));
+        }
+        private readonly Lazy<ICompiled> _queryDocumentRelations = new Lazy<ICompiled>(delegate()
+        {
+            return Cypher
+                .Match(node.Person.Alias(out var inAlias).In.PERSON_HAS_DOCUMENT.Alias(out var relAlias).Out.Document.Alias(out var outAlias))
+                .Where(inAlias.Uid == key)
+                .Return(relAlias.ElementId.As("elementId"), relAlias.Properties("properties"), inAlias.As("in"), outAlias.As("out"))
+                .Compile();
+        });
+        public List<PERSON_HAS_DOCUMENT> DocumentsWhere(Func<PERSON_HAS_DOCUMENT.Alias, QueryCondition> expression)
+        {
+            var query = Cypher
+                .Match(node.Person.Alias(out var inAlias).In.PERSON_HAS_DOCUMENT.Alias(out var relAlias).Out.Document.Alias(out var outAlias))
+                .Where(inAlias.Uid == Uid)
+                .And(expression.Invoke(new PERSON_HAS_DOCUMENT.Alias(relAlias, inAlias, outAlias)))
+                .Return(relAlias.ElementId.As("elementId"), relAlias.Properties("properties"), inAlias.As("in"), outAlias.As("out"))
+                .Compile();
+
+            return PERSON_HAS_DOCUMENT.Load(query);
+        }
+        public List<PERSON_HAS_DOCUMENT> DocumentsWhere(Func<PERSON_HAS_DOCUMENT.Alias, QueryCondition[]> expression)
+        {
+            var query = Cypher
+                .Match(node.Person.Alias(out var inAlias).In.PERSON_HAS_DOCUMENT.Alias(out var relAlias).Out.Document.Alias(out var outAlias))
+                .Where(inAlias.Uid == Uid)
+                .And(expression.Invoke(new PERSON_HAS_DOCUMENT.Alias(relAlias, inAlias, outAlias)))
+                .Return(relAlias.ElementId.As("elementId"), relAlias.Properties("properties"), inAlias.As("in"), outAlias.As("out"))
+                .Compile();
+
+            return PERSON_HAS_DOCUMENT.Load(query);
+        }
+        public List<PERSON_HAS_DOCUMENT> DocumentsWhere(JsNotation<System.DateTime?> CreationDate = default)
+        {
+            return DocumentsWhere(delegate(PERSON_HAS_DOCUMENT.Alias alias)
+            {
+                List<QueryCondition> conditions = new List<QueryCondition>();
+
+                if (CreationDate.HasValue) conditions.Add(alias.CreationDate == CreationDate.Value);
+
+                return conditions.ToArray();
+            });
+        }
+        public void AddDocument(IDocument document)
+        {
+            Dictionary<string, object> properties = new Dictionary<string, object>();
+            ((ILookupHelper<IDocument>)InnerData.Documents).AddItem(document, null, properties);
+        }
+        public void RemoveDocument(IDocument document)
+        {
+            Documents.Remove(document);
+        }
+
+        #endregion
 
         #region Restaurants (Collection)
 
@@ -747,6 +816,7 @@ namespace Datastore.Manipulation.Sync
             #region Members for interface IPerson
 
             public EntityProperty Name { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["Name"];
+            public EntityProperty Documents { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["Documents"];
             public EntityProperty Restaurants { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["Restaurants"];
             public EntityProperty DirectedMovies { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["DirectedMovies"];
             public EntityProperty ActedInMovies { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["ActedInMovies"];
@@ -873,6 +943,9 @@ namespace Datastore.Manipulation.Sync
         #region Members for interface IPerson
 
         string IPersonOriginalData.Name { get { return OriginalData.Name; } }
+        IEnumerable<IDocument> IPersonOriginalData.Documents { get { return OriginalData.Documents.OriginalData; } }
+        IEnumerable<Picture> IPersonOriginalData.Documents_Picture { get { return OriginalData.Documents.OriginalData.Where(item => item is Picture).Select(item => item as Picture); } }
+        IEnumerable<Invoice> IPersonOriginalData.Documents_Invoice { get { return OriginalData.Documents.OriginalData.Where(item => item is Invoice).Select(item => item as Invoice); } }
         IEnumerable<Restaurant> IPersonOriginalData.Restaurants { get { return OriginalData.Restaurants.OriginalData; } }
         IEnumerable<Movie> IPersonOriginalData.DirectedMovies { get { return OriginalData.DirectedMovies.OriginalData; } }
         IEnumerable<Movie> IPersonOriginalData.ActedInMovies { get { return OriginalData.ActedInMovies.OriginalData; } }

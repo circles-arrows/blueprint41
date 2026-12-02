@@ -34,6 +34,41 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             model.Execute(true);
         }
 
+        [Test]
+        public void AbstractRelationshipSubtypeFilters()
+        {
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
+            {
+                var person = new Person { Uid = "900001", Name = "Owner" };
+                var picturesOnly = new Person { Uid = "900002", Name = "Pictures only" };
+                var empty = new Person { Uid = "900003", Name = "Empty" };
+                var firstPicture = new Picture { Uid = "900004", Title = "Picture 1" };
+                var secondPicture = new Picture { Uid = "900005", Title = "Picture 2" };
+                var firstInvoice = new Invoice { Uid = "900006", Title = "Invoice 1" };
+                var secondInvoice = new Invoice { Uid = "900007", Title = "Invoice 2" };
+
+                person.Documents.Add(firstPicture);
+                person.Documents.Add(secondPicture);
+                person.Documents.Add(firstInvoice);
+                person.Documents.Add(secondInvoice);
+                picturesOnly.Documents.Add(firstPicture);
+                Transaction.Commit();
+            }
+
+            using (Transaction.Begin<MockModel>())
+            {
+                var person = Person.Load("900001")!;
+                Assert.That(person.Documents_Picture.Select(item => item.Uid), Is.EquivalentTo(new[] { "900004", "900005" }));
+                Assert.That(person.Documents_Invoice.Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
+                Assert.That(Person.Load("900002")!.Documents_Invoice, Is.Empty);
+                Assert.That(Person.Load("900003")!.Documents_Picture, Is.Empty);
+            }
+
+            using (Transaction.Begin<MockModel>())
+            {
+                Assert.That(Person.Load("900001")!.Documents_Invoice.Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
+            }
+        }
 
         [Test]
         public void OGMImplCRUD()

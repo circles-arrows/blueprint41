@@ -62,6 +62,16 @@ namespace Blueprint41.UnitTest.DataStore
             Entities.New("Movie", Entities["BaseEntity"])
                    .AddProperty("Title", typeof(string), false, IndexType.Unique);
 
+            Entities.New("Document", Entities["BaseEntity"])
+                .Abstract(true)
+                .AddProperty("Title", typeof(string), false);
+
+            Entities.New("Picture", Entities["Document"]);
+            Entities.New("Invoice", Entities["Document"]);
+
+            Relations.New(Entities["Person"], Entities["Document"], "PERSON_HAS_DOCUMENT", "HAS_DOCUMENT")
+                .SetInProperty("Documents", PropertyType.Collection);
+
             Relations.New(Entities["Restaurant"], Entities["City"], "RESTAURANT_LOCATED_AT", "LOCATED_AT")
                 .SetInProperty("City", PropertyType.Lookup)
                 .SetOutProperty("Restaurants", PropertyType.Collection);

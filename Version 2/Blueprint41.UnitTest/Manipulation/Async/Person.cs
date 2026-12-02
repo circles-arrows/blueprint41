@@ -25,6 +25,9 @@ namespace Datastore.Manipulation.Async
     public interface IPersonOriginalData : IBaseEntityOriginalData
     {
         string Name { get; }
+        Task<IEnumerable<IDocument>> DocumentsAsync();
+        Task<IEnumerable<Picture>> Documents_PictureAsync();
+        Task<IEnumerable<Invoice>> Documents_InvoiceAsync();
         Task<IEnumerable<Restaurant>> RestaurantsAsync();
         Task<IEnumerable<Movie>> DirectedMoviesAsync();
         Task<IEnumerable<Movie>> ActedInMoviesAsync();
@@ -100,6 +103,7 @@ namespace Datastore.Manipulation.Async
             public DebuggerView(Person entity) => this.entity = entity;
             public PersistenceState PersistenceState => entity.PersistenceState;
             public string Name => entity.InnerData.Name;
+            public EntityCollectionAsync<IDocument> Documents => entity.InnerData.Documents;
             public EntityCollectionAsync<Restaurant> Restaurants => entity.InnerData.Restaurants;
             public EntityCollectionAsync<Movie> DirectedMovies => entity.InnerData.DirectedMovies;
             public EntityCollectionAsync<Movie> ActedInMovies => entity.InnerData.ActedInMovies;
@@ -157,6 +161,7 @@ namespace Datastore.Manipulation.Async
             public PersonData(PersonData data)
             {
                 Name = data.Name;
+                Documents = data.Documents;
                 Restaurants = data.Restaurants;
                 DirectedMovies = data.DirectedMovies;
                 ActedInMovies = data.ActedInMovies;
@@ -174,6 +179,7 @@ namespace Datastore.Manipulation.Async
             {
                 NodeType = "Person";
 
+                Documents = new EntityCollectionAsync<IDocument>(Wrapper, Members.Documents, EntityFlavor.Async);
                 Restaurants = new EntityCollectionAsync<Restaurant>(Wrapper, Members.Restaurants, EntityFlavor.Async);
                 DirectedMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.DirectedMovies, EntityFlavor.Async);
                 ActedInMovies = new EntityCollectionAsync<Movie>(Wrapper, Members.ActedInMovies, EntityFlavor.Async);
@@ -213,6 +219,7 @@ namespace Datastore.Manipulation.Async
             #region Members for interface IPerson
 
             public string Name { get; set; }
+            public EntityCollectionAsync<IDocument> Documents { get; private set; }
             public EntityCollectionAsync<Restaurant> Restaurants { get; private set; }
             public EntityCollectionAsync<Movie> DirectedMovies { get; private set; }
             public EntityCollectionAsync<Movie> ActedInMovies { get; private set; }
@@ -236,6 +243,9 @@ namespace Datastore.Manipulation.Async
         #region Members for interface IPerson
 
         public string Name { get { LazyGet(); return InnerData.Name; } set { if (LazySet(Members.Name, InnerData.Name, value)) InnerData.Name = value; } }
+        public Task<EntityCollectionAsync<IDocument>> DocumentsAsync() { return InnerData.Documents.LoadAsync(); }
+        public async Task<IEnumerable<Picture>> Documents_PictureAsync() { return (await InnerData.Documents.LoadAsync()).Where(item => item is Picture).Cast<Picture>(); }
+        public async Task<IEnumerable<Invoice>> Documents_InvoiceAsync() { return (await InnerData.Documents.LoadAsync()).Where(item => item is Invoice).Cast<Invoice>(); }
         public Task<EntityCollectionAsync<Restaurant>> RestaurantsAsync() { return InnerData.Restaurants.LoadAsync(); }
         private void ClearRestaurants(DateTime? moment)
         {
@@ -305,6 +315,66 @@ namespace Datastore.Manipulation.Async
         #endregion
 
         #region Relationship Properties
+
+        #region Documents (Collection)
+
+        public Task<List<PERSON_HAS_DOCUMENT>> DocumentRelationsAsync()
+        {
+            return PERSON_HAS_DOCUMENT.LoadAsync(_queryDocumentRelations.Value, ("key", Uid));
+        }
+        private readonly Lazy<ICompiled> _queryDocumentRelations = new Lazy<ICompiled>(delegate()
+        {
+            return Cypher
+                .Match(node.Person.Alias(out var inAlias).In.PERSON_HAS_DOCUMENT.Alias(out var relAlias).Out.Document.Alias(out var outAlias))
+                .Where(inAlias.Uid == key)
+                .Return(relAlias.ElementId.As("elementId"), relAlias.Properties("properties"), inAlias.As("in"), outAlias.As("out"))
+                .Compile();
+        });
+        public Task<List<PERSON_HAS_DOCUMENT>> DocumentsWhereAsync(Func<PERSON_HAS_DOCUMENT.Alias, QueryCondition> expression)
+        {
+            var query = Cypher
+                .Match(node.Person.Alias(out var inAlias).In.PERSON_HAS_DOCUMENT.Alias(out var relAlias).Out.Document.Alias(out var outAlias))
+                .Where(inAlias.Uid == Uid)
+                .And(expression.Invoke(new PERSON_HAS_DOCUMENT.Alias(relAlias, inAlias, outAlias)))
+                .Return(relAlias.ElementId.As("elementId"), relAlias.Properties("properties"), inAlias.As("in"), outAlias.As("out"))
+                .Compile();
+
+            return PERSON_HAS_DOCUMENT.LoadAsync(query);
+        }
+        public Task<List<PERSON_HAS_DOCUMENT>> DocumentsWhereAsync(Func<PERSON_HAS_DOCUMENT.Alias, QueryCondition[]> expression)
+        {
+            var query = Cypher
+                .Match(node.Person.Alias(out var inAlias).In.PERSON_HAS_DOCUMENT.Alias(out var relAlias).Out.Document.Alias(out var outAlias))
+                .Where(inAlias.Uid == Uid)
+                .And(expression.Invoke(new PERSON_HAS_DOCUMENT.Alias(relAlias, inAlias, outAlias)))
+                .Return(relAlias.ElementId.As("elementId"), relAlias.Properties("properties"), inAlias.As("in"), outAlias.As("out"))
+                .Compile();
+
+            return PERSON_HAS_DOCUMENT.LoadAsync(query);
+        }
+        public Task<List<PERSON_HAS_DOCUMENT>> DocumentsWhereAsync(JsNotation<System.DateTime?> CreationDate = default)
+        {
+            return DocumentsWhereAsync(delegate(PERSON_HAS_DOCUMENT.Alias alias)
+            {
+                List<QueryCondition> conditions = new List<QueryCondition>();
+
+                if (CreationDate.HasValue) conditions.Add(alias.CreationDate == CreationDate.Value);
+
+                return conditions.ToArray();
+            });
+        }
+        public async Task AddDocumentAsync(IDocument document)
+        {
+            Dictionary<string, object> properties = new Dictionary<string, object>();
+            await InnerData.Documents.LoadAsync().ConfigureAwait(false);
+            ((ILookupHelperAsync<IDocument>)InnerData.Documents).AddItem(document, null, properties);
+        }
+        public async Task RemoveDocumentAsync(IDocument document)
+        {
+            (await DocumentsAsync()).Remove(document);
+        }
+
+        #endregion
 
         #region Restaurants (Collection)
 
@@ -770,6 +840,7 @@ namespace Datastore.Manipulation.Async
             #region Members for interface IPerson
 
             public EntityProperty Name { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["Name"];
+            public EntityProperty Documents { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["Documents"];
             public EntityProperty Restaurants { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["Restaurants"];
             public EntityProperty DirectedMovies { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["DirectedMovies"];
             public EntityProperty ActedInMovies { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"].Properties["ActedInMovies"];
@@ -896,6 +967,9 @@ namespace Datastore.Manipulation.Async
         #region Members for interface IPerson
 
         string IPersonOriginalData.Name { get { return OriginalData.Name; } }
+        Task<IEnumerable<IDocument>> IPersonOriginalData.DocumentsAsync() { return OriginalData.Documents.OriginalDataAsync(); }
+        async Task<IEnumerable<Picture>> IPersonOriginalData.Documents_PictureAsync() { return (await OriginalData.Documents.OriginalDataAsync()).Where(item => item is Picture).Select(item => item as Picture); }
+        async Task<IEnumerable<Invoice>> IPersonOriginalData.Documents_InvoiceAsync() { return (await OriginalData.Documents.OriginalDataAsync()).Where(item => item is Invoice).Select(item => item as Invoice); }
         Task<IEnumerable<Restaurant>> IPersonOriginalData.RestaurantsAsync() { return OriginalData.Restaurants.OriginalDataAsync(); }
         Task<IEnumerable<Movie>> IPersonOriginalData.DirectedMoviesAsync() { return OriginalData.DirectedMovies.OriginalDataAsync(); }
         Task<IEnumerable<Movie>> IPersonOriginalData.ActedInMoviesAsync() { return OriginalData.ActedInMovies.OriginalDataAsync(); }

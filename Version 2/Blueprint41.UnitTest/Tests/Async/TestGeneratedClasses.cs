@@ -35,6 +35,41 @@ namespace Blueprint41.UnitTest.Tests.Async
             model.Execute(true);
         }
 
+        [Test]
+        public async Task AbstractRelationshipSubtypeFilters()
+        {
+            await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
+            {
+                var person = new Person { Uid = "900001", Name = "Owner" };
+                var picturesOnly = new Person { Uid = "900002", Name = "Pictures only" };
+                var empty = new Person { Uid = "900003", Name = "Empty" };
+                var firstPicture = new Picture { Uid = "900004", Title = "Picture 1" };
+                var secondPicture = new Picture { Uid = "900005", Title = "Picture 2" };
+                var firstInvoice = new Invoice { Uid = "900006", Title = "Invoice 1" };
+                var secondInvoice = new Invoice { Uid = "900007", Title = "Invoice 2" };
+
+                (await person.DocumentsAsync()).Add(firstPicture);
+                (await person.DocumentsAsync()).Add(secondPicture);
+                (await person.DocumentsAsync()).Add(firstInvoice);
+                (await person.DocumentsAsync()).Add(secondInvoice);
+                (await picturesOnly.DocumentsAsync()).Add(firstPicture);
+                await AsyncTransaction.CommitAsync();
+            }
+
+            await using (AsyncTransaction.Begin<MockModel>())
+            {
+                var person = (await Person.LoadAsync("900001"))!;
+                Assert.That((await person.Documents_PictureAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "900004", "900005" }));
+                Assert.That((await person.Documents_InvoiceAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
+                Assert.That(await (await Person.LoadAsync("900002"))!.Documents_InvoiceAsync(), Is.Empty);
+                Assert.That(await (await Person.LoadAsync("900003"))!.Documents_PictureAsync(), Is.Empty);
+            }
+
+            await using (AsyncTransaction.Begin<MockModel>())
+            {
+                Assert.That((await (await Person.LoadAsync("900001"))!.Documents_InvoiceAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
+            }
+        }
 
         [Test]
         public async Task OGMImplCRUD()

@@ -27,8 +27,11 @@ namespace Datastore.Manipulation.Async
 
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["BaseEntity"]).SetRuntimeTypes(typeof(IBaseEntity), typeof(BaseEntity), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["City"]).SetRuntimeTypes(typeof(City), typeof(City), EntityFlavor.Async);
+                ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Document"]).SetRuntimeTypes(typeof(IDocument), typeof(Document), EntityFlavor.Async);
+                ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Invoice"]).SetRuntimeTypes(typeof(Invoice), typeof(Invoice), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"]).SetRuntimeTypes(typeof(Movie), typeof(Movie), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Person"]).SetRuntimeTypes(typeof(Person), typeof(Person), EntityFlavor.Async);
+                ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Picture"]).SetRuntimeTypes(typeof(Picture), typeof(Picture), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Rating"]).SetRuntimeTypes(typeof(Rating), typeof(Rating), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Restaurant"]).SetRuntimeTypes(typeof(Restaurant), typeof(Restaurant), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["StreamingService"]).SetRuntimeTypes(typeof(StreamingService), typeof(StreamingService), EntityFlavor.Async);

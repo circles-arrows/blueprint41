@@ -145,7 +145,7 @@ Paths are relative to `Version 2`. Line numbers are taken from the 2026-12-01 sc
 | S-34 | Sync collection members that only register actions: `Add`, `AddRange`, `Remove`, `RemoveRange`, `Clear` (non-time collection), `ILookupHelperAsync.AddItem`, `ClearLookup`, `IsNull` | `EntityCollectionAsync(Of T).cs`, `EntityCollectionAsyncBase(Of T).cs` | Async | – | `LazySet()` + `ExecuteAction` → `Transaction.Register(action)`; in-memory. Note: `EntityCollectionAsync.Clear` reads `InnerData.Count`, which throws "not initialized" when the collection is not loaded (not blocking). |
 | S-35 | `Property.ClearLookup/ClearLookupAsync/GetValue/GetValueAsync/SetValue` (used by collections and actions) | `Blueprint41.Schema\Property.cs` 1271–1462 | Async | – | Reflection into generated `Clear{Name}` / `Clear{Name}Async` / `Get{Name}Async`; generated `Clear{Name}` only calls `ILookupHelperAsync.ClearLookup` (in-memory, S-34). `GetValue` returns `null` for async relationship properties. `lock (clearLookupAsyncCache)` only wraps reflection, nothing awaited inside. |
 | S-36 | `AddUnmanagedAsync` / `RemoveUnmanagedAsync` (time collections) | `EntityTimeCollectionAsync(Of T).cs` | Async | – | Awaits `RelationshipPersistenceProvider.AddUnmanagedAsync/RemoveUnmanagedAsync` (S-29). |
-| S-37 | Abstract collection filter `{Property}_{Concrete}Async()` (`WhereAsync`) | `Domain_Data_Entity.tt` 690 | Related | F-12 | Emits `InnerData.{Property}.WhereAsync(item => item is {Concrete}).Cast<{Concrete}>()`, but no `WhereAsync`/`Cast` on a `Task` exists in `Version 2` (no `System.Linq.Async` reference either). Not blocking; latent compile error. The test model does not emit it. |
+| S-37 | Abstract collection filter `{Property}_{Concrete}Async()` | `Async\Domain_Data_Entity.tt` 732 | Async | F-12 | Awaits the collection's `LoadAsync()` before applying the same in-memory `Where`/`Cast` filter as the Blocking flavor. |
 
 **Query, other templates and miscellaneous**
 
@@ -324,17 +324,15 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Follow-up: Both provider methods now validate `TransactionBase.RunningTransaction.Flavor` before building or running the query and direct callers to the matching `FunctionalId` method on mismatch. The shared query now ends in `RETURN key`: previously its `WITH`/`YIELD` fragment was not a complete query, so even correctly matched calls could fail.
 - Verification: the Neo4j `TestCursorFlavor` fixture passed all six tests on both net48 and net10.0, including both mismatches, missing transactions and successful blocking/async UUID calls. Memgraph and the Neo4j functional-id plugin procedures were not available for execution tests.
 
-### 🔴 F-12: Async template emits a call to a non-existent `WhereAsync` for abstract relationship targets
+### 🟢 F-12: Async template emits a call to a non-existent `WhereAsync` for abstract relationship targets
 
 - Surfaces: S-37
-- Status: Related
-- Call chain: `Async\Domain_Data_Entity.tt` 690: `public Task<IEnumerable<{Concrete}>> {Property}_{Concrete}Async() { return InnerData.{Property}.WhereAsync(item => item is {Concrete}).Cast<{Concrete}>(); }`. Neither `EntityCollectionAsync`/`EntityCollectionAsyncBase` nor any extension method in `Version 2` defines `WhereAsync` or `Task<...>.Cast<...>()`.
-- Impact: Not blocking. Latent compile error: it is emitted for collection or node properties whose target is an abstract entity with subclasses. The test model does not trigger it (no such member in `Blueprint41.UnitTest\Manipulation\Async`). Mentioned here because a naive fix (for example `.Result` or a sync `Where` on the collection) would introduce blocking or a guarded throw.
-- Possible solutions:
-  1. Generate `async Task<IEnumerable<{Concrete}>> ...() => (await InnerData.{Property}.LoadAsync()).OfType<{Concrete}>();`.
-  2. Add a `WhereAsync`/`OfTypeAsync` helper to `EntityCollectionAsyncBase` and use it in the template.
-- Decision (developer, step 5): open
-- Follow-up:
+- Status: Resolved
+- Original call chain: `Async\Domain_Data_Entity.tt` emitted `InnerData.{Property}.WhereAsync(item => item is {Concrete}).Cast<{Concrete}>()`. Neither the async collection nor an extension method provides that `WhereAsync`.
+- Impact: A latent compile error for collection or node properties targeting an abstract entity with subclasses; a synchronous load would instead block or hit a guard.
+- Decision: Await the collection's `LoadAsync()` and use the Blocking flavor's existing `Where` and `Cast` filter. No collection helper or Blocking behavior change is needed.
+- Follow-up: Added abstract `Document` with concrete `Picture` and `Invoice` and a `Person.Documents` collection to the test model, then regenerated both flavors and query types. Before the fix, the generated Async `Person` reproduced the two `WhereAsync` compilation errors. Blocking and Async integration tests check mixed subtypes, empty results and fresh-transaction loads.
+- Verification: the solution builds. The two targeted tests passed on an isolated Memgraph instance for both net48 and net10.0 (four passes). Neo4j was unavailable; time-dependent collections and node-type properties were not exercised by these tests. F-10's abstract static loaders remain separate and open.
 
 ## 7. Progress log
 
@@ -348,3 +346,4 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 | 2026-12-02 | 5 | F-6 resolved: direct users of low-level driver APIs are responsible for choosing the appropriate synchronous or async method. |
 | 2026-12-02 | 5–6 | F-8 resolved with concise non-loading entity strings, per-entity display-property selection and debugger snapshots for both flavors. Entity serialization remains unsupported; explicit display properties and sensitive-property handling are future roadmap items. The targeted fixture passed 88 cases across both test projects and target frameworks. |
 | 2026-12-02 | 5–6 | F-11 resolved: both functional-id provider methods guard the running transaction flavor; callers remain responsible for choosing low-level methods where flavor cannot be checked. Fixed the shared query's missing `RETURN key`. The solution builds and the six Neo4j cursor/flavor tests pass on both target frameworks; Memgraph and functional-id plugin procedures were not tested. |
+| 2026-12-03 | 5–6 | F-12 resolved: generated Async subtype filters await collection loading and use the Blocking filter. Added an abstract document relationship to the test model and regenerated code; both flavor tests passed on isolated Memgraph for net48 and net10.0. |
