@@ -21,8 +21,10 @@ namespace Blueprint41.UnitTest.Mocks
         public IAsyncSession NeoSession { get; private set; }
         public IAsyncTransaction? MockTransaction { get; set; }
 
+#if NET48
         [Obsolete]
         public global::Neo4j.Driver.Bookmark LastBookmark => NeoSession.LastBookmark;
+#endif
 
         public driver.Bookmarks LastBookmarks => NeoSession.LastBookmarks;
 
@@ -42,6 +44,16 @@ namespace Blueprint41.UnitTest.Mocks
             IAsyncTransaction transaction = await NeoSession.BeginTransactionAsync(action);
             MockTransaction = new MockTransaction(transaction);
             return MockTransaction;
+        }
+
+        public Task<IAsyncTransaction> BeginTransactionAsync(driver.AccessMode mode)
+        {
+            return NeoSession.BeginTransactionAsync(mode);
+        }
+
+        public Task<IAsyncTransaction> BeginTransactionAsync(driver.AccessMode mode, Action<TransactionConfigBuilder> action)
+        {
+            return NeoSession.BeginTransactionAsync(mode, action);
         }
 
         public Task CloseAsync()
@@ -82,6 +94,7 @@ namespace Blueprint41.UnitTest.Mocks
             return NeoSession.ExecuteWriteAsync(work, action);
         }
 
+#if NET48
         [Obsolete]
         public Task<T> ReadTransactionAsync<T>(Func<IAsyncTransaction, Task<T>> work, Action<TransactionConfigBuilder>? action = null)
         {
@@ -93,6 +106,7 @@ namespace Blueprint41.UnitTest.Mocks
         {
             return NeoSession.ReadTransactionAsync(work, action);
         }
+#endif
 
         public Task<IResultCursor> RunAsync(string query, Action<TransactionConfigBuilder>? action = null)
         {
@@ -156,6 +170,7 @@ namespace Blueprint41.UnitTest.Mocks
             return ((IAsyncQueryRunner)NeoSession).RunAsync(query);
         }
 
+#if NET48
         [Obsolete]
         public Task<T> WriteTransactionAsync<T>(Func<IAsyncTransaction, Task<T>> work, Action<TransactionConfigBuilder>? action = null)
         {
@@ -167,5 +182,6 @@ namespace Blueprint41.UnitTest.Mocks
         {
             return NeoSession.WriteTransactionAsync(work, action);
         }
+#endif
     }
 }

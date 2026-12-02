@@ -208,6 +208,7 @@ namespace Laboratory
             Debug.Assert(log.Count == 1);
             Debug.Assert(log[0].Message == "Hello World");
 
+#if NET48
             Neo4j.Driver.ILogger AsILogger(ILogger resolver)
             {
                 var neo4jILogger = (Neo4j.Driver.ILogger)Driver.I_LOGGER.ConvertToNeo4jILogger(resolver);
@@ -216,6 +217,16 @@ namespace Laboratory
 
                 return neo4jILogger!;
             }
+#else
+            Neo4j.Driver.INeo4jLogger AsILogger(ILogger resolver)
+            {
+                var neo4jILogger = (Neo4j.Driver.INeo4jLogger)Driver.I_LOGGER.ConvertToNeo4jILogger(resolver);
+
+                Debug.Assert(neo4jILogger is not null, "Bp41 ILogger could not be converted into a Neo4j ILogger.");
+
+                return neo4jILogger!;
+            }
+#endif
         }
         public static void TestServerAddressResolver()
         {

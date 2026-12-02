@@ -57,10 +57,11 @@ namespace Blueprint41.Persistence
 
                 foreach (FieldInfo member in typeInfo.GetType().GetFields(BindingFlags.NonPublic | BindingFlags.Instance).Where(item => item.FieldType.IsGenericType && item.FieldType.GenericTypeArguments.Length == 1 && item.FieldType.Name == "Lazy`1" && typeof(Member).IsAssignableFrom(item.FieldType.GenericTypeArguments[0]) && item.Name.StartsWith("_")))
                 {
+                    OptionalAttribute? optional = (OptionalAttribute?)member.GetCustomAttribute(typeof(OptionalAttribute));
                     OneOfAttribute? oneOf = (OneOfAttribute?)member.GetCustomAttribute(typeof(OneOfAttribute));
 
                     Member memberInfo = (Member)((dynamic)member.GetValue(typeInfo)!).Value;
-                    if (oneOf is null && !memberInfo.Exists)
+                    if (optional is null && oneOf is null && !memberInfo.Exists)
                     {
                         throw new MissingMemberException($"Member {string.Join("or ", memberInfo.Names.Select(name => $"'{name}'"))} missing on type {typeInfo.Names}.");
                     }
@@ -115,7 +116,7 @@ namespace Blueprint41.Persistence
         internal static readonly EncryptionLevelInfo          ENCRYPTION_LEVEL                     = new EncryptionLevelInfo("Neo4j.Driver.EncryptionLevel");
         internal static readonly ServerAddressInfo            SERVER_ADDRESS                       = new ServerAddressInfo("Neo4j.Driver.ServerAddress");
         internal static readonly TrustManagerInfo             TRUST_MANAGER                        = new TrustManagerInfo("Neo4j.Driver.TrustManager");
-        internal static readonly ILoggerInfo                  I_LOGGER                             = new ILoggerInfo("Neo4j.Driver.ILogger");
+        internal static readonly ILoggerInfo                  I_LOGGER                             = new ILoggerInfo("Neo4j.Driver.INeo4jLogger", "Neo4j.Driver.ILogger");
         internal static readonly IServerAddressResolverInfo   I_SERVER_ADDRESS_RESOLVER            = new IServerAddressResolverInfo("Neo4j.Driver.IServerAddressResolver");
 
         internal static readonly DriverTypeInfo               I_AUTH_TOKEN                         = new DriverTypeInfo("Neo4j.Driver.IAuthToken");
@@ -133,6 +134,10 @@ namespace Blueprint41.Persistence
         internal static class Type<T>
         {
             internal static readonly DriverTypeInfo Info = new DriverTypeInfo(typeof(T));
+        }
+        [AttributeUsage(AttributeTargets.Field)]
+        internal class OptionalAttribute : Attribute
+        {
         }
         [AttributeUsage(AttributeTargets.Field)]
         internal class OneOfAttribute : Attribute
@@ -1445,7 +1450,12 @@ namespace Blueprint41.Persistence
             public void WithMaxConnectionLifetime(object instance, TimeSpan timeSpan) => _withMaxConnectionLifetime.Value.Invoke(instance, timeSpan);
             private readonly Lazy<InstanceMethod> _withMaxConnectionLifetime = new Lazy<InstanceMethod>(() => new InstanceMethod(CONFIG_BUILDER, CONFIG_BUILDER, "WithMaxConnectionLifetime", Type<TimeSpan>.Info), true);
 
-            public void WithIpv6Enabled(object instance, bool enable) => _withIpv6Enabled.Value.Invoke(instance, enable);
+            public void WithIpv6Enabled(object instance, bool enable)
+            {
+                if (_withIpv6Enabled.Value.Exists)
+                    _withIpv6Enabled.Value.Invoke(instance, enable);
+            }
+            [Optional]
             private readonly Lazy<InstanceMethod> _withIpv6Enabled = new Lazy<InstanceMethod>(() => new InstanceMethod(CONFIG_BUILDER, CONFIG_BUILDER, "WithIpv6Enabled", Type<bool>.Info), true);
 
             public void WithResolver(object instance, ServerAddressResolver resolver) => _withResolver.Value.Invoke(instance, I_SERVER_ADDRESS_RESOLVER.ConvertToNeo4jIServerAddressResolver(resolver));

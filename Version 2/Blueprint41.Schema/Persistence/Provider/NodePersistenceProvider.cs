@@ -33,6 +33,10 @@ namespace Blueprint41.Persistence
         public void Load(OGM item, bool locked = false)
         {
             Entity entity = item.GetEntity();
+
+            if (item.Flavor == EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider sync method was used which implies you called a sync instead of async method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -72,6 +76,9 @@ namespace Blueprint41.Persistence
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
+            if (item.Flavor == EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider sync method was used which implies you called a sync instead of async method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -102,7 +109,10 @@ namespace Blueprint41.Persistence
         {
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
-            
+
+            if (item.Flavor == EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider sync method was used which implies you called a sync instead of async method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -133,6 +143,9 @@ namespace Blueprint41.Persistence
         {
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
+
+            if (item.Flavor == EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider sync method was used which implies you called a sync instead of async method higher up the call chain.");
 
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
@@ -194,6 +207,9 @@ namespace Blueprint41.Persistence
         {
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
+
+            if (item.Flavor == EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider sync method was used which implies you called a sync instead of async method higher up the call chain.");
 
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
@@ -487,6 +503,9 @@ namespace Blueprint41.Persistence
         {
             Entity entity = item.GetEntity();
 
+            if (item.Flavor == EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider sync method was used which implies you called a sync instead of async method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -533,6 +552,10 @@ namespace Blueprint41.Persistence
         public async Task LoadAsync(OGM item, bool locked = false)
         {
             Entity entity = item.GetEntity();
+
+            if (item.Flavor != EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider async method was used which implies you called a async instead of sync method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -572,6 +595,9 @@ namespace Blueprint41.Persistence
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
+            if (item.Flavor != EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider async method was used which implies you called a async instead of sync method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -603,6 +629,9 @@ namespace Blueprint41.Persistence
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
 
+            if (item.Flavor != EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider async method was used which implies you called a async instead of sync method higher up the call chain.");
+
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
@@ -633,6 +662,9 @@ namespace Blueprint41.Persistence
         {
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
+
+            if (item.Flavor != EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider async method was used which implies you called a async instead of sync method higher up the call chain.");
 
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
@@ -694,6 +726,9 @@ namespace Blueprint41.Persistence
         {
             TransactionBase trans = TransactionBase.RunningTransaction;
             Entity entity = item.GetEntity();
+
+            if (item.Flavor != EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider async method was used which implies you called a async instead of sync method higher up the call chain.");
 
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
@@ -966,6 +1001,9 @@ namespace Blueprint41.Persistence
         public async Task<bool> RelationshipExistsAsync(EntityProperty foreignProperty, OGM item)
         {
             Entity entity = item.GetEntity();
+
+            if (item.Flavor != EntityFlavor.Async)
+                throw new NotSupportedException($"{entity.Name} is an {item.Flavor} entity, a PersistenceProvider async method was used which implies you called a async instead of sync method higher up the call chain.");
 
             if (entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
