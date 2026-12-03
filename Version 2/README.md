@@ -53,6 +53,8 @@ Inside upgrade scripts, data is accessed with **dynamic entities**: untyped obje
 
 Reference data that the application depends on (for example ratings, statuses or types) can be defined in the upgrade scripts with `Entities["Rating"].Refactor.CreateNode(new { ... })`. Static data is created in the database during the upgrade, follows later refactorings and gets type-safe constants in the generated code.
 
+For a unique non-key string property, both generated flavors also provide a runtime lookup such as `Rating.StaticData.Code.FromValue(code)`. It uses the model's static values without a transaction or database call, matches case-sensitively, returns the key type's default for an unknown value, and throws for null input. The old `GetRatingKeyByCode(code)` method is replaced by this API; regenerate the entity classes and update callers. An entity's data should be treated as either static or dynamic, not mixed.
+
 ### 4. Unidentified properties
 
 An entity can opt in to keep node properties that are not part of the schema (`AddUnidentifiedProperties("ExtraData")`). They are available as a dictionary on the entity, which allows semi-structured data next to the typed properties.

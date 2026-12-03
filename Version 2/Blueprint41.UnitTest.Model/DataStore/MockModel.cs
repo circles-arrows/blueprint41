@@ -107,6 +107,12 @@ namespace Blueprint41.UnitTest.DataStore
                 .AddProperty("Name", typeof(string), false, IndexType.Unique)
                 .AddProperty("Description", typeof(string), false);
 
+            Entities.New("StaticLookup", Entities["BaseEntity"])
+                .AddProperty("Code", typeof(string), false, IndexType.Unique)
+                .AddProperty("Name", typeof(string), false, IndexType.Unique);
+            Entities["StaticLookup"].Refactor.CreateNode(new { Uid = "key\\\"1", Code = "C001", Name = "A B" });
+            Entities["StaticLookup"].Refactor.CreateNode(new { Uid = "2", Code = "C002", Name = "A-B" });
+            Entities["StaticLookup"].Refactor.CreateNode(new { Uid = "3", Code = "line\n\\\"", Name = "Other" });
 
             // Collection, time dependent:   (Person)-[SUBSCRIBED_TO { StartDate, EndDate, MonthlyFee }]->(StreamingService)
             Relations.New(Entities["Person"], Entities["StreamingService"], "SUBSCRIBED_TO_STREAMING_SERVICE", "SUBSCRIBED_TO")

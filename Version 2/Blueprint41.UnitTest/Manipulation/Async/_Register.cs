@@ -34,6 +34,7 @@ namespace Datastore.Manipulation.Async
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Picture"]).SetRuntimeTypes(typeof(Picture), typeof(Picture), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Rating"]).SetRuntimeTypes(typeof(Rating), typeof(Rating), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Restaurant"]).SetRuntimeTypes(typeof(Restaurant), typeof(Restaurant), EntityFlavor.Async);
+                ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["StaticLookup"]).SetRuntimeTypes(typeof(StaticLookup), typeof(StaticLookup), EntityFlavor.Async);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["StreamingService"]).SetRuntimeTypes(typeof(StreamingService), typeof(StreamingService), EntityFlavor.Async);
             }
         }

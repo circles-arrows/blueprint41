@@ -218,36 +218,6 @@ if (!DALModel.IsAbstract)
             return (await FromQueryAsync(nameof(LoadByKeysAsync), new Parameter(Param0, <#= DALModel.Key.Name.ToPlural().ToCamelCase() #>.ToArray(), typeof(<#= DALModel.Key.SystemReturnType #>))).ConfigureAwait(false)).ToDictionary(item=> item.<#= DALModel.Key.Name #>, item => item);
         }
 
-<#
-    if (DALModel.ContainsStaticData)
-    {
-        foreach (Entity inherited in DALModel.GetBaseTypesAndSelf())
-        {
-            foreach (Property attr in inherited.Properties)
-            {
-                if (!attr.IsKey && attr.IndexType == IndexType.Unique && attr.SystemReturnType == typeof(string))
-                {
-#>
-        public static <#= DALModel.Key.SystemReturnType #> Get<#= DALModel.ClassName #>KeyBy<#= attr.Name #>(string <#= attr.Name.ToCamelCase() #>)
-        {
-            <#= DALModel.Key.SystemReturnType #> key;
-            <#= DALModel.ClassName #>CacheBy<#= attr.Name #>.Value.TryGetValue(<#= attr.Name.ToCamelCase() #>, out key);
-            return key;
-        }
-        private static Lazy<Dictionary<string, <#= DALModel.Key.SystemReturnType #>>> <#= DALModel.ClassName #>CacheBy<#= attr.Name #> = new  Lazy<Dictionary<string, <#= DALModel.Key.SystemReturnType #>>>(delegate()
-        {
-            using (Transaction.Begin())
-            {
-                return GetAll().ToDictionary(key => key.<#= attr.Name #>, value => value.<#= DALModel.Key.Name #>);
-            }
-        });
-
-<#
-                }
-            }
-        }
-    }
-#>
         protected static void RegisterQuery(string name, Func<IMatchQuery, q.<#= DALModel.Name #>Alias, IWhereQuery> query)
         {
             q.<#= DALModel.Name #>Alias alias;
@@ -1757,8 +1727,14 @@ if (!DALModel.IsAbstract)
 <#
     }
 
-    if (DALModel.ContainsStaticData && SupportedKeyType(DALModel.Key.SystemReturnType))
+    if (DALModel.ContainsStaticData)
     {
+        bool supportedConstants = SupportedKeyType(DALModel.Key.SystemReturnType);
+        bool hasStringLookup = DALModel.GetPropertiesOfBaseTypesAndSelf().Any(property => property.PropertyType == PropertyType.Attribute && !property.IsKey && property.IndexType == IndexType.Unique && property.SystemReturnType == typeof(string));
+        if (!supportedConstants && DALModel.Key.SystemReturnType != typeof(Guid) && hasStringLookup)
+            throw new NotSupportedException($"Static-data lookup for {DALModel.Name} does not support key type {DALModel.Key.SystemReturnType}.");
+        if (supportedConstants || (DALModel.Key.SystemReturnType == typeof(Guid) && hasStringLookup))
+        {
 #>
 
         #region Static Data
@@ -1776,9 +1752,14 @@ if (!DALModel.IsAbstract)
                 continue;
 
             List<TypeSafeStaticData> values = DALModel.StaticData.Select(item => new TypeSafeStaticData(property.Name, item)).ToList();
-
-            if (values.Where(item => item.SafeValue is not null && item.KeyValue is not null).Select(item => item.SafeValue).Distinct().Count() != values.Count)
+            bool hasConstants = supportedConstants && values.Where(item => item.SafeValue is not null && item.KeyValue is not null).Select(item => item.SafeValue).Distinct().Count() == values.Count;
+            bool hasLookup = !property.IsKey && property.IndexType == IndexType.Unique && type == typeof(string);
+            if (!hasConstants && !hasLookup)
                 continue;
+            if (hasLookup && values.Where(item => item.OriginalValue is not null).Select(item => item.OriginalValue).Distinct(StringComparer.Ordinal).Count() != values.Count(item => item.OriginalValue is not null))
+                throw new InvalidOperationException($"Static data for {DALModel.Name}.{property.Name} contains duplicate values.");
+            if (hasConstants && hasLookup && values.Any(item => item.SafeValue == "FromValue"))
+                throw new InvalidOperationException($"Static data for {DALModel.Name}.{property.Name} conflicts with FromValue.");
 #>
             /// <summary>
             /// Get the 'Key' value for the corresponding <#= property.Name #>
@@ -1786,20 +1767,41 @@ if (!DALModel.IsAbstract)
             public static class <#= property.Name #>
             {
 <#
+            if (hasConstants)
             foreach (TypeSafeStaticData value in values)
             {
 #>
                 public const <#= DALModel.Key.OuterReturnTypeReadOnlyAsync #> <#= value.SafeValue #> = <#= EmitConstantValue(value.KeyValue, DALModel.Key.SystemReturnType) #>;
 <#
             }
+            if (hasLookup)
+            {
+#>
+                public static <#= DALModel.Key.SystemReturnType #> FromValue(string value)
+                {
+                    if (value is null)
+                        throw new ArgumentNullException(nameof(value));
+<#
+                foreach (TypeSafeStaticData value in values.Where(item => item.OriginalValue is not null))
+                {
+#>
+                    if (value == <#= EmitConstantValue(value.OriginalValue, typeof(string)) #>)
+                        return <#= EmitConstantValue(value.KeyValue, DALModel.Key.SystemReturnType) #>;
+<#
+                }
+#>
+                    return default(<#= DALModel.Key.SystemReturnType #>);
+                }
+<#
+            }
 #>
                 public static bool Exist(string <#= property.Name.ToCamelCase() #>)
                 {
 <#
-            foreach (TypeSafeStaticData value in values)
+            foreach (TypeSafeStaticData value in values.Where(item => item.OriginalValue is not null))
             {
 #>
-                    if (<#= property.Name.ToCamelCase() #> == "<#= value.OriginalValue.Replace("\"", "\\\"") #>")
+                    if (<#= property.Name.ToCamelCase() #> == <#= EmitConstantValue(value.OriginalValue, typeof(string)) #>)
                         return true;
 <#
             }
@@ -1814,6 +1816,7 @@ if (!DALModel.IsAbstract)
 
         #endregion
 <#
+        }
     }
 #>
 

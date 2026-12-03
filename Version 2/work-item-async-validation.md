@@ -123,7 +123,7 @@ Paths are relative to `Version 2`. Line numbers are taken from the 2026-12-01 sc
 | S-22 | `ValidateSave()` / `ValidateSaveAsync()` | `Domain_Data_Entity.tt` 285–330; `Blueprint41.Schema\Core\OgmClass.cs` default `ValidateSaveAsync` → sync `ValidateSave()` | Async | – | The generated `ValidateSave` only uses `ILookupHelperAsync.IsNull(isUpdate)`, which is in-memory (`EntityCollectionAsync.IsNull`, `EntityTimeCollectionAsync.IsNull`). |
 | S-23 | `ValidateDelete()` / `ValidateDeleteAsync()` | `Domain_Data_Entity.tt` 332–420; `OgmClass.cs` 73–77; `Transaction.cs` `FlushAsyncInternal` 456–540 | Async | – | The template computes `hasDeleteChecks` with the same conditions for both overrides; the async override uses `RelationshipExistsAsync` (399, 411). Without checks, the default `OgmClass.ValidateDeleteAsync` calls the empty sync override (no I/O). `FlushAsyncInternal` only calls `ValidateDeleteAsync`. Review note: the conditions are duplicated in the template; if they drift apart, the default would call a sync `ValidateDelete` that does I/O. |
 | S-24 | `Delete()` / `ForceDelete()` (shared names) | `Blueprint41.OGM\Core\OGMImpl.cs` | Async | – | Only changes the state and registers a `ClearRelationshipsAction` (in-memory); the I/O happens in `FlushAsyncInternal` (S-31). The `Transaction is null` branch is dead code because `RunningTransaction` throws first; if it were reached, `Property.GetValue` returns `null` for async relationships, which would cause a `NullReferenceException`, not blocking. |
-| S-25 | Static-data key lookups `Get{Class}KeyBy{Attr}` | `Domain_Data_Entity.tt` 228–242 | Guarded | F-9 | `using (Transaction.Begin())` + sync `GetAll()`. Latent: `Transaction.Begin` does not exist anymore, and `GetAll()` would throw on the Async flavor. |
+| S-25 | Static-data key lookups `StaticData.{Attr}.FromValue` | Blocking and Async `Domain_Data_Entity.tt` | Async | F-9 | Generated from model static data; no transaction or database access. |
 | S-26 | Constructor → `GetEntity().RaiseOnNew(...)` (`OnNew` event) | `OGM(Of TWrapper,TData,TKey).cs` 515 → `Blueprint41.Schema\Entity.cs` `RaiseOnNew` 975–986 | Guarded | F-4 | For Async entities with subscribed handlers, `RaiseOnNew` throws `NotSupportedException("Entity events are not supported for async entities yet.")`. It is the only entity-event raise site. |
 | S-27 | `Data.MapFrom/MapTo/GetValue/PropertyDetails` | `Blueprint41.OGM\Core\Data.cs` | Async | – | Reflection and in-memory dictionaries only; `PropertyDetails` reads `Transaction.RunningTransaction.PersistenceProvider` (no I/O). |
 
@@ -284,17 +284,14 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Serialization decision: no built-in entity serialization contract or converter; applications should map explicitly loaded data to DTOs. Reflection serializers may still invoke lazy getters.
 - Verification: the targeted debugger/display fixture passed 88 cases across Neo4j and Memgraph projects on net48 and net10.0, without a database connection.
 
-### 🟡 F-9: Static-data `Get{Class}KeyBy{Attr}` template code uses sync APIs
+### 🟢 F-9: Static-data `Get{Class}KeyBy{Attr}` template code uses sync APIs
 
 - Surfaces: S-25
-- Status: Guarded
-- Call chain: `Domain_Data_Entity.tt` 228–242: `Lazy<...>(delegate() { using (Transaction.Begin()) { return GetAll().ToDictionary(...); } })` → `GetAll()` → `EnsureStaticFlavor(false)` → `NotSupportedException`.
-- Impact: Latent. The Blocking template has the same code (`Blocking\Domain_Data_Entity.tt` 233), so the stale `Transaction.Begin()` call is not specific to Async. It is only emitted for static-data entities with a unique, non-key string property; the test model (`MockModel`) has none, so no generated code uses it today. When it is emitted, it does not compile (`Transaction.Begin` no longer exists), and if fixed naively it would throw on `GetAll()`.
-- Possible solutions:
-  1. Build the dictionary from the static data defined in the model (`Entity.StaticData`), without a database query.
-  2. Generate an async variant (`Get{Class}KeyBy{Attr}Async`) that uses `GetAllAsync`.
-- Decision (developer, step 5): open. Note from step 6: the Blocking template now emits `using (Blueprint41.Blocking.Transaction.Begin<{Model}>())`, so the blocking variant compiles again. The Async template (`Async\Domain_Data_Entity.tt` 237) still emits the stale `Transaction.Begin()` + sync `GetAll()` and was left unchanged on purpose until this finding is decided.
-- Follow-up:
+- Status: Resolved
+- Original issue: the generated lookup loaded all entities in a blocking transaction; the Async template also emitted a stale `Transaction.Begin()` call and a blocking `GetAll()`.
+- Decision: replace the old method in both flavors with `StaticData.{Attr}.FromValue(string)` for unique non-key string properties. Generate the mapping from model static data, without database access. Matching is case-sensitive, an unknown value returns the key type's default, and null throws. Static and dynamic rows are not mixed.
+- Follow-up: regenerated both templates and the test model. Generated constants retain their existing naming rules; the lookup remains available even when sanitized names collide. Unsupported key types and duplicate lookup values are reported during generation.
+- Verification: the solution builds. The debugger and generator fixture passed 100 cases for Neo4j and Memgraph projects on net48 and net10.0, including the eight targeted lookup tests, without a database connection.
 
 ### 🟢 F-10: Async abstract types have no async loaders, and one obsolete sync loader is not guarded
 
@@ -303,7 +300,7 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 - Original issue: Async abstract entities had no async static loaders, while the obsolete raw-string `LoadWhere` could reach a blocking provider without a flavor guard.
 - Decision: Keep shared static implementations protected and generate public methods only for the entity's flavor, for both concrete and abstract entities. Make raw-string `LoadWhere` overloads internal. Abstract key-based `ForceDeleteAsync` awaits its load and then marks the instance for deletion; persistence remains deferred to flush or commit.
 - Follow-up: Added async abstract loaders and generated flavor-specific forwarders, including indexed and key-list loaders. Both flavors now match virtual abstract entities using their nonvirtual descendant labels. Async node loading also registers loaded instances in the transaction identity cache, matching blocking behavior. Existing generated entity code must be regenerated.
-- Verification: the Version 2 solution builds. Nine targeted Memgraph tests passed on each of net48 and net10.0, covering public API shape, abstract and virtual loaders, paging, stored queries, identity, deferred force deletion, subtype filters and existing CRUD. Neo4j was unavailable. F-9 remains separate and open.
+- Verification: the Version 2 solution builds. Nine targeted Memgraph tests passed on each of net48 and net10.0, covering public API shape, abstract and virtual loaders, paging, stored queries, identity, deferred force deletion, subtype filters and existing CRUD. Neo4j was unavailable.
 
 ### 🟢 F-11: `FunctionalId.NextFunctionId()` is public, sync and blocks
 
@@ -340,3 +337,4 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 | 2026-12-03 | 5–6 | F-12 resolved: generated Async subtype filters await collection loading and use the Blocking filter. Added an abstract document relationship to the test model and regenerated code; both flavor tests passed on isolated Memgraph for net48 and net10.0. |
 | 2026-12-03 | 5–6 | F-10 resolved: generated static APIs now expose only the matching flavor; raw-string loaders are internal. Added abstract async loaders and force deletion, virtual-abstract label matching and async identity-cache registration. Regenerated the test model; nine targeted tests passed on isolated Memgraph for each target framework. Neo4j was unavailable. |
 | 2026-12-03 | 5 | F-7 resolved: F-10 addressed static flavor selection at compile time. Async entity loading and the guards on unloaded entity or relationship access reflect the intended load-first design. |
+| 2026-12-04 | 5–6 | F-9 resolved: both flavors generate model-backed `StaticData.{Attr}.FromValue` lookups; the solution builds and eight targeted test cases pass across both test projects and target frameworks. |

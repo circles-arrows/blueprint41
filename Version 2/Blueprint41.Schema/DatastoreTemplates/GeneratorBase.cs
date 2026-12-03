@@ -139,7 +139,14 @@ namespace Blueprint41.DatastoreTemplates
             internal TypeSafeStaticData(string propertyName, DynamicEntity item)
             {
                 PropertyName = propertyName;
-                KeyValue = item?.GetKey()?.ToString();
+                object? key = null;
+                if (item is not null)
+                {
+                    Entity entity = item.GetEntity();
+                    Property keyProperty = entity.Key ?? throw new InvalidOperationException($"No key exists for entity '{entity.Name}'.");
+                    item.TryGetMember(keyProperty.Name, out key);
+                }
+                KeyValue = key is null ? null : Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture);
                 SafeValue = null;
                 OriginalValue = null;
 
@@ -188,9 +195,27 @@ namespace Blueprint41.DatastoreTemplates
         protected string EmitConstantValue(string value, Type type)
         {
             if (type == typeof(string))
-                return string.Concat("\"", value, "\"");
+            {
+                StringBuilder literal = new StringBuilder("\"");
+                foreach (char character in value)
+                {
+                    if (character == '\\' || character == '"')
+                        literal.Append('\\').Append(character);
+                    else if (char.IsControl(character) || character == '\u2028' || character == '\u2029')
+                        literal.Append("\\u").Append(((int)character).ToString("X4"));
+                    else
+                        literal.Append(character);
+                }
+                return literal.Append('"').ToString();
+            }
 
-            if (type == typeof(int) || type == typeof(short) || type == typeof(ushort) || type == typeof(byte) || type == typeof(sbyte) || type == typeof(bool))
+            if (type == typeof(Guid))
+                return string.Concat("new System.Guid(", EmitConstantValue(value, typeof(string)), ")");
+
+            if (type == typeof(bool))
+                return bool.Parse(value) ? "true" : "false";
+
+            if (type == typeof(int) || type == typeof(short) || type == typeof(ushort) || type == typeof(byte) || type == typeof(sbyte))
                 return value;
 
             if (type == typeof(uint))

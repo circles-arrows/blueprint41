@@ -235,6 +235,17 @@ namespace Datastore.Query
             return new RatingNode(FromRelationship, Direction, NodeAlias, this.Neo4jLabel, this.Entity);
         }
 
+        public StaticLookupNode CastToStaticLookup()
+        {
+            if (this.Neo4jLabel is null)
+                throw new InvalidOperationException("Casting is not supported for virtual entities.");
+
+            if (FromRelationship is null)
+                throw new InvalidOperationException("Please use the right type immediately, casting is only support after you have match through a relationship.");
+
+            return new StaticLookupNode(FromRelationship, Direction, NodeAlias, this.Neo4jLabel, this.Entity);
+        }
+
     }
 
     public class BaseEntityAlias : AliasResult<BaseEntityAlias, BaseEntityListAlias>

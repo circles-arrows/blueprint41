@@ -32,6 +32,7 @@ namespace Datastore.Manipulation.Sync
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Picture"]).SetRuntimeTypes(typeof(Picture), typeof(Picture), EntityFlavor.Blocking);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Rating"]).SetRuntimeTypes(typeof(Rating), typeof(Rating), EntityFlavor.Blocking);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Restaurant"]).SetRuntimeTypes(typeof(Restaurant), typeof(Restaurant), EntityFlavor.Blocking);
+                ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["StaticLookup"]).SetRuntimeTypes(typeof(StaticLookup), typeof(StaticLookup), EntityFlavor.Blocking);
                 ((ISetRuntimeType)Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["StreamingService"]).SetRuntimeTypes(typeof(StreamingService), typeof(StreamingService), EntityFlavor.Blocking);
             }
         }

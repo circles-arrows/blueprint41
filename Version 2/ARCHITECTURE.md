@@ -182,6 +182,8 @@ They are used in two ways:
 - **Static data** (schema migration): `Entities["Rating"].Refactor.CreateNode(new { Uid = "PG", Code = "PG", Name = "Parental Guidance" })` outside a data migration block registers the node as static data of the entity (`Entity.StaticData`) and, on an upgrade run, creates it in the database. Static data is part of the model: it follows later refactorings and the generator emits type-safe key constants for it (a nested `StaticData` class per entity), so code can refer to well-known nodes without magic strings. Outside a data migration block, `MatchNode` and `DeleteNode` only accept static data. Static data is always created and migrated this way, never with `ExecuteCypher`, which would bypass the model.
 - **Data migration**: inside `DataMigration.Run(...)`, `CreateNode`, `MatchNode` and `DeleteNode` work on real database data and are not registered as static data.
 
+For each unique non-key string property, both entity flavors generate `StaticData.<Property>.FromValue(string)` from `Entity.StaticData`. It performs an ordinal case-sensitive lookup without I/O, returns the default key for an unknown value, and throws for null input. It replaces the former `Get<Class>KeyBy<Property>` method. The lookup is generated even when constant identifiers collide; duplicate source values or a constant named `FromValue` produce a generation error. String, numeric, Boolean and Guid keys are supported; unsupported key types produce a generation error rather than silently omitting the lookup.
+
 | Class | Role |
 |---|---|
 | `Dynamic\DynamicEntity` | The dynamic entity (`DynamicObject` + `OGM`), reshaped by refactor actions. |

@@ -52,6 +52,21 @@ namespace Blueprint41.UnitTest.Tests
                     .SetKey("Uid")
                     .AddProperty("Number", typeof(int))
                     .AddUnidentifiedProperties("ExtraData");
+                Entities.New("NumericLookup")
+                    .AddProperty("Id", typeof(int), false, IndexType.Unique)
+                    .SetKey("Id")
+                    .AddProperty("Code", typeof(string), false, IndexType.Unique);
+                Entities["NumericLookup"].Refactor.CreateNode(new { Id = 42, Code = "answer" });
+                Entities.New("GuidLookup")
+                    .AddProperty("Id", typeof(Guid), false, IndexType.Unique)
+                    .SetKey("Id")
+                    .AddProperty("Code", typeof(string), false, IndexType.Unique);
+                Entities["GuidLookup"].Refactor.CreateNode(new { Id = new Guid("01234567-89ab-cdef-0123-456789abcdef"), Code = "known" });
+                Entities.New("DecimalLookup")
+                    .AddProperty("Id", typeof(decimal), false, IndexType.Unique)
+                    .SetKey("Id")
+                    .AddProperty("Code", typeof(string), false, IndexType.Unique);
+                Entities["DecimalLookup"].Refactor.CreateNode(new { Id = 1.25m, Code = "fraction" });
             }
         }
 
@@ -91,6 +106,56 @@ namespace Blueprint41.UnitTest.Tests
                     Assert.That(asyncMethods.Any(method => method.Name == "ForceDeleteAsync"), Is.True);
                     Assert.That(asyncMethods.Any(method => method.Name == "ForceDelete"), Is.False);
                 }
+            }
+        }
+
+        [Test]
+        public void StaticDataFromValueWorksWithoutATransactionInBothFlavors()
+        {
+            Assert.That(Datastore.Manipulation.Sync.StaticLookup.StaticData.Code.C001, Is.EqualTo("key\\\"1"));
+            Assert.That(Datastore.Manipulation.Async.StaticLookup.StaticData.Code.C001, Is.EqualTo("key\\\"1"));
+            foreach (Func<string, string> lookup in new Func<string, string>[]
+            {
+                Datastore.Manipulation.Sync.StaticLookup.StaticData.Code.FromValue,
+                Datastore.Manipulation.Async.StaticLookup.StaticData.Code.FromValue
+            })
+            {
+                Assert.That(lookup("C001"), Is.EqualTo("key\\\"1"));
+                Assert.That(lookup("C002"), Is.EqualTo("2"));
+                Assert.That(lookup("line\n\\\""), Is.EqualTo("3"));
+                Assert.That(lookup("c001"), Is.Null);
+                Assert.That(lookup("missing"), Is.Null);
+                Assert.Throws<ArgumentNullException>(() => lookup(null!));
+            }
+            foreach (Func<string, string> lookup in new Func<string, string>[]
+            {
+                Datastore.Manipulation.Sync.StaticLookup.StaticData.Name.FromValue,
+                Datastore.Manipulation.Async.StaticLookup.StaticData.Name.FromValue
+            })
+            {
+                Assert.That(lookup("A B"), Is.EqualTo("key\\\"1"));
+                Assert.That(lookup("A-B"), Is.EqualTo("2"));
+            }
+        }
+
+        [Test]
+        public void StaticDataLookupGeneratesNumericAndGuidKeysInBothFlavors()
+        {
+            GeneratorResult result = Generator.Execute<DisplayModel>(new GeneratorSettings(string.Empty));
+            foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
+            {
+                string numeric = result.EntityResult.Items(flavor)["NumericLookup"];
+                Assert.That(numeric, Does.Contain("public static System.Int32 FromValue(string value)"));
+                Assert.That(numeric, Does.Contain("return 42;"));
+                Assert.That(numeric, Does.Contain("return default(System.Int32);"));
+                string guid = result.EntityResult.Items(flavor)["GuidLookup"];
+                Assert.That(guid, Does.Contain("public static System.Guid FromValue(string value)"));
+                Assert.That(guid, Does.Contain("return new System.Guid(\"01234567-89ab-cdef-0123-456789abcdef\");"));
+                Assert.That(guid, Does.Contain("return default(System.Guid);"));
+                string decimalKey = result.EntityResult.Items(flavor)["DecimalLookup"];
+                Assert.That(decimalKey, Does.Contain("public static System.Decimal FromValue(string value)"));
+                Assert.That(decimalKey, Does.Contain("return 1.25M;"));
+                Assert.That(decimalKey, Does.Contain("return default(System.Decimal);"));
             }
         }
 
