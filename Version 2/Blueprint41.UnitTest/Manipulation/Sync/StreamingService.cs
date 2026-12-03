@@ -90,7 +90,24 @@ namespace Datastore.Manipulation.Sync
 
             RegisterQuery(name, compiled);
         }
+        public new static StreamingService Load(System.String key) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.Load(key);
+        public new static StreamingService Load(System.String key, bool locked) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.Load(key, locked);
 
+        public new static List<StreamingService> GetAll() => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.GetAll();
+        public new static List<StreamingService> GetAll(int page, int pageSize, params Property[] orderBy) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.GetAll(page, pageSize, orderBy);
+        public new static List<StreamingService> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.GetAll(page, pageSize, ascending, orderBy);
+
+        public new static List<StreamingService> LoadWhere(ICompiledQuery query) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.LoadWhere(query);
+        public new static List<StreamingService> LoadWhere(ICompiledQuery query, params IParameter[] parameters) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.LoadWhere(query, parameters);
+        public new static List<StreamingService> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.LoadWhere(query, parameters, page, pageSize, orderBy);
+        public new static List<StreamingService> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.LoadWhere(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static List<StreamingService> Search(string text, params Property[] properties) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.Search(text, properties);
+        public new static List<StreamingService> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.Search(text, page, pageSize, properties);
+        public new static List<StreamingService> Search(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.Search(text, page, pageSize, ascending, properties);
+
+        public new static List<StreamingService> FromQuery(string name, params IParameter[] parameters) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.FromQuery(name, parameters);
+        public new static List<StreamingService> FromQuery(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<StreamingService, StreamingService.StreamingServiceData, System.String>.FromQuery(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"StreamingService {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";

@@ -91,7 +91,24 @@ namespace Datastore.Manipulation.Async
 
             RegisterQuery(name, compiled);
         }
+        public new static Task<Person> LoadAsync(System.String key) => OGM<Person, Person.PersonData, System.String>.LoadAsync(key);
+        public new static Task<Person> LoadAsync(System.String key, bool locked) => OGM<Person, Person.PersonData, System.String>.LoadAsync(key, locked);
 
+        public new static Task<List<Person>> GetAllAsync() => OGM<Person, Person.PersonData, System.String>.GetAllAsync();
+        public new static Task<List<Person>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<Person>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Person>> LoadWhereAsync(ICompiledQuery query) => OGM<Person, Person.PersonData, System.String>.LoadWhereAsync(query);
+        public new static Task<List<Person>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGM<Person, Person.PersonData, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<Person>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, orderBy);
+        public new static Task<List<Person>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Person>> SearchAsync(string text, params Property[] properties) => OGM<Person, Person.PersonData, System.String>.SearchAsync(text, properties);
+        public new static Task<List<Person>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Person, Person.PersonData, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<Person>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Person, Person.PersonData, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+
+        public new static Task<List<Person>> FromQueryAsync(string name, params IParameter[] parameters) => OGM<Person, Person.PersonData, System.String>.FromQueryAsync(name, parameters);
+        public new static Task<List<Person>> FromQueryAsync(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.FromQueryAsync(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"Person {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";

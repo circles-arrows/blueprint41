@@ -71,6 +71,49 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
 
         [Test]
+        public void AbstractStaticLoadersAndForceDelete()
+        {
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
+            {
+                _ = new Picture { Uid = "910001", Title = "Picture" };
+                _ = new Invoice { Uid = "910002", Title = "Invoice" };
+                Transaction.Commit();
+            }
+
+            using (Transaction.Begin<MockModel>())
+            {
+                Assert.That(Document.Load("910001"), Is.TypeOf<Picture>());
+                Assert.That(Document.Load("910002"), Is.TypeOf<Invoice>());
+                Assert.That(Document.Load("missing"), Is.Null);
+                Assert.That(Document.LoadByUid("910001"), Is.TypeOf<Picture>());
+                Assert.That(Document.LoadByKeys(new[] { "910001", "910002", "missing" }).Keys, Is.EquivalentTo(new[] { "910001", "910002" }));
+                Assert.That(Document.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+                Assert.That(Document.GetAll(0, 1, Document.Members.Uid).Select(item => item.Uid), Is.EqualTo(new[] { "910001" }));
+                Assert.That(Document.FromQuery(nameof(Document.LoadByUid), new Parameter("P0", "910002")).Single(), Is.TypeOf<Invoice>());
+                Assert.That(BaseEntity.Load("910002"), Is.TypeOf<Invoice>());
+                Assert.That(BaseEntity.LoadByUid("910001"), Is.TypeOf<Picture>());
+                Assert.That(BaseEntity.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+                var query = Cypher.Match(node.Document.Alias(out var doc)).Return(doc).Compile();
+                Assert.That(Document.LoadWhere(query).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+            }
+
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
+            {
+                var picture = Document.Load("910001")!;
+                Assert.That(Document.Load("910001"), Is.SameAs(picture));
+                Assert.That(Picture.Load("910001"), Is.SameAs(picture));
+                Document.ForceDelete("910001");
+                Assert.That(picture.PersistenceState, Is.EqualTo(PersistenceState.ForceDelete));
+                Transaction.Commit();
+            }
+            using (Transaction.Begin<MockModel>())
+            {
+                Assert.That(Document.Load("910001"), Is.Null);
+                Assert.That(Document.Load("910002"), Is.TypeOf<Invoice>());
+            }
+        }
+
+        [Test]
         public void OGMImplCRUD()
         {
             using (ConsoleOutput output = new ConsoleOutput())

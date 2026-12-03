@@ -56,6 +56,45 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void StaticLoadersExposeOnlyTheMatchingFlavor()
+        {
+            var types = new[]
+            {
+                (Blocking: typeof(Datastore.Manipulation.Sync.Person), Async: typeof(Datastore.Manipulation.Async.Person)),
+                (Blocking: typeof(Datastore.Manipulation.Sync.Document), Async: typeof(Datastore.Manipulation.Async.Document)),
+                (Blocking: typeof(Datastore.Manipulation.Sync.BaseEntity), Async: typeof(Datastore.Manipulation.Async.BaseEntity))
+            };
+            string[] operations = { "Load", "GetAll", "LoadWhere", "Search", "FromQuery", "LoadByUid" };
+            foreach (var pair in types)
+            {
+                var blocking = pair.Blocking.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+                var asyncMethods = pair.Async.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+                foreach (string operation in operations)
+                {
+                    Assert.That(blocking.Any(method => method.Name == operation), Is.True, pair.Blocking.Name + "." + operation);
+                    Assert.That(blocking.Any(method => method.Name == operation + "Async"), Is.False, pair.Blocking.Name + "." + operation);
+                    Assert.That(asyncMethods.Any(method => method.Name == operation + "Async"), Is.True, pair.Async.Name + "." + operation);
+                    Assert.That(asyncMethods.Any(method => method.Name == operation), Is.False, pair.Async.Name + "." + operation);
+                }
+                Assert.That(blocking.Where(method => method.Name == "LoadWhere").Any(method => method.GetParameters()[0].ParameterType == typeof(string)), Is.False);
+                Assert.That(asyncMethods.Where(method => method.Name == "LoadWhereAsync").Any(method => method.GetParameters()[0].ParameterType == typeof(string)), Is.False);
+                int concrete = pair.Blocking == typeof(Datastore.Manipulation.Sync.Person) ? 1 : 0;
+                foreach (var expected in new[] { ("Load", 1 + concrete), ("GetAll", 3), ("LoadWhere", 2 + 2 * concrete), ("Search", 3), ("FromQuery", 1 + concrete) })
+                {
+                    Assert.That(blocking.Count(method => method.Name == expected.Item1), Is.EqualTo(expected.Item2), pair.Blocking.Name + "." + expected.Item1);
+                    Assert.That(asyncMethods.Count(method => method.Name == expected.Item1 + "Async"), Is.EqualTo(expected.Item2), pair.Async.Name + "." + expected.Item1);
+                }
+                if (concrete == 0)
+                {
+                    Assert.That(blocking.Any(method => method.Name == "ForceDelete"), Is.True);
+                    Assert.That(blocking.Any(method => method.Name == "ForceDeleteAsync"), Is.False);
+                    Assert.That(asyncMethods.Any(method => method.Name == "ForceDeleteAsync"), Is.True);
+                    Assert.That(asyncMethods.Any(method => method.Name == "ForceDelete"), Is.False);
+                }
+            }
+        }
+
+        [Test]
         public void DisplayPropertyUsesPriorityInheritanceAndDeterministicTies()
         {
             DisplayModel model = DisplayModel.Model;

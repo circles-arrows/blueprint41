@@ -105,7 +105,24 @@ namespace Datastore.Manipulation.Async
 
             RegisterQuery(name, compiled);
         }
+        public new static Task<Rating> LoadAsync(System.String key) => OGM<Rating, Rating.RatingData, System.String>.LoadAsync(key);
+        public new static Task<Rating> LoadAsync(System.String key, bool locked) => OGM<Rating, Rating.RatingData, System.String>.LoadAsync(key, locked);
 
+        public new static Task<List<Rating>> GetAllAsync() => OGM<Rating, Rating.RatingData, System.String>.GetAllAsync();
+        public new static Task<List<Rating>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGM<Rating, Rating.RatingData, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<Rating>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Rating, Rating.RatingData, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Rating>> LoadWhereAsync(ICompiledQuery query) => OGM<Rating, Rating.RatingData, System.String>.LoadWhereAsync(query);
+        public new static Task<List<Rating>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGM<Rating, Rating.RatingData, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<Rating>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Rating, Rating.RatingData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, orderBy);
+        public new static Task<List<Rating>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Rating, Rating.RatingData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Rating>> SearchAsync(string text, params Property[] properties) => OGM<Rating, Rating.RatingData, System.String>.SearchAsync(text, properties);
+        public new static Task<List<Rating>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Rating, Rating.RatingData, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<Rating>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Rating, Rating.RatingData, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+
+        public new static Task<List<Rating>> FromQueryAsync(string name, params IParameter[] parameters) => OGM<Rating, Rating.RatingData, System.String>.FromQueryAsync(name, parameters);
+        public new static Task<List<Rating>> FromQueryAsync(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Rating, Rating.RatingData, System.String>.FromQueryAsync(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"Rating {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Code: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Code ?? "null")} }}";

@@ -77,7 +77,24 @@ namespace Datastore.Manipulation.Sync
 
             RegisterQuery(name, compiled);
         }
+        public new static Invoice Load(System.String key) => OGM<Invoice, Invoice.InvoiceData, System.String>.Load(key);
+        public new static Invoice Load(System.String key, bool locked) => OGM<Invoice, Invoice.InvoiceData, System.String>.Load(key, locked);
 
+        public new static List<Invoice> GetAll() => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAll();
+        public new static List<Invoice> GetAll(int page, int pageSize, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAll(page, pageSize, orderBy);
+        public new static List<Invoice> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAll(page, pageSize, ascending, orderBy);
+
+        public new static List<Invoice> LoadWhere(ICompiledQuery query) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query);
+        public new static List<Invoice> LoadWhere(ICompiledQuery query, params IParameter[] parameters) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query, parameters);
+        public new static List<Invoice> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query, parameters, page, pageSize, orderBy);
+        public new static List<Invoice> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static List<Invoice> Search(string text, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.Search(text, properties);
+        public new static List<Invoice> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.Search(text, page, pageSize, properties);
+        public new static List<Invoice> Search(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.Search(text, page, pageSize, ascending, properties);
+
+        public new static List<Invoice> FromQuery(string name, params IParameter[] parameters) => OGM<Invoice, Invoice.InvoiceData, System.String>.FromQuery(name, parameters);
+        public new static List<Invoice> FromQuery(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.FromQuery(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"Invoice {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Title: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Title ?? "null")} }}";

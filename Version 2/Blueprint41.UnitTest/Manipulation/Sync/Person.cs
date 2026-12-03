@@ -87,7 +87,24 @@ namespace Datastore.Manipulation.Sync
 
             RegisterQuery(name, compiled);
         }
+        public new static Person Load(System.String key) => OGM<Person, Person.PersonData, System.String>.Load(key);
+        public new static Person Load(System.String key, bool locked) => OGM<Person, Person.PersonData, System.String>.Load(key, locked);
 
+        public new static List<Person> GetAll() => OGM<Person, Person.PersonData, System.String>.GetAll();
+        public new static List<Person> GetAll(int page, int pageSize, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.GetAll(page, pageSize, orderBy);
+        public new static List<Person> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.GetAll(page, pageSize, ascending, orderBy);
+
+        public new static List<Person> LoadWhere(ICompiledQuery query) => OGM<Person, Person.PersonData, System.String>.LoadWhere(query);
+        public new static List<Person> LoadWhere(ICompiledQuery query, params IParameter[] parameters) => OGM<Person, Person.PersonData, System.String>.LoadWhere(query, parameters);
+        public new static List<Person> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.LoadWhere(query, parameters, page, pageSize, orderBy);
+        public new static List<Person> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.LoadWhere(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static List<Person> Search(string text, params Property[] properties) => OGM<Person, Person.PersonData, System.String>.Search(text, properties);
+        public new static List<Person> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Person, Person.PersonData, System.String>.Search(text, page, pageSize, properties);
+        public new static List<Person> Search(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Person, Person.PersonData, System.String>.Search(text, page, pageSize, ascending, properties);
+
+        public new static List<Person> FromQuery(string name, params IParameter[] parameters) => OGM<Person, Person.PersonData, System.String>.FromQuery(name, parameters);
+        public new static List<Person> FromQuery(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Person, Person.PersonData, System.String>.FromQuery(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"Person {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";

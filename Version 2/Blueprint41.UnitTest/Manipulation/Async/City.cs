@@ -95,7 +95,24 @@ namespace Datastore.Manipulation.Async
 
             RegisterQuery(name, compiled);
         }
+        public new static Task<City> LoadAsync(System.String key) => OGM<City, City.CityData, System.String>.LoadAsync(key);
+        public new static Task<City> LoadAsync(System.String key, bool locked) => OGM<City, City.CityData, System.String>.LoadAsync(key, locked);
 
+        public new static Task<List<City>> GetAllAsync() => OGM<City, City.CityData, System.String>.GetAllAsync();
+        public new static Task<List<City>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGM<City, City.CityData, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<City>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<City, City.CityData, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+
+        public new static Task<List<City>> LoadWhereAsync(ICompiledQuery query) => OGM<City, City.CityData, System.String>.LoadWhereAsync(query);
+        public new static Task<List<City>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGM<City, City.CityData, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<City>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<City, City.CityData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, orderBy);
+        public new static Task<List<City>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<City, City.CityData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static Task<List<City>> SearchAsync(string text, params Property[] properties) => OGM<City, City.CityData, System.String>.SearchAsync(text, properties);
+        public new static Task<List<City>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<City, City.CityData, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<City>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<City, City.CityData, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+
+        public new static Task<List<City>> FromQueryAsync(string name, params IParameter[] parameters) => OGM<City, City.CityData, System.String>.FromQueryAsync(name, parameters);
+        public new static Task<List<City>> FromQueryAsync(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<City, City.CityData, System.String>.FromQueryAsync(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"City {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";

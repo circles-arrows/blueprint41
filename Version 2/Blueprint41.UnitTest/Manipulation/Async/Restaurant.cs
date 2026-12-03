@@ -83,7 +83,24 @@ namespace Datastore.Manipulation.Async
 
             RegisterQuery(name, compiled);
         }
+        public new static Task<Restaurant> LoadAsync(System.String key) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.LoadAsync(key);
+        public new static Task<Restaurant> LoadAsync(System.String key, bool locked) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.LoadAsync(key, locked);
 
+        public new static Task<List<Restaurant>> GetAllAsync() => OGM<Restaurant, Restaurant.RestaurantData, System.String>.GetAllAsync();
+        public new static Task<List<Restaurant>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<Restaurant>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Restaurant>> LoadWhereAsync(ICompiledQuery query) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.LoadWhereAsync(query);
+        public new static Task<List<Restaurant>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<Restaurant>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, orderBy);
+        public new static Task<List<Restaurant>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Restaurant>> SearchAsync(string text, params Property[] properties) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.SearchAsync(text, properties);
+        public new static Task<List<Restaurant>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<Restaurant>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+
+        public new static Task<List<Restaurant>> FromQueryAsync(string name, params IParameter[] parameters) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.FromQueryAsync(name, parameters);
+        public new static Task<List<Restaurant>> FromQueryAsync(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Restaurant, Restaurant.RestaurantData, System.String>.FromQueryAsync(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"Restaurant {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Name: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Name ?? "null")} }}";

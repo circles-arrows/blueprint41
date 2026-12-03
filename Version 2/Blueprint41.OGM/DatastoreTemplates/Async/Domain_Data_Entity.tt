@@ -258,7 +258,31 @@ if (!DALModel.IsAbstract)
 
             RegisterQuery(name, compiled);
         }
+<#
+        if (!DALModel.IsAbstract)
+        {
+#>
+        public new static Task<<#= DALModel.ClassName #>> LoadAsync(<#= DALModel.Key.SystemReturnType #> key) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.LoadAsync(key);
+        public new static Task<<#= DALModel.ClassName #>> LoadAsync(<#= DALModel.Key.SystemReturnType #> key, bool locked) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.LoadAsync(key, locked);
 
+        public new static Task<List<<#= DALModel.ClassName #>>> GetAllAsync() => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.GetAllAsync();
+        public new static Task<List<<#= DALModel.ClassName #>>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<<#= DALModel.ClassName #>>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.GetAllAsync(page, pageSize, ascending, orderBy);
+
+        public new static Task<List<<#= DALModel.ClassName #>>> LoadWhereAsync(ICompiledQuery query) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.LoadWhereAsync(query);
+        public new static Task<List<<#= DALModel.ClassName #>>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.LoadWhereAsync(query, parameters);
+        public new static Task<List<<#= DALModel.ClassName #>>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.LoadWhereAsync(query, parameters, page, pageSize, orderBy);
+        public new static Task<List<<#= DALModel.ClassName #>>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.LoadWhereAsync(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static Task<List<<#= DALModel.ClassName #>>> SearchAsync(string text, params Property[] properties) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.SearchAsync(text, properties);
+        public new static Task<List<<#= DALModel.ClassName #>>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<<#= DALModel.ClassName #>>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.SearchAsync(text, page, pageSize, ascending, properties);
+
+        public new static Task<List<<#= DALModel.ClassName #>>> FromQueryAsync(string name, params IParameter[] parameters) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.FromQueryAsync(name, parameters);
+        public new static Task<List<<#= DALModel.ClassName #>>> FromQueryAsync(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<<#= DALModel.ClassName #>, <#= DALModel.ClassName #>.<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>.FromQueryAsync(name, parameters, page, size, ascending, orderBy);
+<#
+        }
+#>
         public override string ToString()
         {
 <#

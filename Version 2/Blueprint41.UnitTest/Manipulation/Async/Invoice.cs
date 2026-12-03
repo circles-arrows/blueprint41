@@ -80,7 +80,24 @@ namespace Datastore.Manipulation.Async
 
             RegisterQuery(name, compiled);
         }
+        public new static Task<Invoice> LoadAsync(System.String key) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadAsync(key);
+        public new static Task<Invoice> LoadAsync(System.String key, bool locked) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadAsync(key, locked);
 
+        public new static Task<List<Invoice>> GetAllAsync() => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAllAsync();
+        public new static Task<List<Invoice>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<Invoice>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Invoice>> LoadWhereAsync(ICompiledQuery query) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhereAsync(query);
+        public new static Task<List<Invoice>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<Invoice>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, orderBy);
+        public new static Task<List<Invoice>> LoadWhereAsync(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhereAsync(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static Task<List<Invoice>> SearchAsync(string text, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.SearchAsync(text, properties);
+        public new static Task<List<Invoice>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<Invoice>> SearchAsync(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+
+        public new static Task<List<Invoice>> FromQueryAsync(string name, params IParameter[] parameters) => OGM<Invoice, Invoice.InvoiceData, System.String>.FromQueryAsync(name, parameters);
+        public new static Task<List<Invoice>> FromQueryAsync(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.FromQueryAsync(name, parameters, page, size, ascending, orderBy);
         public override string ToString()
         {
             return $"Invoice {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Title: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Title ?? "null")} }}";

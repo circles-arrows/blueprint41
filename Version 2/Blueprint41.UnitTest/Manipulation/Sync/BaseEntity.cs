@@ -51,13 +51,25 @@ namespace Datastore.Manipulation.Sync
             Register.Types();
         }
 
+        public new static IBaseEntity Load(System.String key) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.Load(key);
+        public new static List<IBaseEntity> GetAll() => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.GetAll();
+        public new static List<IBaseEntity> GetAll(int page, int pageSize, params Property[] orderBy) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.GetAll(page, pageSize, orderBy);
+        public new static List<IBaseEntity> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.GetAll(page, pageSize, ascending, orderBy);
+        public new static List<IBaseEntity> LoadWhere(ICompiledQuery query) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.LoadWhere(query);
+        public new static List<IBaseEntity> LoadWhere(ICompiledQuery query, params IParameter[] parameters) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.LoadWhere(query, parameters);
+        public new static List<IBaseEntity> Search(string text, params Property[] properties) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.Search(text, properties);
+        public new static List<IBaseEntity> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.Search(text, page, pageSize, properties);
+        public new static List<IBaseEntity> Search(string text, int page, int pageSize, bool ascending, params Property[] properties) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.Search(text, page, pageSize, ascending, properties);
+        public new static List<IBaseEntity> FromQuery(string name, params IParameter[] parameters) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.FromQuery(name, parameters);
+        public new static void ForceDelete(System.String key) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.ForceDelete(key);
+
         protected override void RegisterGeneratedStoredQueries()
         {
             AdditionalGeneratedStoredQueries();
         }
         public static IBaseEntity LoadByUid(System.String uid)
         {
-            return FromQuery(nameof(LoadByUid), new Parameter(Param0, uid)).FirstOrDefault();
+            return LoadByProperty(Members.Uid, uid);
         }
         partial void AdditionalGeneratedStoredQueries();
 

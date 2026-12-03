@@ -53,13 +53,25 @@ namespace Datastore.Manipulation.Async
             Register.Types();
         }
 
+        public new static Task<IBaseEntity> LoadAsync(System.String key) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.LoadAsync(key);
+        public new static Task<List<IBaseEntity>> GetAllAsync() => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.GetAllAsync();
+        public new static Task<List<IBaseEntity>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<IBaseEntity>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+        public new static Task<List<IBaseEntity>> LoadWhereAsync(ICompiledQuery query) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.LoadWhereAsync(query);
+        public new static Task<List<IBaseEntity>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<IBaseEntity>> SearchAsync(string text, params Property[] properties) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.SearchAsync(text, properties);
+        public new static Task<List<IBaseEntity>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<IBaseEntity>> SearchAsync(string text, int page, int pageSize, bool ascending, params Property[] properties) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+        public new static Task<List<IBaseEntity>> FromQueryAsync(string name, params IParameter[] parameters) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.FromQueryAsync(name, parameters);
+        public new static Task ForceDeleteAsync(System.String key) => OGMAbstractImpl<BaseEntity, IBaseEntity, System.String>.ForceDeleteAsync(key);
+
         protected override void RegisterGeneratedStoredQueries()
         {
             AdditionalGeneratedStoredQueries();
         }
-        public static IBaseEntity LoadByUid(System.String uid)
+        public static async Task<IBaseEntity> LoadByUidAsync(System.String uid)
         {
-            return FromQuery(nameof(LoadByUid), new Parameter(Param0, uid)).FirstOrDefault();
+            return await LoadByPropertyAsync(Members.Uid, uid).ConfigureAwait(false);
         }
         partial void AdditionalGeneratedStoredQueries();
 

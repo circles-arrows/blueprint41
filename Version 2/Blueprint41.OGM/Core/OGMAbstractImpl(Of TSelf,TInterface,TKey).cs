@@ -25,21 +25,53 @@ namespace Blueprint41.Core
         protected const string Param8 = "P8";
         protected const string Param9 = "P9";
 
-        public static TInterface? Load(TKey key)
+        protected static TInterface? Load(TKey key)
         {
             EnsureStaticFlavor(false);
+            ValidateKey();
 
+            if (key is null)
+                return default;
+
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key!.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).FirstOrDefault();
+        }
+
+        protected static async Task<TInterface?> LoadAsync(TKey key)
+        {
+            EnsureStaticFlavor(true);
+            ValidateKey();
+
+            if (key is null)
+                return default;
+
+            var items = await TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key!.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).ConfigureAwait(false);
+            return items.FirstOrDefault();
+        }
+
+        private static void ValidateKey()
+        {
             if (Entity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
             if (Entity.Key.IndexType != IndexType.Unique)
                 throw new NotSupportedException("The key is not marked unique for the abstract base type, please load the entity via its concrete sub type instead.");
-
-            if (key is null)
-                return default;
-
-            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).FirstOrDefault();
         }
+
+        protected static TInterface? LoadByProperty(Property property, object? value)
+        {
+            EnsureStaticFlavor(false);
+            object? storedValue = value is null ? null : Entity.Parent.PersistenceProvider.ConvertToStoredType(value.GetType(), value);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", property.Name), new IParameter[] { new KeyParameter(storedValue) }, 0, -1, true).FirstOrDefault();
+        }
+
+        protected static async Task<TInterface?> LoadByPropertyAsync(Property property, object? value)
+        {
+            EnsureStaticFlavor(true);
+            object? storedValue = value is null ? null : Entity.Parent.PersistenceProvider.ConvertToStoredType(value.GetType(), value);
+            var items = await TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TInterface>(Entity, string.Format("{{0}}.{0} = $key", property.Name), new IParameter[] { new KeyParameter(storedValue) }, 0, -1, true).ConfigureAwait(false);
+            return items.FirstOrDefault();
+        }
+
         internal static OGM? Map(driver.NodeResult node, string cypher, Dictionary<string, object?>? parameters, NodeMapping mappingMode, EntityFlavor flavor)
         {
             Entity? entity = Entity.Parent.GetEntity(node.Labels);
@@ -81,65 +113,84 @@ namespace Blueprint41.Core
             return instance;
         }
 
-        public static List<TInterface> GetAll()
+        protected static List<TInterface> GetAll()
         {
             EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAll<TInterface>(Entity);
         }
-        public static List<TInterface> GetAll(int page, int pageSize, params Property[] orderBy)
-        {
-            return GetAll(page, pageSize, true, orderBy);
-        }
-        public static List<TInterface> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy)
+        protected static List<TInterface> GetAll(int page, int pageSize, params Property[] orderBy) => GetAll(page, pageSize, true, orderBy);
+        protected static List<TInterface> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAll<TInterface>(Entity, page, pageSize, ascending, orderBy);
         }
-
-        [Obsolete("This method will be made internal in the next release.", false)]
-        public static List<TInterface> LoadWhere(string conditions, IParameter[] parameters)
+        protected static Task<List<TInterface>> GetAllAsync()
         {
+            EnsureStaticFlavor(true);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAllAsync<TInterface>(Entity);
+        }
+        protected static Task<List<TInterface>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => GetAllAsync(page, pageSize, true, orderBy);
+        protected static Task<List<TInterface>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy)
+        {
+            EnsureStaticFlavor(true);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.GetAllAsync<TInterface>(Entity, page, pageSize, ascending, orderBy);
+        }
+
+        internal static List<TInterface> LoadWhere(string conditions, IParameter[] parameters)
+        {
+            EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, conditions, parameters, 0, 0);
         }
-        [Obsolete("This method will be made internal in the next release.", false)]
-        public static List<TInterface> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, params Property[] orderBy)
-        {
-            return LoadWhere(conditions, parameters, page, pageSize, true, orderBy);
-        }
-        [Obsolete("This method will be made internal in the next release.", false)]
-        public static List<TInterface> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
+        internal static List<TInterface> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => LoadWhere(conditions, parameters, page, pageSize, true, orderBy);
+        internal static List<TInterface> LoadWhere(string conditions, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
         {
             EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, conditions, parameters, page, pageSize, ascending, orderBy);
         }
-        public static List<TInterface> LoadWhere(ICompiledQuery query)
-        {
-            return LoadWhere(query, new IParameter[0]);
-        }
-        public static List<TInterface> LoadWhere(ICompiledQuery query, params IParameter[] parameters)
+        protected static List<TInterface> LoadWhere(ICompiledQuery query) => LoadWhere(query, new IParameter[0]);
+        protected static List<TInterface> LoadWhere(ICompiledQuery query, params IParameter[] parameters)
         {
             EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, query, parameters);
         }
+        protected static Task<List<TInterface>> LoadWhereAsync(ICompiledQuery query) => LoadWhereAsync(query, new IParameter[0]);
+        protected static Task<List<TInterface>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters)
+        {
+            EnsureStaticFlavor(true);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TInterface>(Entity, query, parameters);
+        }
 
-        public static List<TInterface> Search(string text, params Property[] properties)
+        protected static List<TInterface> Search(string text, params Property[] properties)
         {
             EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.Search<TInterface>(Entity, text, properties);
         }
-        public static List<TInterface> Search(string text, int page = 0, int pageSize = 0, params Property[] properties)
-        {
-            return Search(text, page, pageSize, true, properties);
-        }
-        public static List<TInterface> Search(string text, int page, int pageSize, bool ascending, params Property[] properties)
+        protected static List<TInterface> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => Search(text, page, pageSize, true, properties);
+        protected static List<TInterface> Search(string text, int page, int pageSize, bool ascending, params Property[] properties)
         {
             EnsureStaticFlavor(false);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.Search<TInterface>(Entity, text, properties, page, pageSize, ascending, properties);
         }
+        protected static Task<List<TInterface>> SearchAsync(string text, params Property[] properties)
+        {
+            EnsureStaticFlavor(true);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.SearchAsync<TInterface>(Entity, text, properties);
+        }
+        protected static Task<List<TInterface>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => SearchAsync(text, page, pageSize, true, properties);
+        protected static Task<List<TInterface>> SearchAsync(string text, int page, int pageSize, bool ascending, params Property[] properties)
+        {
+            EnsureStaticFlavor(true);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.SearchAsync<TInterface>(Entity, text, properties, page, pageSize, ascending, properties);
+        }
 
-        public static void ForceDelete(TKey key)
+        protected static void ForceDelete(TKey key)
         {
             TInterface? instance = Load(key);
+            instance?.Delete(true);
+        }
+        protected static async Task ForceDeleteAsync(TKey key)
+        {
+            TInterface? instance = await LoadAsync(key).ConfigureAwait(false);
             instance?.Delete(true);
         }
 
@@ -183,12 +234,21 @@ namespace Blueprint41.Core
 
             StoredQueries!.Add(name, query);
         }
-        public static List<TInterface> FromQuery(string name, params IParameter[] parameters)
+        protected static List<TInterface> FromQuery(string name, params IParameter[] parameters)
         {
+            EnsureStaticFlavor(false);
             InitializeStoredQueries();
 
             ICompiledQuery query = StoredQueries![name];
             return LoadWhere(query, parameters);
+        }
+        protected static Task<List<TInterface>> FromQueryAsync(string name, params IParameter[] parameters)
+        {
+            EnsureStaticFlavor(true);
+            InitializeStoredQueries();
+
+            ICompiledQuery query = StoredQueries![name];
+            return LoadWhereAsync(query, parameters);
         }
 
         private static void InitializeStoredQueries()

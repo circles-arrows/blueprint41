@@ -50,33 +50,46 @@ namespace Datastore.Manipulation.Async
             Register.Types();
         }
 
+        public new static Task<IDocument> LoadAsync(System.String key) => OGMAbstractImpl<Document, IDocument, System.String>.LoadAsync(key);
+        public new static Task<List<IDocument>> GetAllAsync() => OGMAbstractImpl<Document, IDocument, System.String>.GetAllAsync();
+        public new static Task<List<IDocument>> GetAllAsync(int page, int pageSize, params Property[] orderBy) => OGMAbstractImpl<Document, IDocument, System.String>.GetAllAsync(page, pageSize, orderBy);
+        public new static Task<List<IDocument>> GetAllAsync(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGMAbstractImpl<Document, IDocument, System.String>.GetAllAsync(page, pageSize, ascending, orderBy);
+        public new static Task<List<IDocument>> LoadWhereAsync(ICompiledQuery query) => OGMAbstractImpl<Document, IDocument, System.String>.LoadWhereAsync(query);
+        public new static Task<List<IDocument>> LoadWhereAsync(ICompiledQuery query, params IParameter[] parameters) => OGMAbstractImpl<Document, IDocument, System.String>.LoadWhereAsync(query, parameters);
+        public new static Task<List<IDocument>> SearchAsync(string text, params Property[] properties) => OGMAbstractImpl<Document, IDocument, System.String>.SearchAsync(text, properties);
+        public new static Task<List<IDocument>> SearchAsync(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGMAbstractImpl<Document, IDocument, System.String>.SearchAsync(text, page, pageSize, properties);
+        public new static Task<List<IDocument>> SearchAsync(string text, int page, int pageSize, bool ascending, params Property[] properties) => OGMAbstractImpl<Document, IDocument, System.String>.SearchAsync(text, page, pageSize, ascending, properties);
+        public new static Task<List<IDocument>> FromQueryAsync(string name, params IParameter[] parameters) => OGMAbstractImpl<Document, IDocument, System.String>.FromQueryAsync(name, parameters);
+        public new static Task ForceDeleteAsync(System.String key) => OGMAbstractImpl<Document, IDocument, System.String>.ForceDeleteAsync(key);
+
         protected override void RegisterGeneratedStoredQueries()
         {
             #region LoadByKeys
-            
-            RegisterQuery(nameof(LoadByKeys), (query, alias) => query.
+
+            RegisterQuery(nameof(LoadByKeysAsync), (query, alias) => query.
                 Where(alias.Uid.In(Parameter.New<System.String>(Param0))));
 
             #endregion
 
 
-            #region LoadByUid
+            #region LoadByUidAsync
 
-            RegisterQuery(nameof(LoadByUid), (query, alias) => query.
+            RegisterQuery(nameof(LoadByUidAsync), (query, alias) => query.
                 Where(alias.Uid == Parameter.New<System.String>(Param0)));
 
             #endregion
             AdditionalGeneratedStoredQueries();
         }
-        public static IDocument LoadByUid(System.String uid)
+        public static async Task<IDocument> LoadByUidAsync(System.String uid)
         {
-            return FromQuery(nameof(LoadByUid), new Parameter(Param0, uid)).FirstOrDefault();
+            return (await FromQueryAsync(nameof(LoadByUidAsync), new Parameter(Param0, uid)).ConfigureAwait(false)).FirstOrDefault();
         }
         partial void AdditionalGeneratedStoredQueries();
+
         
-        public static Dictionary<System.String, IDocument> LoadByKeys(IEnumerable<System.String> uids)
+        public static async Task<Dictionary<System.String, IDocument>> LoadByKeysAsync(IEnumerable<System.String> uids)
         {
-            return FromQuery(nameof(LoadByKeys), new Parameter(Param0, uids.ToArray(), typeof(System.String))).ToDictionary(item=> item.Uid, item => item);
+            return (await FromQueryAsync(nameof(LoadByKeysAsync), new Parameter(Param0, uids.ToArray(), typeof(System.String))).ConfigureAwait(false)).ToDictionary(item=> item.Uid, item => item);
         }
 
         protected static void RegisterQuery(string name, Func<IMatchQuery, q.DocumentAlias, IWhereQuery> query)

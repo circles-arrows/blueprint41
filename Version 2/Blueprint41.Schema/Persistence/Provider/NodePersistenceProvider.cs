@@ -275,23 +275,40 @@ namespace Blueprint41.Persistence
             }
         }
 
+        private static void AppendNodeMatch(StringBuilder sb, Entity entity, string conditions)
+        {
+            if (entity.IsVirtual)
+            {
+                string[] labels = entity.GetDbNames("node");
+                sb.Append("MATCH (node) WHERE (");
+                sb.Append(labels.Length == 0 ? "false" : string.Join(" OR ", labels));
+                sb.Append(")");
+            }
+            else
+            {
+                sb.Append("MATCH (node:");
+                sb.Append(entity.Label.Name);
+                sb.Append(")");
+            }
+
+            if (!string.IsNullOrEmpty(conditions))
+            {
+                sb.Append(entity.IsVirtual ? " AND (" : " WHERE ");
+                sb.AppendFormat(conditions, "node");
+                if (entity.IsVirtual)
+                    sb.Append(")");
+            }
+
+            sb.Append(" RETURN node");
+        }
+
         public List<T> LoadWhere<T>(Entity entity, string conditions, IParameter[]? parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)
             where T : class, OGM
         {
             TransactionBase trans = TransactionBase.RunningTransaction;
 
             StringBuilder sb = new StringBuilder();
-            sb.Append("MATCH (node:");
-            sb.Append(entity.Label.Name);
-            sb.Append(")");
-
-            if (!string.IsNullOrEmpty(conditions))
-            {
-                sb.Append(" WHERE ");
-                sb.AppendFormat(conditions, "node");
-            }
-
-            sb.Append(" RETURN node");
+            AppendNodeMatch(sb, entity, conditions);
 
             if (orderBy is not null && orderBy.Length != 0)
             {
@@ -784,17 +801,7 @@ namespace Blueprint41.Persistence
             TransactionBase trans = TransactionBase.RunningTransaction;
 
             StringBuilder sb = new StringBuilder();
-            sb.Append("MATCH (node:");
-            sb.Append(entity.Label.Name);
-            sb.Append(")");
-
-            if (!string.IsNullOrEmpty(conditions))
-            {
-                sb.Append(" WHERE ");
-                sb.AppendFormat(conditions, "node");
-            }
-
-            sb.Append(" RETURN node");
+            AppendNodeMatch(sb, entity, conditions);
 
             if (orderBy is not null && orderBy.Length != 0)
             {
@@ -911,6 +918,7 @@ namespace Blueprint41.Persistence
                     wrapper.SetData((Dictionary<string, object?>)node.Properties);
                     wrapper.PersistenceState = PersistenceState.Loaded;
                     wrapper.OriginalPersistenceState = PersistenceState.Loaded;
+                    trans.Register(concrete.Name, EntityFlavor.Async, wrapper, true);
                 }
                 else
                 {

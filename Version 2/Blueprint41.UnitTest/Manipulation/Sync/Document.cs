@@ -48,6 +48,18 @@ namespace Datastore.Manipulation.Sync
             Register.Types();
         }
 
+        public new static IDocument Load(System.String key) => OGMAbstractImpl<Document, IDocument, System.String>.Load(key);
+        public new static List<IDocument> GetAll() => OGMAbstractImpl<Document, IDocument, System.String>.GetAll();
+        public new static List<IDocument> GetAll(int page, int pageSize, params Property[] orderBy) => OGMAbstractImpl<Document, IDocument, System.String>.GetAll(page, pageSize, orderBy);
+        public new static List<IDocument> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGMAbstractImpl<Document, IDocument, System.String>.GetAll(page, pageSize, ascending, orderBy);
+        public new static List<IDocument> LoadWhere(ICompiledQuery query) => OGMAbstractImpl<Document, IDocument, System.String>.LoadWhere(query);
+        public new static List<IDocument> LoadWhere(ICompiledQuery query, params IParameter[] parameters) => OGMAbstractImpl<Document, IDocument, System.String>.LoadWhere(query, parameters);
+        public new static List<IDocument> Search(string text, params Property[] properties) => OGMAbstractImpl<Document, IDocument, System.String>.Search(text, properties);
+        public new static List<IDocument> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGMAbstractImpl<Document, IDocument, System.String>.Search(text, page, pageSize, properties);
+        public new static List<IDocument> Search(string text, int page, int pageSize, bool ascending, params Property[] properties) => OGMAbstractImpl<Document, IDocument, System.String>.Search(text, page, pageSize, ascending, properties);
+        public new static List<IDocument> FromQuery(string name, params IParameter[] parameters) => OGMAbstractImpl<Document, IDocument, System.String>.FromQuery(name, parameters);
+        public new static void ForceDelete(System.String key) => OGMAbstractImpl<Document, IDocument, System.String>.ForceDelete(key);
+
         protected override void RegisterGeneratedStoredQueries()
         {
             #region LoadByKeys

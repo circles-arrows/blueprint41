@@ -247,7 +247,7 @@ Generated `ToString()` reads the key and `Entity.DisplayProperty` directly from 
 
 Entities are transaction-bound persistence objects, not supported serialization targets. Applications should map explicitly loaded data to DTOs rather than depend on reflection serializers or an accidental lazy-loaded graph.
 
-Abstract entities and interfaces are generated as an interface plus an `OGMAbstractImpl<TSelf,TInterface,TKey>` class with static load/query helpers.
+Abstract entities and interfaces are generated as an interface plus an `OGMAbstractImpl<TSelf,TInterface,TKey>` class with static load/query helpers. Concrete types implement the interface, not the abstract helper class. Both concrete and abstract generated classes expose only their own flavor's static loading and query methods; the shared implementations are protected and retain flavor checks. Raw-string `LoadWhere` overloads are internal. Abstract static `ForceDelete(key)` / `ForceDeleteAsync(key)` first load the object, then flag it for deletion on flush or commit.
 
 Relationship properties are exposed as:
 - Lookups: `person.City` / `await person.GetCityAsync()`, with time-dependent overloads that take a moment.
