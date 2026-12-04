@@ -22,11 +22,11 @@ namespace Blueprint41.UnitTest.Tests
 
             var args = (TransactionCompletedEventArgs)Activator.CreateInstance(
                 typeof(TransactionCompletedEventArgs), BindingFlags.Instance | BindingFlags.NonPublic,
-                null, new object[] { EventTypeEnum.OnCommit, state }, null)!;
+                null, new object[] { EventTypeEnum.OnAfterCommit, state }, null)!;
 
             Assert.That(allocations, Is.EqualTo(0));
             Assert.That(typeof(TransactionCompletedEventArgs).GetProperty("Transaction"), Is.Null);
-            Assert.That(args.EventType, Is.EqualTo(EventTypeEnum.OnCommit));
+            Assert.That(args.EventType, Is.EqualTo(EventTypeEnum.OnAfterCommit));
 
             args.TransactionData["key"] = "value";
             Assert.That(allocations, Is.EqualTo(1));

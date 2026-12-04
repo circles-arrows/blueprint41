@@ -52,3 +52,7 @@ No proposal is needed for:
 - enums.
 
 **New methods on existing types** need no proposal when their location follows naturally from the caller and callee, for example next to the data they use or on the type whose behavior they extend. Only when the location does not feel natural, do a quick search for better candidates and pick the best one. If that choice changes the design noticeably, mention it with a one-line reason.
+
+## Avoid defensive changes without evidence
+
+Make decisions based on verified requirements and concrete risks, not hypothetical compatibility concerns. Do not retain obsolete values, code paths, abstractions, or concepts merely to minimize the diff or avoid renumbering; unused remnants create conceptual debt and can make the design more fragile. Before preserving behavior or adding a guard, identify the actual compatibility contract or failure mode it protects. If none is established, prefer the simpler design that removes the obsolete concept, and validate the resulting behavior with focused tests or a build as appropriate.

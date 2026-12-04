@@ -7,7 +7,6 @@ namespace Blueprint41.Events
     {
         OnNew,
         OnBegin,
-        OnCommit,
         OnAfterCommit,
         OnAfterRollback,
         OnBeforeFlush,
