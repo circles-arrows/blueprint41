@@ -393,8 +393,8 @@ namespace Datastore.Manipulation.Sync
                     {
                         if (!onNewIsRegistered)
                         {
-                            Entity.Events.OnNew -= onNewProxy;
-                            Entity.Events.OnNew += onNewProxy;
+                            Entity.Events.OnNewBlocking -= onNewProxy;
+                            Entity.Events.OnNewBlocking += onNewProxy;
                             onNewIsRegistered = true;
                         }
                         onNew += value;
@@ -407,7 +407,7 @@ namespace Datastore.Manipulation.Sync
                         onNew -= value;
                         if (onNew is null && onNewIsRegistered)
                         {
-                            Entity.Events.OnNew -= onNewProxy;
+                            Entity.Events.OnNewBlocking -= onNewProxy;
                             onNewIsRegistered = false;
                         }
                     }

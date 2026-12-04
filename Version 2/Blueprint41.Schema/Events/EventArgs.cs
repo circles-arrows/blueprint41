@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -24,19 +25,37 @@ namespace Blueprint41.Events
 {
     public sealed class TransactionEventArgs
     {
-        private TransactionEventArgs(EventTypeEnum eventType, TransactionBase sender)
+        private TransactionEventArgs(EventTypeEnum eventType, TransactionBase sender, IReadOnlyList<OGM>? pendingEntities)
         {
             Transaction = sender;
             EventType = eventType;
+            PendingEntities = pendingEntities ?? Array.Empty<OGM>();
         }
 
-        public TransactionBase? Transaction { get; private set; }
+        public TransactionBase Transaction { get; private set; }
         public EventTypeEnum EventType { get; private set; }
+        public ConcurrentDictionary<string, object> TransactionData => Transaction.TransactionData;
+        public IReadOnlyList<OGM> PendingEntities { get; }
 
-        internal static TransactionEventArgs CreateInstance(EventTypeEnum eventType, TransactionBase trans) => new TransactionEventArgs(eventType, trans);
+        internal static TransactionEventArgs CreateInstance(EventTypeEnum eventType, TransactionBase trans, IReadOnlyList<OGM>? pendingEntities = null) => new TransactionEventArgs(eventType, trans, pendingEntities);
 
         public Type SenderType => typeof(TransactionBase);
     }
+
+    public sealed class TransactionCompletedEventArgs
+    {
+        private readonly Lazy<ConcurrentDictionary<string, object>> transactionData;
+
+        internal TransactionCompletedEventArgs(EventTypeEnum eventType, Lazy<ConcurrentDictionary<string, object>> transactionData)
+        {
+            EventType = eventType;
+            this.transactionData = transactionData;
+        }
+
+        public EventTypeEnum EventType { get; }
+        public ConcurrentDictionary<string, object> TransactionData => transactionData.Value;
+    }
+
     public abstract class EntityEventArgs
     {
         protected EntityEventArgs(OgmClass sender)

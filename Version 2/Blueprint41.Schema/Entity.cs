@@ -983,14 +983,25 @@ namespace Blueprint41
         /// <summary>
         /// True when a OnNew event is registered
         /// </summary>
-        bool IEntityEvents.HasRegisteredOnNewHandlers { get { return onNew is not null; } }
+        bool IEntityEvents.HasRegisteredOnNewHandlers => onNew is not null || onNewBlocking is not null || onNewAsync is not null;
+        bool IEntityEvents.RequireMatchingOnNewHandlers { get; set; } = true;
         /// <summary>
-        /// This event fires while instantiating the object
+        /// This event fires while instantiating a blocking object.
         /// </summary>
         event EventHandler<EntityEventArgs> IEntityEvents.OnNew
         {
             add { onNew += value; }
             remove { onNew -= value; }
+        }
+        event EventHandler<EntityEventArgs> IEntityEvents.OnNewBlocking
+        {
+            add { onNewBlocking += value; }
+            remove { onNewBlocking -= value; }
+        }
+        event EventHandler<EntityEventArgs> IEntityEvents.OnNewAsync
+        {
+            add { onNewAsync += value; }
+            remove { onNewAsync -= value; }
         }
         internal void RaiseOnNew(OgmClass sender, TransactionBase trans)
         {
@@ -998,13 +1009,24 @@ namespace Blueprint41
             if (!trans.FireEntityEvents)
                 return;
 
-            if (onNew is not null && !CanRaiseEvents(sender))
-                throw new NotSupportedException("Entity events are not supported for async entities yet.");
-
-            onNew?.Invoke(sender, args);
+            ValidateOnNewHandlers();
+            EventHandler<EntityEventArgs>? handler = sender.Flavor == EntityFlavor.Async ? onNewAsync : onNew + onNewBlocking;
+            if (handler is not null)
+                trans.InvokeOnNew(handler, sender, args);
         }
-        private static bool CanRaiseEvents(OgmClass sender) => sender.Flavor != EntityFlavor.Async;
+        internal void ValidateOnNewHandlers()
+        {
+            EventHandler<EntityEventArgs>? blocking = onNew + onNewBlocking;
+            EventHandler<EntityEventArgs>? asyncHandler = onNewAsync;
+            if (((IEntityEvents)this).RequireMatchingOnNewHandlers && (blocking is not null || asyncHandler is not null))
+            {
+                if ((RuntimeClassType.IsBlockingSet && blocking is null) || (RuntimeClassType.IsAsyncSet && asyncHandler is null))
+                    throw new InvalidOperationException($"OnNew handlers for {Name} must be registered for every generated flavor, or RequireMatchingOnNewHandlers must be disabled.");
+            }
+        }
         private EventHandler<EntityEventArgs>? onNew;
+        private EventHandler<EntityEventArgs>? onNewBlocking;
+        private EventHandler<EntityEventArgs>? onNewAsync;
 
         #endregion
 

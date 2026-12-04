@@ -92,7 +92,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(Document.FromQuery(nameof(Document.LoadByUid), new Parameter("P0", "910002")).Single(), Is.TypeOf<Invoice>());
                 Assert.That(BaseEntity.Load("910002"), Is.TypeOf<Invoice>());
                 Assert.That(BaseEntity.LoadByUid("910001"), Is.TypeOf<Picture>());
-                Assert.That(BaseEntity.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+                Assert.That(BaseEntity.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002", StaticLookup.StaticData.Code.C001, StaticLookup.StaticData.Code.C002, StaticLookup.StaticData.Code.line }));
                 var query = Cypher.Match(node.Document.Alias(out var doc)).Return(doc).Compile();
                 Assert.That(Document.LoadWhere(query).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
             }

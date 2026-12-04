@@ -93,7 +93,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                 Assert.That((await Document.FromQueryAsync(nameof(Document.LoadByUidAsync), new Parameter("P0", "910002"))).Single(), Is.TypeOf<Invoice>());
                 Assert.That(await BaseEntity.LoadAsync("910002"), Is.TypeOf<Invoice>());
                 Assert.That(await BaseEntity.LoadByUidAsync("910001"), Is.TypeOf<Picture>());
-                Assert.That((await BaseEntity.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+                Assert.That((await BaseEntity.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002", StaticLookup.StaticData.Code.C001, StaticLookup.StaticData.Code.C002, StaticLookup.StaticData.Code.line }));
                 var query = Cypher.Match(node.Document.Alias(out var doc)).Return(doc).Compile();
                 Assert.That((await Document.LoadWhereAsync(query)).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
             }

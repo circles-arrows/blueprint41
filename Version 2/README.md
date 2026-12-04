@@ -15,7 +15,7 @@ This folder contains version 2 of Blueprint41. The solution is `Blueprint41 vers
   - or schema version control + entities + type-safe queries.
 - **One package for every Neo4j driver version**: version 1 needed a separate package per Neo4j driver version; version 2 binds at runtime to the driver the application references.
 - **Multiple databases / models**: transactions are started for a model (`Transaction.Begin<MyModel>()` instead of v1's `Transaction.Begin()`), so an application can use several models, each connected to its own database.
-- **Simpler events**: only `OnNew`, `OnBegin` and `OnCommit` are kept (see below).
+- **Focused events**: entity initialization and transaction lifecycle events replace the fine-grained change events (see below).
 
 Planned work is listed in [ROADMAP.md](ROADMAP.md).
 
@@ -80,8 +80,16 @@ Data is read and changed inside an ambient session or transaction that is starte
 - Lazy loading of properties and relationship collections (blocking flavor).
 - Time-dependent relationships (relationships with a start and end date, e.g. "a person lived in a city from ... till ...").
 - Functional ids (human readable, generated keys such as `P123`) next to UUIDs.
-- Events: entity `OnNew` (e.g. set defaults for newly added mandatory properties) and transaction `OnBegin` / `OnCommit` (e.g. validation before saving). The fine-grained property/relationship change events of version 1 were removed on purpose; database triggers can cover those use cases.
+- Events: entity `OnNew` and transaction `OnBegin`, `OnBeforeFlush`, `OnBeforeCommit`, `OnAfterCommit` and `OnAfterRollback`. The fine-grained property/relationship change events of version 1 were removed on purpose; database triggers can cover those use cases.
 - Optional row-version based optimistic concurrency (`DBConcurrencyException`) and locked loads.
+
+`OnNew` handlers are synchronous in both flavors and are for in-memory initialization: database operations and flush, commit or rollback on the transaction throw while a handler is running. Register handlers for all registered generated flavors of an entity; otherwise creation throws. To allow intentionally flavor-specific handlers, set `entity.Events.RequireMatchingOnNewHandlers` to `false`. Regenerate entity classes to route their handlers to the matching flavor.
+
+`TransactionBase.OnBegin` and `OnBeginAsync` are static registrations; the other transaction events are registered on a transaction instance, with an `Async` suffix for async handlers. Async handlers are awaited in subscription order, and blocking handlers run only on blocking paths. By default each event with a handler requires a handler for every registered generated flavor; its `RequireMatching...Handlers` option can disable this check. **Known limitation:** generated flavors not yet registered with the model are not detected, so the matching check can miss a handler on an unused or raw-query-only transaction. `OnBegin` runs when the driver transaction is first used and can execute statements in it. It does not fire for an unused scope. A failed begin handler is not rerun on that driver transaction; subsequent use and commit rethrow its exception, and rollback remains available. Every flush invokes `OnBeforeFlush` with a snapshot of pending entities; handler changes are included in that flush. Commit flushes, invokes `OnBeforeCommit`, flushes again if that flavor's handler ran, applies functional IDs, commits, marks the transaction complete, then invokes `OnAfterCommit`. The old `OnCommit` event is replaced by `OnBeforeCommit` and `OnAfterCommit`. Completion events also run for unused scopes and expose transaction data, not the transaction or entities. Flush, commit and rollback are forbidden within any transaction event handler.
+
+All transaction event arguments expose the same lazily allocated `ConcurrentDictionary<string, object>` as `TransactionData`. Before the commit retry loop, its entries are shallow-snapshotted and restored in the same dictionary for each retry; mutable values are not cloned. Avoid concurrent mutations during retry and await handler work before returning. Dictionary operations are thread-safe, but stored objects and multi-operation sequences are not.
+
+Committing or rolling back an unused scope does not start a driver transaction solely to close it. Disposing an uncommitted transaction attempts a rollback and releases its driver resources even if rollback or an after-rollback handler fails. A rollback or disposal exception propagates from `using` / `await using` and can mask an exception already thrown by the scope body. The remaining integration verification for transaction events is tracked in [work-item-async-validation.md](work-item-async-validation.md).
 
 ### 7. Type-safe Cypher query builder
 

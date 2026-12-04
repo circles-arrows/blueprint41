@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Blueprint41.Config;
@@ -18,25 +21,87 @@ namespace Blueprint41
     /// </summary>
     public abstract class TransactionBase : DisposableScope<TransactionBase>
     {
+        private readonly SemaphoreSlim beginGate = new SemaphoreSlim(1, 1);
+        private readonly AsyncLocal<int> beginHandlerDepth = new AsyncLocal<int>();
+        private volatile bool beginCompleted;
+        private ExceptionDispatchInfo? beginFailure;
+
         protected virtual DriverTransaction? GetDriverTransaction()
         {
             if (!InTransaction)
                 return null;
+            if (beginCompleted || beginHandlerDepth.Value != 0)
+                return _driverTransaction;
 
-            if (_driverTransaction is null && _driverSession is not null)
-                _driverTransaction = _driverSession.BeginTransaction();
-
-            return _driverTransaction;
+            beginGate.Wait();
+            try
+            {
+                if (!beginCompleted && _driverSession is not null)
+                {
+                    ThrowIfBeginFailed();
+                    ValidateCompletionHandlers(EventTypeEnum.OnBegin, onBegin, onBeginAsync, RequireMatchingOnBeginHandlers);
+                    if (_driverTransaction is null)
+                        _driverTransaction = _driverSession.BeginTransaction();
+                    try
+                    {
+                        RaiseOnBegin();
+                        beginCompleted = true;
+                    }
+                    catch (Exception e)
+                    {
+                        beginFailure = ExceptionDispatchInfo.Capture(e);
+                        throw;
+                    }
+                }
+                return _driverTransaction;
+            }
+            finally
+            {
+                beginGate.Release();
+            }
         }
         protected virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
         {
             if (!InTransaction)
                 return null;
+            if (beginCompleted || beginHandlerDepth.Value != 0)
+                return _driverTransaction;
 
-            if (_driverTransaction is null && _driverSession is not null)
-                _driverTransaction = await _driverSession.BeginTransactionAsync();
+            await beginGate.WaitAsync();
+            try
+            {
+                if (!beginCompleted && _driverSession is not null)
+                {
+                    ThrowIfBeginFailed();
+                    ValidateCompletionHandlers(EventTypeEnum.OnBegin, onBegin, onBeginAsync, RequireMatchingOnBeginHandlers);
+                    if (_driverTransaction is null)
+                        _driverTransaction = await _driverSession.BeginTransactionAsync();
+                    try
+                    {
+                        await RaiseOnBeginAsync();
+                        beginCompleted = true;
+                    }
+                    catch (Exception e)
+                    {
+                        beginFailure = ExceptionDispatchInfo.Capture(e);
+                        throw;
+                    }
+                }
+                return _driverTransaction;
+            }
+            finally
+            {
+                beginGate.Release();
+            }
+        }
 
-            return _driverTransaction;
+        private void ThrowIfBeginFailed()
+        {
+            if (beginFailure is not null)
+            {
+                eventFailure = beginFailure.SourceException;
+                beginFailure.Throw();
+            }
         }
 
         protected DriverSession? _driverSession = null;
@@ -54,8 +119,6 @@ namespace Blueprint41
             DisableForeignKeyChecks = false;
 
             Model = model;
-
-            RaiseOnBegin();
         }
 
         /// <summary>
@@ -174,6 +237,9 @@ namespace Blueprint41
 
         protected internal async Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
+            EnsureNotInOnNew("access the database");
+            if (!InTransaction)
+                throw new InvalidOperationException("The current transaction was already committed or rolled back.");
             if (PersistenceProvider.IsVoidProvider)
             {
 #if DEBUG
@@ -199,6 +265,9 @@ namespace Blueprint41
         }
         protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
+            EnsureNotInOnNew("access the database");
+            if (!InTransaction)
+                throw new InvalidOperationException("The current transaction was already committed or rolled back.");
             if (PersistenceProvider.IsVoidProvider)
             {
 #if DEBUG
@@ -270,9 +339,33 @@ namespace Blueprint41
             }
         }
 
+        private bool HasPendingFlushWork() => actions.Count != 0 || registeredEntities.Values.SelectMany(item => item.Values)
+            .Any(entity => entity.PersistenceState == PersistenceState.NewAndChanged ||
+                entity.PersistenceState == PersistenceState.LoadedAndChanged ||
+                entity.PersistenceState == PersistenceState.Delete ||
+                entity.PersistenceState == PersistenceState.ForceDelete);
+
+        private List<OGM> PendingSaveValidation() => registeredEntities.OrderBy(item => item.Key.name).ThenBy(item => item.Key.flavor)
+            .SelectMany(item => item.Value.Values.OrderBy(entity => entity.GetKey()))
+            .Where(entity => entity.PersistenceState != PersistenceState.Persisted && entity.PersistenceState != PersistenceState.Deleted &&
+                entity.PersistenceState != PersistenceState.New && entity.PersistenceState != PersistenceState.Delete &&
+                entity.PersistenceState != PersistenceState.HasUid && entity.PersistenceState != PersistenceState.DoesntExist &&
+                entity.PersistenceState != PersistenceState.ForceDelete && entity.PersistenceState != PersistenceState.Loaded)
+            .ToList();
+
         // Flush is private for now, until RelationshipActions will have their own persistence state.
         protected virtual void FlushInternal()
         {
+            RaiseBeforeEvent(EventTypeEnum.OnBeforeFlush);
+            if (!beginCompleted && onBegin is not null && !PersistenceProvider.IsVoidProvider && HasPendingFlushWork())
+            {
+                if (!DisableForeignKeyChecks)
+                {
+                    foreach (OGM entity in PendingSaveValidation())
+                        entity.ValidateSave();
+                }
+                GetDriverTransaction();
+            }
             List<OgmClass> entities = registeredEntities.Values.SelectMany(item => item.Values).Where(item => item is OgmClass).Cast<OgmClass>().ToList();
             foreach (OgmClass entity in entities)
             {
@@ -385,6 +478,16 @@ namespace Blueprint41
         }
         protected virtual async Task FlushAsyncInternal()
         {
+            await RaiseBeforeEventAsync(EventTypeEnum.OnBeforeFlush);
+            if (!beginCompleted && onBeginAsync is not null && !PersistenceProvider.IsVoidProvider && HasPendingFlushWork())
+            {
+                if (!DisableForeignKeyChecks)
+                {
+                    foreach (OGM entity in PendingSaveValidation())
+                        await entity.ValidateSaveAsync();
+                }
+                await GetDriverTransactionAsync();
+            }
             List<OgmClass> entities = registeredEntities.Values.SelectMany(item => item.Values).Where(item => item is OgmClass).Cast<OgmClass>().ToList();
             foreach (OgmClass entity in entities)
             {
@@ -497,27 +600,44 @@ namespace Blueprint41
         }
         protected internal void FlushCore()
         {
+            EnsureNotInOnNew("flush");
+            EnsureNotInTransactionEvent("flush");
+            ThrowIfBeginFailed();
             FlushInternal();
         }
         protected internal Task FlushCoreAsync()
         {
+            EnsureNotInOnNew("flush");
+            EnsureNotInTransactionEvent("flush");
+            ThrowIfBeginFailed();
             return FlushAsyncInternal();
         }
         protected internal void CommitCore()
         {
+            EnsureNotInOnNew("commit");
+            EnsureNotInTransactionEvent("commit");
+            ThrowIfBeginFailed();
+            ValidateCompletionHandlers(EventTypeEnum.OnAfterCommit, OnAfterCommit, OnAfterCommitAsync, RequireMatchingAfterCommitHandlers);
             TransactionBase trans = this;
+            KeyValuePair<string, object>[]? transactionDataSnapshot = SnapshotTransactionData();
             bool repeat = false;
             do
             {
                 try
                 {
                     repeat = false;
+                    eventFailure = null;
                     trans.FlushInternal();
+                    if (trans.RaiseBeforeEvent(EventTypeEnum.OnBeforeCommit))
+                        trans.FlushInternal();
                     trans.ApplyFunctionalIds();
+                    ValidateCompletionHandlers(EventTypeEnum.OnAfterCommit, OnAfterCommit, OnAfterCommitAsync, RequireMatchingAfterCommitHandlers);
                     trans.CommitInternal();
                 }
                 catch (Exception e)
                 {
+                    if (ReferenceEquals(eventFailure, e))
+                        throw;
                     if (e.Message.ToLowerInvariant().Contains("can't acquire ExclusiveLock".ToLowerInvariant()) || e.Message.ToLowerInvariant().Contains("can't acquire UpdateLock".ToLowerInvariant()))
                     {
                         repeat = true;
@@ -537,6 +657,7 @@ namespace Blueprint41
                         trans.beforeCommitEntityState.Clear();
 
                         trans.RetryInternal();
+                        trans.RestoreTransactionData(transactionDataSnapshot);
                     }
                     else
                         throw;
@@ -546,22 +667,35 @@ namespace Blueprint41
 
             trans.Invalidate();
             trans.InTransaction = false;
+            trans.customState = null;
+            trans.RaiseAfterCompletion(EventTypeEnum.OnAfterCommit);
         }
         protected internal async Task CommitCoreAsync()
         {
+            EnsureNotInOnNew("commit");
+            EnsureNotInTransactionEvent("commit");
+            ThrowIfBeginFailed();
+            ValidateCompletionHandlers(EventTypeEnum.OnAfterCommit, OnAfterCommit, OnAfterCommitAsync, RequireMatchingAfterCommitHandlers);
             TransactionBase trans = this;
+            KeyValuePair<string, object>[]? transactionDataSnapshot = SnapshotTransactionData();
             bool repeat = false;
             do
             {
                 try
                 {
                     repeat = false;
+                    eventFailure = null;
                     await trans.FlushAsyncInternal();
+                    if (await trans.RaiseBeforeEventAsync(EventTypeEnum.OnBeforeCommit))
+                        await trans.FlushAsyncInternal();
                     await trans.ApplyFunctionalIdsAsync();
+                    ValidateCompletionHandlers(EventTypeEnum.OnAfterCommit, OnAfterCommit, OnAfterCommitAsync, RequireMatchingAfterCommitHandlers);
                     await trans.CommitAsyncInternal();
                 }
                 catch (Exception e)
                 {
+                    if (ReferenceEquals(eventFailure, e))
+                        throw;
                     if (e.Message.ToLowerInvariant().Contains("can't acquire ExclusiveLock".ToLowerInvariant()) || e.Message.ToLowerInvariant().Contains("can't acquire UpdateLock".ToLowerInvariant()))
                     {
                         repeat = true;
@@ -581,6 +715,7 @@ namespace Blueprint41
                         trans.beforeCommitEntityState.Clear();
 
                         await trans.RetryAsyncInternal();
+                        trans.RestoreTransactionData(transactionDataSnapshot);
                     }
                     else
                         throw;
@@ -590,18 +725,26 @@ namespace Blueprint41
 
             trans.Invalidate();
             trans.InTransaction = false;
+            trans.customState = null;
+            await trans.RaiseAfterCompletionAsync(EventTypeEnum.OnAfterCommit);
         }
         protected internal void RollbackCore()
         {
+            EnsureNotInOnNew("roll back");
+            EnsureNotInTransactionEvent("roll back");
             RollbackInternal();
             Invalidate();
             InTransaction = false;
+            RaiseAfterCompletion(EventTypeEnum.OnAfterRollback);
         }
         protected internal async Task RollbackCoreAsync()
         {
+            EnsureNotInOnNew("roll back");
+            EnsureNotInTransactionEvent("roll back");
             await RollbackAsyncInternal();
             Invalidate();
             InTransaction = false;
+            await RaiseAfterCompletionAsync(EventTypeEnum.OnAfterRollback);
         }
 
         /// <summary>
@@ -661,82 +804,135 @@ namespace Blueprint41
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
-            DriverTransaction? t = GetDriverTransaction();
-            if (t is not null)
-                t.Commit();
-
-            RaiseOnCommit();
+            ThrowIfBeginFailed();
+            if (_driverTransaction is not null)
+                _driverTransaction.Commit();
         }
         protected async Task CommitAsyncInternal()
         {
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
-            DriverTransaction? t = await GetDriverTransactionAsync();
-            if (t is not null)
-                await t.CommitAsync();
-
-            RaiseOnCommit();
+            ThrowIfBeginFailed();
+            if (_driverTransaction is not null)
+                await _driverTransaction.CommitAsync();
         }
         protected void RollbackInternal()
         {
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
-            DriverTransaction? t = GetDriverTransaction();
-            if (t is not null)
-                t.Rollback();
+            if (_driverTransaction is not null)
+                _driverTransaction.Rollback();
         }
         protected async Task RollbackAsyncInternal()
         {
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
-            DriverTransaction? t = await GetDriverTransactionAsync();
-            if (t is not null)
-                await t.RollbackAsync();
+            if (_driverTransaction is not null)
+                await _driverTransaction.RollbackAsync();
         }
         protected void RetryInternal()
         {
-            RollbackInternal();
+            try
+            {
+                RollbackInternal();
+            }
+            finally
+            {
+                try
+                {
+                    _driverTransaction?.Dispose();
+                }
+                finally
+                {
+                    _driverTransaction = null;
+                    beginCompleted = false;
+                    beginFailure = null;
+                    try
+                    {
+                        _driverSession?.Dispose();
+                    }
+                    finally
+                    {
+                        _driverSession = null;
+                    }
+                }
+            }
             Initialize();
         }
         protected async Task RetryAsyncInternal()
         {
-            await RollbackAsyncInternal();
+            try
+            {
+                await RollbackAsyncInternal();
+            }
+            finally
+            {
+                try
+                {
+                    if (_driverTransaction is not null)
+                        await _driverTransaction.DisposeAsync();
+                }
+                finally
+                {
+                    _driverTransaction = null;
+                    beginCompleted = false;
+                    beginFailure = null;
+                    try
+                    {
+                        if (_driverSession is not null)
+                            await _driverSession.DisposeAsync();
+                    }
+                    finally
+                    {
+                        _driverSession = null;
+                    }
+                }
+            }
             Initialize();
-            _driverTransaction = null;
         }
 
         protected override void Cleanup()
         {
-            if (InTransaction)
-                RollbackCore();
-
-            DriverTransaction? t = _driverTransaction;
-            if (t is not null)
-                t.Dispose();
-
-            DriverSession? s = _driverSession;
-            if (s is not null)
-                s.Dispose();
+            try
+            {
+                if (InTransaction)
+                    RollbackCore();
+            }
+            finally
+            {
+                try
+                {
+                    _driverTransaction?.Dispose();
+                }
+                finally
+                {
+                    _driverSession?.Dispose();
+                }
+            }
         }
         protected override async Task CleanupAsync()
         {
-            if (InTransaction)
+            try
             {
-                await RollbackAsyncInternal();
-                Invalidate();
-                InTransaction = false;
+                if (InTransaction)
+                    await RollbackCoreAsync();
             }
-
-            DriverTransaction? t = _driverTransaction;
-            if (t is not null)
-                await t.DisposeAsync();
-
-            DriverSession? s = _driverSession;
-            if (s is not null)
-                await s.DisposeAsync();
+            finally
+            {
+                try
+                {
+                    if (_driverTransaction is not null)
+                        await _driverTransaction.DisposeAsync();
+                }
+                finally
+                {
+                    if (_driverSession is not null)
+                        await _driverSession.DisposeAsync();
+                }
+            }
         }
 
         #endregion
@@ -1048,37 +1244,252 @@ namespace Blueprint41
         internal bool FireEntityEvents { get { return (FireEvents & EventOptions.EntityEvents) == EventOptions.EntityEvents; } }
         internal bool FireGraphEvents { get { return (FireEvents & EventOptions.GraphEvents) == EventOptions.GraphEvents; } }
 
+        private readonly AsyncLocal<int> onNewDepth = new AsyncLocal<int>();
+
+        internal void InvokeOnNew(EventHandler<EntityEventArgs> handler, OgmClass sender, EntityEventArgs args)
+        {
+            onNewDepth.Value++;
+            try
+            {
+                handler(sender, args);
+            }
+            finally
+            {
+                onNewDepth.Value--;
+            }
+        }
+
+        private void EnsureNotInOnNew(string operation)
+        {
+            if (onNewDepth.Value != 0)
+                throw new InvalidOperationException($"Cannot {operation} from an OnNew handler.");
+        }
+
         internal void RaiseOnBegin()
         {
-            TransactionEventArgs args = TransactionEventArgs.CreateInstance(EventTypeEnum.OnBegin, this);
-            onBegin?.Invoke(this, args);
+            Action<Blocking.Transaction, TransactionEventArgs>? handlers = onBegin;
+            if (handlers is null)
+                return;
+
+            beginHandlerDepth.Value++;
+            transactionEventDepth.Value++;
+            try
+            {
+                handlers((Blocking.Transaction)this, TransactionEventArgs.CreateInstance(EventTypeEnum.OnBegin, this));
+            }
+            catch (Exception e)
+            {
+                eventFailure = e;
+                throw;
+            }
+            finally
+            {
+                transactionEventDepth.Value--;
+                beginHandlerDepth.Value--;
+            }
         }
-        public static bool HasRegisteredOnBeginHandlers { get { return onBegin is not null; } }
-        private static EventHandler<TransactionEventArgs>? onBegin;
-        public static event EventHandler<TransactionEventArgs> OnBegin
+        private async Task RaiseOnBeginAsync()
+        {
+            Func<Async.AsyncTransaction, TransactionEventArgs, Task>? handlers = onBeginAsync;
+            if (handlers is null)
+                return;
+
+            beginHandlerDepth.Value++;
+            transactionEventDepth.Value++;
+            try
+            {
+                TransactionEventArgs args = TransactionEventArgs.CreateInstance(EventTypeEnum.OnBegin, this);
+                foreach (Func<Async.AsyncTransaction, TransactionEventArgs, Task> handler in handlers.GetInvocationList())
+                    await handler((Async.AsyncTransaction)this, args);
+            }
+            catch (Exception e)
+            {
+                eventFailure = e;
+                throw;
+            }
+            finally
+            {
+                transactionEventDepth.Value--;
+                beginHandlerDepth.Value--;
+            }
+        }
+        public static bool HasRegisteredOnBeginHandlers => onBegin is not null || onBeginAsync is not null;
+        public static bool RequireMatchingOnBeginHandlers { get; set; } = true;
+        private static Action<Blocking.Transaction, TransactionEventArgs>? onBegin;
+        private static Func<Async.AsyncTransaction, TransactionEventArgs, Task>? onBeginAsync;
+        public static event Action<Blocking.Transaction, TransactionEventArgs> OnBegin
         {
             add { onBegin += value; }
             remove { onBegin -= value; }
         }
-
-
-        internal void RaiseOnCommit()
+        public static event Func<Async.AsyncTransaction, TransactionEventArgs, Task> OnBeginAsync
         {
-            if (!FireEntityEvents)
+            add { onBeginAsync += value; }
+            remove { onBeginAsync -= value; }
+        }
+
+        private readonly AsyncLocal<int> transactionEventDepth = new AsyncLocal<int>();
+        private Exception? eventFailure;
+
+        private void EnsureNotInTransactionEvent(string operation)
+        {
+            if (transactionEventDepth.Value != 0)
+                throw new InvalidOperationException($"Cannot {operation} from a transaction event handler.");
+        }
+
+        public event Action<Blocking.Transaction, TransactionEventArgs>? OnBeforeFlush;
+        public event Func<Async.AsyncTransaction, TransactionEventArgs, Task>? OnBeforeFlushAsync;
+        public event Action<Blocking.Transaction, TransactionEventArgs>? OnBeforeCommit;
+        public event Func<Async.AsyncTransaction, TransactionEventArgs, Task>? OnBeforeCommitAsync;
+        public bool RequireMatchingBeforeFlushHandlers { get; set; } = true;
+        public bool RequireMatchingBeforeCommitHandlers { get; set; } = true;
+
+        private TransactionEventArgs CreateBeforeEventArgs(EventTypeEnum eventType)
+        {
+            IReadOnlyList<OGM>? pending = null;
+            if (eventType == EventTypeEnum.OnBeforeFlush)
+            {
+                pending = Array.AsReadOnly(registeredEntities.Values.SelectMany(item => item.Values)
+                    .Where(entity => entity.PersistenceState == PersistenceState.NewAndChanged ||
+                        entity.PersistenceState == PersistenceState.LoadedAndChanged ||
+                        entity.PersistenceState == PersistenceState.Delete ||
+                        entity.PersistenceState == PersistenceState.ForceDelete).ToArray());
+            }
+            return TransactionEventArgs.CreateInstance(eventType, this, pending);
+        }
+
+        private bool RaiseBeforeEvent(EventTypeEnum eventType)
+        {
+            Action<Blocking.Transaction, TransactionEventArgs>? blocking = eventType == EventTypeEnum.OnBeforeFlush ? OnBeforeFlush : OnBeforeCommit;
+            Func<Async.AsyncTransaction, TransactionEventArgs, Task>? asynchronous = eventType == EventTypeEnum.OnBeforeFlush ? OnBeforeFlushAsync : OnBeforeCommitAsync;
+            bool requireMatching = eventType == EventTypeEnum.OnBeforeFlush ? RequireMatchingBeforeFlushHandlers : RequireMatchingBeforeCommitHandlers;
+            ValidateCompletionHandlers(eventType, blocking, asynchronous, requireMatching);
+            if (blocking is null)
+                return false;
+
+            transactionEventDepth.Value++;
+            try
+            {
+                blocking((Blocking.Transaction)this, CreateBeforeEventArgs(eventType));
+                return true;
+            }
+            catch (Exception e)
+            {
+                eventFailure = e;
+                throw;
+            }
+            finally
+            {
+                transactionEventDepth.Value--;
+            }
+        }
+
+        private async Task<bool> RaiseBeforeEventAsync(EventTypeEnum eventType)
+        {
+            Action<Blocking.Transaction, TransactionEventArgs>? blocking = eventType == EventTypeEnum.OnBeforeFlush ? OnBeforeFlush : OnBeforeCommit;
+            Func<Async.AsyncTransaction, TransactionEventArgs, Task>? asynchronous = eventType == EventTypeEnum.OnBeforeFlush ? OnBeforeFlushAsync : OnBeforeCommitAsync;
+            bool requireMatching = eventType == EventTypeEnum.OnBeforeFlush ? RequireMatchingBeforeFlushHandlers : RequireMatchingBeforeCommitHandlers;
+            ValidateCompletionHandlers(eventType, blocking, asynchronous, requireMatching);
+            if (asynchronous is null)
+                return false;
+
+            transactionEventDepth.Value++;
+            try
+            {
+                TransactionEventArgs args = CreateBeforeEventArgs(eventType);
+                foreach (Func<Async.AsyncTransaction, TransactionEventArgs, Task> handler in asynchronous.GetInvocationList())
+                    await handler((Async.AsyncTransaction)this, args);
+                return true;
+            }
+            catch (Exception e)
+            {
+                eventFailure = e;
+                throw;
+            }
+            finally
+            {
+                transactionEventDepth.Value--;
+            }
+        }
+
+        public event Action<TransactionCompletedEventArgs>? OnAfterCommit;
+        public event Func<TransactionCompletedEventArgs, Task>? OnAfterCommitAsync;
+        public event Action<TransactionCompletedEventArgs>? OnAfterRollback;
+        public event Func<TransactionCompletedEventArgs, Task>? OnAfterRollbackAsync;
+
+        public bool RequireMatchingAfterCommitHandlers { get; set; } = true;
+        public bool RequireMatchingAfterRollbackHandlers { get; set; } = true;
+
+        private void ValidateCompletionHandlers(EventTypeEnum eventType, Delegate? blocking, Delegate? asynchronous, bool requireMatching)
+        {
+            if (!requireMatching || (blocking is null && asynchronous is null))
                 return;
 
-            TransactionEventArgs args = TransactionEventArgs.CreateInstance(EventTypeEnum.OnCommit, this);
-            onCommit?.Invoke(this, args);
-
-            // Wipe custom-state so the garbage collection can collect it. If anyone thinks this causes a bug for them, feel free to remove this line of code :o)
-            customState = null;
+            if ((blocking is null && Model.Entities.Any(entity => entity.RuntimeClassType.IsBlockingSet)) ||
+                (asynchronous is null && Model.Entities.Any(entity => entity.RuntimeClassType.IsAsyncSet)))
+                throw new InvalidOperationException($"{eventType} handlers must be registered for every generated flavor, or the matching requirement must be disabled.");
         }
-        public bool HasRegisteredOnCommitHandlers { get { return onCommit is not null; } }
-        private EventHandler<TransactionEventArgs>? onCommit;
-        public event EventHandler<TransactionEventArgs> OnCommit
+
+        private void RaiseAfterCompletion(EventTypeEnum eventType)
         {
-            add { onCommit += value; }
-            remove { onCommit -= value; }
+            Action<TransactionCompletedEventArgs>? blocking = eventType == EventTypeEnum.OnAfterCommit ? OnAfterCommit : OnAfterRollback;
+            Func<TransactionCompletedEventArgs, Task>? asynchronous = eventType == EventTypeEnum.OnAfterCommit ? OnAfterCommitAsync : OnAfterRollbackAsync;
+            bool requireMatching = eventType == EventTypeEnum.OnAfterCommit ? RequireMatchingAfterCommitHandlers : RequireMatchingAfterRollbackHandlers;
+            ValidateCompletionHandlers(eventType, blocking, asynchronous, requireMatching);
+            if (blocking is not null)
+            {
+                transactionEventDepth.Value++;
+                try
+                {
+                    blocking(new TransactionCompletedEventArgs(eventType, transactionData));
+                }
+                finally
+                {
+                    transactionEventDepth.Value--;
+                }
+            }
+        }
+
+        private async Task RaiseAfterCompletionAsync(EventTypeEnum eventType)
+        {
+            Action<TransactionCompletedEventArgs>? blocking = eventType == EventTypeEnum.OnAfterCommit ? OnAfterCommit : OnAfterRollback;
+            Func<TransactionCompletedEventArgs, Task>? asynchronous = eventType == EventTypeEnum.OnAfterCommit ? OnAfterCommitAsync : OnAfterRollbackAsync;
+            bool requireMatching = eventType == EventTypeEnum.OnAfterCommit ? RequireMatchingAfterCommitHandlers : RequireMatchingAfterRollbackHandlers;
+            ValidateCompletionHandlers(eventType, blocking, asynchronous, requireMatching);
+            if (asynchronous is not null)
+            {
+                var args = new TransactionCompletedEventArgs(eventType, transactionData);
+                transactionEventDepth.Value++;
+                try
+                {
+                    foreach (Func<TransactionCompletedEventArgs, Task> handler in asynchronous.GetInvocationList())
+                        await handler(args);
+                }
+                finally
+                {
+                    transactionEventDepth.Value--;
+                }
+            }
+        }
+
+        private readonly Lazy<ConcurrentDictionary<string, object>> transactionData = new Lazy<ConcurrentDictionary<string, object>>();
+        internal ConcurrentDictionary<string, object> TransactionData => transactionData.Value;
+
+        private KeyValuePair<string, object>[]? SnapshotTransactionData() =>
+            transactionData.IsValueCreated ? transactionData.Value.ToArray() : null;
+
+        private void RestoreTransactionData(KeyValuePair<string, object>[]? snapshot)
+        {
+            if (!transactionData.IsValueCreated)
+                return;
+
+            ConcurrentDictionary<string, object> data = transactionData.Value;
+            data.Clear();
+            if (snapshot is not null)
+            {
+                foreach (KeyValuePair<string, object> item in snapshot)
+                    data[item.Key] = item.Value;
+            }
         }
 
         private Dictionary<string, object?>? customState = null;

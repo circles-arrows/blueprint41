@@ -363,8 +363,8 @@ namespace Datastore.Manipulation.Async
                     {
                         if (!onNewIsRegistered)
                         {
-                            Entity.Events.OnNew -= onNewProxy;
-                            Entity.Events.OnNew += onNewProxy;
+                            Entity.Events.OnNewAsync -= onNewProxy;
+                            Entity.Events.OnNewAsync += onNewProxy;
                             onNewIsRegistered = true;
                         }
                         onNew += value;
@@ -377,7 +377,7 @@ namespace Datastore.Manipulation.Async
                         onNew -= value;
                         if (onNew is null && onNewIsRegistered)
                         {
-                            Entity.Events.OnNew -= onNewProxy;
+                            Entity.Events.OnNewAsync -= onNewProxy;
                             onNewIsRegistered = false;
                         }
                     }

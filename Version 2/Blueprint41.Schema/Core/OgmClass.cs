@@ -28,6 +28,9 @@ namespace Blueprint41.Core
 
             if (transaction?.InTransaction ?? false)
             {
+                if (transaction.FireEntityEvents)
+                    GetEntity().ValidateOnNewHandlers();
+
                 Transaction = transaction;
                 transaction.Register(this);
             }

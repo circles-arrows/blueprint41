@@ -309,13 +309,19 @@ Compiled queries can also be used as a filter for entities (`LoadWhere(ICompiled
 
 ### 3.10 Events
 
-Version 2 intentionally keeps only three events:
+Version 2 keeps focused entity initialization and transaction lifecycle events:
 
-- **`OnNew`** (entity): set default values, e.g. for mandatory properties added in a later model version, so older code that creates the entity stays compatible.
-- **`OnCommit`** (transaction): inspect the objects about to be saved; replaces most of the v1 events and is the place for validation logic.
-- **`OnBegin`** (transaction): kept for symmetry with `OnCommit`.
+- **`OnNew`** initializes in-memory defaults for manually constructed entities.
+- **`OnBegin`** runs at first driver-transaction use; nested statements use that same transaction.
+- **`OnBeforeFlush`** sees a snapshot of pending entities before every flush. Mutations made by the handler are included in the work calculated afterward.
+- **`OnBeforeCommit`** runs after the regular flush; if a handler runs, another flush precedes functional ID processing and driver commit.
+- **`OnAfterCommit` / `OnAfterRollback`** run after completion, including for unused scopes, with state but without transaction or entity access.
 
-The fine-grained v1 change events (property and relationship changes) were dropped on purpose: tracking relationship changes correctly is tricky, few applications rely on them, and database triggers can cover those use cases. Whether events fire is controlled per transaction with `EventOptions`; `EventOptions.GraphEvents` is a leftover that is being phased out (see [ROADMAP.md](ROADMAP.md)). Entities keep an `EventHistory`.
+Generated `OnNew` subscriptions use separate blocking and async-flavor proxies. Both execute synchronously for in-memory defaults; transaction database access and flush/commit/rollback are rejected inside the handler. When either flavor has a handler, all registered generated flavors must have one unless `IEntityEvents.RequireMatchingOnNewHandlers` is disabled. Internal materialization suppresses entity handlers. Regenerate entity classes to use the flavor-specific registrations.
+
+Transaction handlers are flavor-specific and async handlers are awaited sequentially. `OnBegin` registrations are static; the other registrations are per transaction. Matching requirements are independently configurable for each event. Event handlers may not flush, commit or roll back; `OnNew` also cannot access the database, even inside a nested event. Transaction data is a lazily created concurrent dictionary; its entries are restored in place from a shallow snapshot for each commit retry, so referenced objects are not cloned. Retrying disposes the previous driver transaction and session before creating replacements. See [work-item-async-validation.md](work-item-async-validation.md) for remaining verification.
+
+The fine-grained v1 change events (property and relationship changes) were dropped on purpose: tracking relationship changes correctly is tricky, few applications rely on them, and database triggers can cover those use cases. `EventOptions` controls entity/graph events; transaction lifecycle events are independent of it. `EventOptions.GraphEvents` is a leftover that is being phased out (see [ROADMAP.md](ROADMAP.md)). Entities keep an `EventHistory`.
 
 | Class | Role |
 |---|---|
@@ -356,7 +362,7 @@ The fine-grained v1 change events (property and relationship changes) were dropp
 - **Modular packages.** Driver, Schema, OGM and Query are separate so applications only reference what they need. Final v2 NuGet package ids are still to be decided (see [ROADMAP.md](ROADMAP.md)).
 - **Driver version independence** through runtime binding instead of one package per Neo4j driver version.
 - **One database per model, multiple models per application.** Transactions are started for a model (`Transaction.Begin<MyModel>()`), so each model has its own connection and several models/databases can be used side by side.
-- **Reduced events.** Only `OnNew`, `OnBegin` and `OnCommit`; fine-grained change events were dropped on purpose. `EventOptions.GraphEvents` will be phased out.
+- **Focused events.** Entity initialization and transaction lifecycle events replace fine-grained change events. `EventOptions.GraphEvents` will be phased out.
 - **Concurrent async loads.** Loading the same key twice at the same time (non-awaited) within one transaction is protected against errors, but the last completed load wins (v1: first load won). Avoiding such parallel duplicate loads is the caller's responsibility; restoring "first load wins" is on the roadmap.
 - **Core features**: static data and unidentified properties are main features. SubModels mainly serve documentation; documentation generation is planned as a main feature.
 

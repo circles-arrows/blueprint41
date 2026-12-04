@@ -1594,8 +1594,8 @@ if (!DALModel.IsAbstract)
                     {
                         if (!<#= evnt.ToCamelCase() #>IsRegistered)
                         {
-                            Entity.Events.<#= evnt #> -= <#= evnt.ToCamelCase() #>Proxy;
-                            Entity.Events.<#= evnt #> += <#= evnt.ToCamelCase() #>Proxy;
+                            Entity.Events.<#= evnt #>Blocking -= <#= evnt.ToCamelCase() #>Proxy;
+                            Entity.Events.<#= evnt #>Blocking += <#= evnt.ToCamelCase() #>Proxy;
                             <#= evnt.ToCamelCase() #>IsRegistered = true;
                         }
                         <#= evnt.ToCamelCase() #> += value;
@@ -1608,7 +1608,7 @@ if (!DALModel.IsAbstract)
                         <#= evnt.ToCamelCase() #> -= value;
                         if (<#= evnt.ToCamelCase() #> is null && <#= evnt.ToCamelCase() #>IsRegistered)
                         {
-                            Entity.Events.<#= evnt #> -= <#= evnt.ToCamelCase() #>Proxy;
+                            Entity.Events.<#= evnt #>Blocking -= <#= evnt.ToCamelCase() #>Proxy;
                             <#= evnt.ToCamelCase() #>IsRegistered = false;
                         }
                     }

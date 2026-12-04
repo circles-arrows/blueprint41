@@ -220,15 +220,15 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 
 ### 🟡 F-4: Transaction events are raised synchronously on async paths
 
-- Surfaces: S-11 (entity event `OnNew`: S-26 is Guarded, because `Entity.RaiseOnNew` (`Blueprint41.Schema\Entity.cs` 975–986) throws `NotSupportedException` for Async entities with subscribed handlers)
-- Status: Unclear
-- Call chain: `BeginTransactionAsync` → `PersistenceProvider.NewTransaction` → `Transaction` ctor → `RaiseOnBegin()` (`Blueprint41.Schema\Transaction.cs` 64, 1123); `CommitAsync` → `CommitAsyncInternal` → `RaiseOnCommit()` (741–750, 1137).
-- Impact: Blueprint41 itself does not block here, but the events are plain `EventHandler`s. A handler that needs the database can only do sync I/O (blocking) or fire-and-forget. Whether this blocks depends entirely on user code.
+- Surfaces: S-11 (transaction events); S-26 (entity `OnNew`, now flavor-specific and synchronous)
+- Status: In progress
+- Original call chain: async scope construction invoked `RaiseOnBegin()` synchronously; async driver commit invoked the synchronous `RaiseOnCommit()`.
+- Original impact: handlers requiring I/O could only block or run fire-and-forget on async paths.
 - Possible solutions:
   1. Add async events (`Func<..., Task>` handlers) that are awaited on async paths.
   2. Document that handlers must not do I/O.
-- Decision (developer, step 5): open
-- Follow-up:
+- Decision (developer, step 5): introduce flavor-specific transaction handlers, with awaited async handlers, plus synchronous flavor-specific `OnNew` handlers restricted to in-memory initialization. Run `OnBegin` on first database use, `OnBeforeFlush` before each flush, `OnBeforeCommit` before a final flush when a handler runs, and after-commit/rollback handlers after completion. Preserve transaction state across events with a shallow snapshot for retries.
+- Follow-up: **in progress, not yet fully verified**. Flavor-specific `OnNew` and transaction lifecycle handlers, per-event matching opt-outs, event reentrancy guards, lazy shared transaction data, shallow retry restoration and retry resource cleanup are implemented. The legacy `OnCommit` was replaced by before- and after-commit events. Database-free tests cover dispatch, ordering, snapshots, retries and cleanup. Opt-in tests against Neo4j and Memgraph cover real driver lifecycle events, first-flush entities added by `OnBegin`, invalid pending entities, and a final-flush update that is verified before rolling back. Still needed: committed entity/functional-ID and real-driver retry integration coverage. Handler matching currently checks runtime types registered with the model, not necessarily every generated flavor: before a generated entity class initializes its registrations, an unused or raw-query-only transaction may not detect a missing counterpart. This does not yet fully enforce the agreed generated-flavor requirement.
 
 ### 🟢 F-5: Sync `Transaction.Commit()` / `Flush()` / `Rollback()` work inside an async transaction and block
 
@@ -338,3 +338,5 @@ Use this template for every surface with status `Guarded`, `Blocks`, `Related` o
 | 2026-12-03 | 5–6 | F-10 resolved: generated static APIs now expose only the matching flavor; raw-string loaders are internal. Added abstract async loaders and force deletion, virtual-abstract label matching and async identity-cache registration. Regenerated the test model; nine targeted tests passed on isolated Memgraph for each target framework. Neo4j was unavailable. |
 | 2026-12-03 | 5 | F-7 resolved: F-10 addressed static flavor selection at compile time. Async entity loading and the guards on unloaded entity or relationship access reflect the intended load-first design. |
 | 2026-12-04 | 5–6 | F-9 resolved: both flavors generate model-backed `StaticData.{Attr}.FromValue` lookups; the solution builds and eight targeted test cases pass across both test projects and target frameworks. |
+| 2026-12-04 | 5–6 | F-4 implementation continued: added first-use, before-flush, before-commit and after-completion events with flavor-specific handlers and matching options; added retry-state restoration and resource cleanup. Targeted database-free tests passed across both backend configurations and frameworks. A read-only live Memgraph test verified nested async statement execution during `OnBegin`; Neo4j was unavailable. Full entity persistence, final-flush/functional-ID and retry integration verification remains open. |
+| 2026-12-04 | 5–6 | Fixed first-flush snapshots so entities added by `OnBegin` participate in that flush. The solution builds; 40 focused lifecycle cases passed for each Neo4j/Memgraph and net10.0/net48 combination, including opt-in read-only and rollback-only live tests. The rollback-only tests also verify an actual before-commit entity update in the final flush. Generated-flavor matching, committed functional-ID handling and real-driver retry coverage remain open. |
