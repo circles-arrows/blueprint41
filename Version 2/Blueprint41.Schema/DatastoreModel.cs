@@ -599,6 +599,60 @@ namespace Blueprint41
         /// True if runtime-types have been registered on the entities
         /// </summary>
         public readonly RuntimeRegistered<bool> TypesRegistered = new RuntimeRegistered<bool>(false, false);
+
+        internal const string GeneratedFlavorMetadataKey = "Blueprint41.GeneratedFlavor";
+
+        /// <summary>
+        /// True if the flavor was generated for this model. Known either from runtime registration of an entity class, or from the
+        /// assembly metadata that the generated register class emits, so it is also known before any generated entity initializes.
+        /// Only already loaded assemblies are inspected; both flavors are expected to be generated into a single assembly.
+        /// </summary>
+        internal bool IsFlavorGenerated(EntityFlavor flavor)
+        {
+            if (Entities.Any(entity => entity.RuntimeClassType.IsSet(flavor)))
+                return true;
+
+            return IsFlavorDeclared(flavor);
+        }
+
+        private bool IsFlavorDeclared(EntityFlavor flavor)
+        {
+            Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+
+            lock (declaredFlavors)
+            {
+                if (assemblies.Length == scannedAssemblyCount)
+                    return declaredFlavors.Contains(flavor);
+
+                string value = GetType().FullName + "|";
+                foreach (Assembly assembly in assemblies)
+                {
+                    if (assembly.IsDynamic || !scannedAssemblies.Add(assembly))
+                        continue;
+
+                    try
+                    {
+                        foreach (AssemblyMetadataAttribute metadata in assembly.GetCustomAttributes(typeof(AssemblyMetadataAttribute), false))
+                        {
+                            if (metadata.Key == GeneratedFlavorMetadataKey && metadata.Value is not null && metadata.Value.StartsWith(value, StringComparison.Ordinal) &&
+                                Enum.TryParse(metadata.Value.Substring(value.Length), out EntityFlavor declared))
+                            {
+                                declaredFlavors.Add(declared);
+                            }
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // Assemblies whose attributes cannot be read cannot declare generated flavors.
+                    }
+                }
+                scannedAssemblyCount = assemblies.Length;
+                return declaredFlavors.Contains(flavor);
+            }
+        }
+        private readonly HashSet<EntityFlavor> declaredFlavors = new HashSet<EntityFlavor>();
+        private readonly HashSet<Assembly> scannedAssemblies = new HashSet<Assembly>();
+        private int scannedAssemblyCount = -1;
     }
 
     public abstract class DatastoreModel<TSelf> : DatastoreModel

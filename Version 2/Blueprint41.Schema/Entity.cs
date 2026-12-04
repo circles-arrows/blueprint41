@@ -1020,7 +1020,7 @@ namespace Blueprint41
             EventHandler<EntityEventArgs>? asyncHandler = onNewAsync;
             if (((IEntityEvents)this).RequireMatchingOnNewHandlers && (blocking is not null || asyncHandler is not null))
             {
-                if ((RuntimeClassType.IsBlockingSet && blocking is null) || (RuntimeClassType.IsAsyncSet && asyncHandler is null))
+                if ((blocking is null && Parent.IsFlavorGenerated(EntityFlavor.Blocking)) || (asyncHandler is null && Parent.IsFlavorGenerated(EntityFlavor.Async)))
                     throw new InvalidOperationException($"OnNew handlers for {Name} must be registered for every generated flavor, or RequireMatchingOnNewHandlers must be disabled.");
             }
         }

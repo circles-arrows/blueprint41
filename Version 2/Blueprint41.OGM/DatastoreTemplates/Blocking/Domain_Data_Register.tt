@@ -12,6 +12,8 @@ using System;
 using Blueprint41.Core;
 using Blueprint41.Events;
 
+[assembly: System.Reflection.AssemblyMetadata("Blueprint41.GeneratedFlavor", "<#= Datastore.GetType().FullName #>|Blocking")]
+
 namespace <#= Settings.FullCRUDNamespace #>
 {
     internal class Register

@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.12.12412.261 stable
+VisualStudioVersion = 18.12.12412.261
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentation", "{9EEBF9E1-477C-4C27-84BC-72BF814287E2}"
 	ProjectSection(SolutionItems) = preProject
@@ -34,6 +34,12 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Work Items", "Work Items", "{757A9202-A3E3-4E55-B662-75C1832DE1E8}"
+	ProjectSection(SolutionItems) = preProject
+		F-4-HANDOFF.md = F-4-HANDOFF.md
+		work-item-async-validation.md = work-item-async-validation.md
 	EndProjectSection
 EndProject
 Global
@@ -169,6 +175,9 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{757A9202-A3E3-4E55-B662-75C1832DE1E8} = {9EEBF9E1-477C-4C27-84BC-72BF814287E2}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {9B30E724-3000-47DD-A469-4DC41A21ACB9}

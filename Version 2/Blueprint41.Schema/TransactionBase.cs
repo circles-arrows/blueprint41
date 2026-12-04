@@ -1425,8 +1425,8 @@ namespace Blueprint41
             if (!requireMatching || (blocking is null && asynchronous is null))
                 return;
 
-            if ((blocking is null && Model.Entities.Any(entity => entity.RuntimeClassType.IsBlockingSet)) ||
-                (asynchronous is null && Model.Entities.Any(entity => entity.RuntimeClassType.IsAsyncSet)))
+            if ((blocking is null && Model.IsFlavorGenerated(EntityFlavor.Blocking)) ||
+                (asynchronous is null && Model.IsFlavorGenerated(EntityFlavor.Async)))
                 throw new InvalidOperationException($"{eventType} handlers must be registered for every generated flavor, or the matching requirement must be disabled.");
         }
 

@@ -10,6 +10,8 @@ using System;
 using Blueprint41.Core;
 using Blueprint41.Events;
 
+[assembly: System.Reflection.AssemblyMetadata("Blueprint41.GeneratedFlavor", "Blueprint41.UnitTest.DataStore.MockModel|Async")]
+
 namespace Datastore.Manipulation.Async
 {
     internal class Register
