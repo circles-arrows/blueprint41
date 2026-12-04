@@ -2,7 +2,7 @@
 
 Handoff prepared on 2026-12-04. Copy this prompt into the next chat, or ask the assistant to read this file and continue.
 
-**Transfer the working tree too, including untracked test files. The implementation has not been committed.** Paths below are relative to the repository root; the root may differ on the other computer.
+**The implementation is committed on a new branch. Transfer/push that branch to the other computer and check it out before continuing.** Paths below are relative to the repository root; the root may differ on the other computer.
 
 Please continue implementing and verifying **F-4: Transaction events are raised synchronously on async paths**, tracked in `Version 2\work-item-async-validation.md`. This is an explicit request to continue implementation, not just propose a plan.
 
@@ -11,7 +11,7 @@ Please continue implementing and verifying **F-4: Transaction events are raised 
 - Work **only inside `Version 2`**. Everything outside it is legacy v1; do not read, build or change it for context.
 - Solution: `Version 2\Blueprint41 version 2.sln`.
 - Read `Version 2\README.md`, `Version 2\ARCHITECTURE.md`, `Version 2\ROADMAP.md`, and the F-4 section/progress log in the work item before making substantial changes.
-- The working tree contains substantial uncommitted implementation, generated-code changes and **untracked test files**. Preserve them. Check that they were transferred to this computer before proceeding.
+- The implementation and tests are committed on the user's new branch. Confirm that branch is checked out before proceeding; preserve any additional local changes.
 - Follow existing patterns and preserve file encoding/line endings. Avoid unrelated fixes and commits unless requested.
 - New production types require the developer's agreement. Briefly explain their purpose, existing-type alternatives and recommendation before adding one. Enums, generated types and ordinary test fixtures are exempt. `TransactionCompletedEventArgs` was explicitly approved already.
 - Keep directly related documentation current. Do not mark F-4 complete while its generated-flavor matching requirement remains incomplete.
