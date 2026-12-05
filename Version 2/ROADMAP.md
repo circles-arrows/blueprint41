@@ -92,15 +92,6 @@ Validate that no code path leads from the Async flavor API surface to a blocking
 
 Review the custom task code in `Blueprint41.Driver\Core` (`CustomTaskScheduler`, `CustomThreadSafeTaskScheduler`, `CustomTask`, `CustomTaskQueue`, `CustomTaskRunner`, `CustomTaskQueueOptions`) against how .NET expects a `TaskScheduler` to be implemented. This scheduler drives `Driver.RunBlocking`, which the whole Blocking flavor runs on. It seems to work correctly, but it was originally written for another project without good documentation, by reverse engineering, so it probably doesn't follow the intended `TaskScheduler` patterns everywhere. Points to check include `QueueTask`, `TryExecuteTaskInline`, `GetScheduledTasks`, the sync-over-async blocking, deadlock safety and disposal.
 
-### Concurrent async loads of the same item
-
-When async code loads the same key twice at the same time (non-awaited) within one transaction, both loads complete without error, but the item registered last in the identity map wins (`Transaction.Register(..., noError: true)` replaces the earlier instance). Before the race condition protection was added, the first load won.
-
-Options:
-
-- restore "first load wins": when registering after an async load, return the already registered instance and discard the new one;
-- keep the current behavior and document that loading the same item in parallel is a caller error.
-
 ### Lock in `Transaction.ApplyFunctionalIdAsync`
 
 `ApplyFunctionalIdAsync` has the `lock (functionalId)` of the blocking version commented out (`//TODO: Fix Lock Issue`), because `lock` cannot contain `await`. An async-compatible lock (e.g. a `SemaphoreSlim` per functional id) is needed.

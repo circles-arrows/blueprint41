@@ -114,6 +114,61 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void ModelOnNewRegistrationsDispatchByFlavorAndTrackSubscriptions()
+        {
+            Entity entity = MockModel.Model.Entities["Person"];
+            _ = BlockingPerson.Events;
+            _ = AsyncPerson.Events;
+            int blockingCount = 0;
+            int asyncCount = 0;
+            EventHandler<EntityEventArgs> blocking = (_, _) => blockingCount++;
+            EventHandler<EntityEventArgs> asynchronous = (_, _) => asyncCount++;
+#pragma warning disable SYSLIB0050
+            var transaction = (Transaction)FormatterServices.GetUninitializedObject(typeof(Transaction));
+            var blockingPerson = (BlockingPerson)FormatterServices.GetUninitializedObject(typeof(BlockingPerson));
+            var asyncPerson = (AsyncPerson)FormatterServices.GetUninitializedObject(typeof(AsyncPerson));
+#pragma warning restore SYSLIB0050
+            typeof(TransactionBase).GetField("onNewDepth", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(transaction, new AsyncLocal<int>());
+            typeof(TransactionBase).GetProperty("FireEvents")!.SetValue(transaction, EventOptions.AllEvents);
+            typeof(OgmClass).GetField("eventHistory", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(blockingPerson, new List<EntityEventArgs>());
+            typeof(OgmClass).GetField("eventHistory", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(asyncPerson, new List<EntityEventArgs>());
+            MethodInfo raise = typeof(Entity).GetMethod("RaiseOnNew", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            try
+            {
+                Assert.That(entity.Events.HasRegisteredOnNewHandlers, Is.False);
+                entity.Events.OnNewBlocking += blocking;
+                Assert.That(entity.Events.HasRegisteredOnNewHandlers, Is.True);
+                var missing = Assert.Throws<TargetInvocationException>(() => raise.Invoke(entity, new object[] { blockingPerson, transaction }));
+                Assert.That(missing.InnerException, Is.TypeOf<InvalidOperationException>());
+
+                entity.Events.OnNewAsync += asynchronous;
+                raise.Invoke(entity, new object[] { blockingPerson, transaction });
+                raise.Invoke(entity, new object[] { asyncPerson, transaction });
+                Assert.That(blockingCount, Is.EqualTo(1));
+                Assert.That(asyncCount, Is.EqualTo(1));
+
+                entity.Events.OnNewBlocking -= blocking;
+                Assert.That(entity.Events.HasRegisteredOnNewHandlers, Is.True);
+                missing = Assert.Throws<TargetInvocationException>(() => raise.Invoke(entity, new object[] { asyncPerson, transaction }));
+                Assert.That(missing.InnerException, Is.TypeOf<InvalidOperationException>());
+                entity.Events.RequireMatchingOnNewHandlers = false;
+                raise.Invoke(entity, new object[] { blockingPerson, transaction });
+                raise.Invoke(entity, new object[] { asyncPerson, transaction });
+                Assert.That(blockingCount, Is.EqualTo(1));
+                Assert.That(asyncCount, Is.EqualTo(2));
+
+                entity.Events.OnNewAsync -= asynchronous;
+                Assert.That(entity.Events.HasRegisteredOnNewHandlers, Is.False);
+            }
+            finally
+            {
+                entity.Events.OnNewBlocking -= blocking;
+                entity.Events.OnNewAsync -= asynchronous;
+                entity.Events.RequireMatchingOnNewHandlers = true;
+            }
+        }
+
+        [Test]
         public void OnNewRejectsDatabaseAndTransactionOperationsAndRestoresGuard()
         {
 #pragma warning disable SYSLIB0050

@@ -983,16 +983,8 @@ namespace Blueprint41
         /// <summary>
         /// True when a OnNew event is registered
         /// </summary>
-        bool IEntityEvents.HasRegisteredOnNewHandlers => onNew is not null || onNewBlocking is not null || onNewAsync is not null;
+        bool IEntityEvents.HasRegisteredOnNewHandlers => onNewBlocking is not null || onNewAsync is not null;
         bool IEntityEvents.RequireMatchingOnNewHandlers { get; set; } = true;
-        /// <summary>
-        /// This event fires while instantiating a blocking object.
-        /// </summary>
-        event EventHandler<EntityEventArgs> IEntityEvents.OnNew
-        {
-            add { onNew += value; }
-            remove { onNew -= value; }
-        }
         event EventHandler<EntityEventArgs> IEntityEvents.OnNewBlocking
         {
             add { onNewBlocking += value; }
@@ -1010,13 +1002,13 @@ namespace Blueprint41
                 return;
 
             ValidateOnNewHandlers();
-            EventHandler<EntityEventArgs>? handler = sender.Flavor == EntityFlavor.Async ? onNewAsync : onNew + onNewBlocking;
+            EventHandler<EntityEventArgs>? handler = sender.Flavor == EntityFlavor.Async ? onNewAsync : onNewBlocking;
             if (handler is not null)
                 trans.InvokeOnNew(handler, sender, args);
         }
         internal void ValidateOnNewHandlers()
         {
-            EventHandler<EntityEventArgs>? blocking = onNew + onNewBlocking;
+            EventHandler<EntityEventArgs>? blocking = onNewBlocking;
             EventHandler<EntityEventArgs>? asyncHandler = onNewAsync;
             if (((IEntityEvents)this).RequireMatchingOnNewHandlers && (blocking is not null || asyncHandler is not null))
             {
@@ -1024,7 +1016,6 @@ namespace Blueprint41
                     throw new InvalidOperationException($"OnNew handlers for {Name} must be registered for every generated flavor, or RequireMatchingOnNewHandlers must be disabled.");
             }
         }
-        private EventHandler<EntityEventArgs>? onNew;
         private EventHandler<EntityEventArgs>? onNewBlocking;
         private EventHandler<EntityEventArgs>? onNewAsync;
 

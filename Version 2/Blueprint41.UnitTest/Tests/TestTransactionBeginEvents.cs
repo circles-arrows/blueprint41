@@ -46,39 +46,52 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public async Task AsyncBeginAwaitsHandlersBeforeOtherCallsAndAllowsNestedUse()
+        public async Task AsyncBeginAwaitsHandlersInOrderAndAllowsNestedUseAcrossAwait()
         {
-            int count = 0;
+            var order = new List<string>();
             var entered = new TaskCompletionSource<bool>();
             var release = new TaskCompletionSource<bool>();
             TransactionBase.RequireMatchingOnBeginHandlers = false;
-            Func<AsyncTransaction, TransactionEventArgs, Task> handler = async (transaction, args) =>
+            Func<AsyncTransaction, TransactionEventArgs, Task> firstHandler = async (transaction, args) =>
             {
-                count++;
+                order.Add("first start");
                 Assert.That(args.Transaction, Is.SameAs(transaction));
                 Assert.That(await GetDriverTransactionAsync(transaction), Is.SameAs(GetDriverField(transaction)));
                 entered.SetResult(true);
                 await release.Task;
+                Assert.That(await GetDriverTransactionAsync(transaction), Is.SameAs(GetDriverField(transaction)));
+                order.Add("first end");
             };
-            TransactionBase.OnBeginAsync += handler;
+            Func<AsyncTransaction, TransactionEventArgs, Task> secondHandler = (transaction, _) =>
+            {
+                order.Add("second");
+                return Task.CompletedTask;
+            };
+            TransactionBase.OnBeginAsync += firstHandler;
+            TransactionBase.OnBeginAsync += secondHandler;
             try
             {
                 var transaction = CreateTransaction<AsyncTransaction>();
-                Assert.That(count, Is.Zero);
                 Task<DriverTransaction?> first = GetDriverTransactionAsync(transaction);
-                await entered.Task;
-                Task<DriverTransaction?> second = GetDriverTransactionAsync(transaction);
+                Task completed = await Task.WhenAny(entered.Task, first, Task.Delay(TimeSpan.FromSeconds(5)));
+                if (completed == first)
+                    await first;
+                Assert.That(completed, Is.SameAs(entered.Task), "The begin handler did not reach its suspension point.");
                 Assert.That(first.IsCompleted, Is.False);
-                Assert.That(second.IsCompleted, Is.False);
+                Assert.That(order, Is.EqualTo(new[] { "first start" }));
                 release.SetResult(true);
+                completed = await Task.WhenAny(first, Task.Delay(TimeSpan.FromSeconds(5)));
+                Assert.That(completed, Is.SameAs(first), "The begin handler did not complete after resuming.");
                 Assert.That(await first, Is.SameAs(GetDriverField(transaction)));
-                Assert.That(await second, Is.SameAs(GetDriverField(transaction)));
-                Assert.That(count, Is.EqualTo(1));
+                Assert.That(order, Is.EqualTo(new[] { "first start", "first end", "second" }));
+                Assert.That(await GetDriverTransactionAsync(transaction), Is.SameAs(GetDriverField(transaction)));
+                Assert.That(order, Has.Count.EqualTo(3));
             }
             finally
             {
                 release.TrySetResult(true);
-                TransactionBase.OnBeginAsync -= handler;
+                TransactionBase.OnBeginAsync -= firstHandler;
+                TransactionBase.OnBeginAsync -= secondHandler;
                 TransactionBase.RequireMatchingOnBeginHandlers = true;
             }
         }
@@ -89,7 +102,7 @@ namespace Blueprint41.UnitTest.Tests
             int blockingCount = 0;
             int asyncCount = 0;
             Action<Transaction, TransactionEventArgs> blocking = (_, _) => { blockingCount++; throw new InvalidOperationException("can't acquire ExclusiveLock"); };
-            Func<AsyncTransaction, TransactionEventArgs, Task> asynchronous = (_, _) => { asyncCount++; throw new InvalidOperationException("can't acquire ExclusiveLock"); };
+            Func<AsyncTransaction, TransactionEventArgs, Task> asynchronous = async (_, _) => { asyncCount++; await Task.Yield(); throw new InvalidOperationException("can't acquire ExclusiveLock"); };
             TransactionBase.OnBegin += blocking;
             TransactionBase.OnBeginAsync += asynchronous;
             try

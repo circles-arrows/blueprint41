@@ -21,78 +21,55 @@ namespace Blueprint41
     /// </summary>
     public abstract class TransactionBase : DisposableScope<TransactionBase>
     {
-        private readonly SemaphoreSlim beginGate = new SemaphoreSlim(1, 1);
-        private readonly AsyncLocal<int> beginHandlerDepth = new AsyncLocal<int>();
-        private volatile bool beginCompleted;
+        private bool beginHandlerRunning;
+        private bool beginCompleted;
         private ExceptionDispatchInfo? beginFailure;
 
         protected virtual DriverTransaction? GetDriverTransaction()
         {
             if (!InTransaction)
                 return null;
-            if (beginCompleted || beginHandlerDepth.Value != 0)
+            if (beginCompleted || beginHandlerRunning || _driverSession is null)
                 return _driverTransaction;
 
-            beginGate.Wait();
+            ThrowIfBeginFailed();
+            ValidateCompletionHandlers(EventTypeEnum.OnBegin, onBegin, onBeginAsync, RequireMatchingOnBeginHandlers);
+            if (_driverTransaction is null)
+                _driverTransaction = _driverSession.BeginTransaction();
             try
             {
-                if (!beginCompleted && _driverSession is not null)
-                {
-                    ThrowIfBeginFailed();
-                    ValidateCompletionHandlers(EventTypeEnum.OnBegin, onBegin, onBeginAsync, RequireMatchingOnBeginHandlers);
-                    if (_driverTransaction is null)
-                        _driverTransaction = _driverSession.BeginTransaction();
-                    try
-                    {
-                        RaiseOnBegin();
-                        beginCompleted = true;
-                    }
-                    catch (Exception e)
-                    {
-                        beginFailure = ExceptionDispatchInfo.Capture(e);
-                        throw;
-                    }
-                }
-                return _driverTransaction;
+                RaiseOnBegin();
+                beginCompleted = true;
             }
-            finally
+            catch (Exception e)
             {
-                beginGate.Release();
+                beginFailure = ExceptionDispatchInfo.Capture(e);
+                throw;
             }
+            return _driverTransaction;
         }
         protected virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
         {
             if (!InTransaction)
                 return null;
-            if (beginCompleted || beginHandlerDepth.Value != 0)
+            if (beginCompleted || beginHandlerRunning || _driverSession is null)
                 return _driverTransaction;
 
-            await beginGate.WaitAsync();
+            ThrowIfBeginFailed();
+            ValidateCompletionHandlers(EventTypeEnum.OnBegin, onBegin, onBeginAsync, RequireMatchingOnBeginHandlers);
+            if (_driverTransaction is null)
+                _driverTransaction = await _driverSession.BeginTransactionAsync();
             try
             {
-                if (!beginCompleted && _driverSession is not null)
-                {
-                    ThrowIfBeginFailed();
-                    ValidateCompletionHandlers(EventTypeEnum.OnBegin, onBegin, onBeginAsync, RequireMatchingOnBeginHandlers);
-                    if (_driverTransaction is null)
-                        _driverTransaction = await _driverSession.BeginTransactionAsync();
-                    try
-                    {
-                        await RaiseOnBeginAsync();
-                        beginCompleted = true;
-                    }
-                    catch (Exception e)
-                    {
-                        beginFailure = ExceptionDispatchInfo.Capture(e);
-                        throw;
-                    }
-                }
-                return _driverTransaction;
+                await RaiseOnBeginAsync();
+                beginCompleted = true;
             }
-            finally
+            catch (Exception e)
             {
-                beginGate.Release();
+                beginFailure = ExceptionDispatchInfo.Capture(e);
+                throw;
             }
+            return _driverTransaction;
         }
 
         private void ThrowIfBeginFailed()
@@ -1271,7 +1248,7 @@ namespace Blueprint41
             if (handlers is null)
                 return;
 
-            beginHandlerDepth.Value++;
+            beginHandlerRunning = true;
             transactionEventDepth.Value++;
             try
             {
@@ -1285,7 +1262,7 @@ namespace Blueprint41
             finally
             {
                 transactionEventDepth.Value--;
-                beginHandlerDepth.Value--;
+                beginHandlerRunning = false;
             }
         }
         private async Task RaiseOnBeginAsync()
@@ -1294,7 +1271,7 @@ namespace Blueprint41
             if (handlers is null)
                 return;
 
-            beginHandlerDepth.Value++;
+            beginHandlerRunning = true;
             transactionEventDepth.Value++;
             try
             {
@@ -1310,7 +1287,7 @@ namespace Blueprint41
             finally
             {
                 transactionEventDepth.Value--;
-                beginHandlerDepth.Value--;
+                beginHandlerRunning = false;
             }
         }
         public static bool HasRegisteredOnBeginHandlers => onBegin is not null || onBeginAsync is not null;
