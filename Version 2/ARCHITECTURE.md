@@ -223,7 +223,7 @@ A `Transaction` is the unit of work:
 - **Flush** (`Transaction.Flush` / `AsyncTransaction.FlushAsync`): validate and save changed entities (sorted by entity name and key), execute pending relationship actions, validate and execute deletes. **Commit** flushes, applies functional ids and commits the driver transaction. When the commit fails because a lock could not be acquired (`can't acquire ExclusiveLock/UpdateLock`), the transaction is restarted and the recorded work is retried.
 - Disposing a transaction that was not committed rolls it back.
 
-A `Session` has no explicit database transaction. Both implement `IStatementRunner` / `IStatementRunnerAsync` to run raw Cypher. `OptimizeFor` and `ReadWriteMode` are passed to the driver session; bookmarks (`WithConsistency`) give causal consistency.
+A `Session` has no explicit database transaction. Both implement `IStatementRunner` / `IStatementRunnerAsync` to run raw Cypher; session statements use implicit auto-commit transactions rather than one atomic transaction for the whole scope. OGM and the type-safe query builder currently require a `Transaction`, even when the query returns plain values or raw nodes. Session support for type-safe queries and query-execution hooks are planned in [ROADMAP.md](ROADMAP.md). `OptimizeFor` and `ReadWriteMode` are passed to the driver session; bookmarks (`WithConsistency`) give causal consistency.
 
 | Class | Role |
 |---|---|

@@ -107,7 +107,7 @@ var query = Cypher
 var result = query.GetExecutionContext().Execute();
 ```
 
-The builder produces Cypher text for the connected database (Neo4j v4, Neo4j v5 or Memgraph), handles parameters and maps the results back to entities or plain values.
+The builder produces Cypher text for the connected database (Neo4j v4, Neo4j v5 or Memgraph), handles parameters and maps the results back to entities or plain values. It currently requires a transaction, even for plain-value or raw-node results; standalone sessions support raw Cypher. Type-safe queries in sessions and query-execution hooks are planned in [ROADMAP.md](ROADMAP.md).
 
 ### 8. Driver-version independent
 
