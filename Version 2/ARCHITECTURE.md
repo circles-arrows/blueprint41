@@ -23,10 +23,10 @@ Dependency direction: `Driver` ← `Schema` ← `OGM` / `Query` ← application 
 flowchart LR
 	App["Application / unit tests<br/>(+ generated code)"]
 	Neo["Neo4j.Driver NuGet<br/>(any supported version)"]
-	OGM["Blueprint41.OGM"]
-	Query["Blueprint41.Query"]
-	Schema["Blueprint41.Schema<br/>(NuGet id: Blueprint41)"]
-	Driver["Blueprint41.Driver"]
+	OGM["Blueprint41.OGM<br/>(planned NuGet id: Blueprint41.V2.OGM)"]
+	Query["Blueprint41.Query<br/>(planned NuGet id: Blueprint41.V2.Query)"]
+	Schema["Blueprint41.Schema<br/>(planned NuGet id: Blueprint41.V2.Schema)"]
+	Driver["Blueprint41.Driver<br/>(planned NuGet id: Blueprint41.V2.Driver)"]
 
 	App --> OGM
 	App --> Query
@@ -361,7 +361,7 @@ The fine-grained v1 change events (property and relationship changes) were dropp
 ## 6. Design decisions
 
 - **Async first, Blocking kept.** Both flavors are generated. A transaction or session is either blocking (`Blueprint41.Blocking`) or async (`Blueprint41.Async`), so the wrong kind of call does not compile or throws instead of blocking; the upgrade mechanism (and therefore `DynamicEntity`) stays blocking.
-- **Modular packages.** Driver, Schema, OGM and Query are separate so applications only reference what they need. Final v2 NuGet package ids are still to be decided (see [ROADMAP.md](ROADMAP.md)).
+- **Modular packages.** Driver, Schema, OGM and Query are separate so applications only reference what they need. The planned v2 NuGet ids are `Blueprint41.V2.Driver`, `Blueprint41.V2.Schema`, `Blueprint41.V2.OGM` and `Blueprint41.V2.Query`; OGM and Query depend on Schema, which depends on Driver. See [ROADMAP.md](ROADMAP.md) for the package decision.
 - **Driver version independence** through runtime binding instead of one package per Neo4j driver version.
 - **One database per model, multiple models per application.** Transactions are started for a model (`Transaction.Begin<MyModel>()`), so each model has its own connection and several models/databases can be used side by side.
 - **Focused events.** Entity initialization and transaction lifecycle events replace fine-grained change events. `EventOptions.GraphEvents` will be phased out.

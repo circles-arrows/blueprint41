@@ -135,10 +135,10 @@ using (Transaction.Begin<MyModel>())
 
 | Project | Purpose |
 |---|---|
-| `Blueprint41.Driver` | Thin, version-independent wrapper around the Neo4j .NET driver. |
-| `Blueprint41.Schema` | Core: model definition, upgrade/refactoring, persistence, transactions and the code generator. Currently NuGet package id `Blueprint41` (final v2 package ids are still to be decided). |
-| `Blueprint41.OGM` | Runtime base classes and generator templates for the generated entity (CRUD) classes. |
-| `Blueprint41.Query` | The type-safe Cypher query builder and the generator templates for the query classes. |
+| `Blueprint41.Driver` | Thin, version-independent wrapper around the Neo4j .NET driver. Planned NuGet id: `Blueprint41.V2.Driver`. |
+| `Blueprint41.Schema` | Core: model definition, upgrade/refactoring, persistence, transactions and the code generator. Currently published as NuGet id `Blueprint41`; planned v2 id: `Blueprint41.V2.Schema`. |
+| `Blueprint41.OGM` | Runtime base classes and generator templates for the generated entity (CRUD) classes. Planned NuGet id: `Blueprint41.V2.OGM`; depends on Schema. |
+| `Blueprint41.Query` | The type-safe Cypher query builder and the generator templates for the query classes. Planned NuGet id: `Blueprint41.V2.Query`; depends on Schema. |
 | `Blueprint41.UnitTest.*` | Test model, generated test code and NUnit tests, compiled once for Neo4j and once for Memgraph. |
 | `UnitTest.Generation` | Console app that regenerates the code used by the unit tests. |
 | `Laboratory version 2` | Playground console app, mainly used to test the driver wrapper. |
