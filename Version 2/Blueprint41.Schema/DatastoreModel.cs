@@ -506,17 +506,15 @@ namespace Blueprint41
                     throw new InvalidOperationException("Calling DataMigration.Run() from inside another data migration block is not allowed.");
 
                 Model.datamigration = true;
-
-                if (script is not null && Model.Parser.ShouldExecute)
+                try
                 {
-                    using (Model.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
-                    {
+                    if (script is not null && Model.Parser.ShouldExecute)
                         script.Invoke();
-                        Transaction.Commit();
-                    }
                 }
-
-                Model.datamigration = false;
+                finally
+                {
+                    Model.datamigration = false;
+                }
             }
 
             #region Global Migrations

@@ -777,6 +777,63 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities["AccountType"].AddProperty("Unique", typeof(string), IndexType.Unique);
                 Entities["AccountType"].AddProperty("Indexed", typeof(string), IndexType.Indexed);
             }
+
+            public void RunMigrationForTest(bool fail)
+            {
+                Transaction.Run("CREATE (n:MigrationTransactionTest {name: 'script'}) RETURN n").ToList();
+                Assert.Throws<InvalidOperationException>(() => DataMigration.Run(() => throw new InvalidOperationException("migration failure")));
+                DataMigration.Run(() =>
+                {
+                    Assert.Throws<InvalidOperationException>(() => DataMigration.Run(() => { }));
+                    long count = DataMigration.ExecuteCypher("MATCH (n:MigrationTransactionTest {name: 'script'}) RETURN count(n) AS count").First()["count"].As<long>();
+                    Assert.That(count, Is.EqualTo(1));
+                    DataMigration.ExecuteCypher("CREATE (n:MigrationTransactionTest {name: 'first'}) RETURN n").ToList();
+                    Entities["AccountType"].Refactor.CreateNode(new { Uid = "7654321", Name = "MigrationTransactionTest" });
+                });
+                DataMigration.Run(() =>
+                {
+                    long count = DataMigration.ExecuteCypher("MATCH (n:MigrationTransactionTest {name: 'first'}) RETURN count(n) AS count").First()["count"].As<long>();
+                    Assert.That(count, Is.EqualTo(1));
+                    DataMigration.ExecuteCypher("CREATE (n:MigrationTransactionTest {name: 'second'}) RETURN n").ToList();
+                });
+
+                if (fail)
+                    throw new InvalidOperationException("script failure after migration");
+            }
+        }
+
+        public static void FailingMigrationScript(DatastoreModel model)
+            => ((DatastoreEntityRefactorConstraints)model).RunMigrationForTest(true);
+
+        public static void SuccessfulMigrationScript(DatastoreModel model)
+            => ((DatastoreEntityRefactorConstraints)model).RunMigrationForTest(false);
+
+        [Test]
+        public void DataMigrationsCommitAndRollBackWithScriptVersion()
+        {
+            Connect<DatastoreEntityRefactorConstraints>().Execute(true);
+
+            var failingModel = Connect<DatastoreEntityRefactorConstraints>(teardown: false);
+            var failure = Assert.Throws<InvalidOperationException>(() =>
+                ((IDatastoreUnitTesting)failingModel).Execute(true, typeof(TestDataModel).GetMethod(nameof(FailingMigrationScript))));
+            Assert.That(failure!.ToString(), Contains.Substring("script failure after migration"));
+
+            using (Transaction.Begin<MockModel>())
+            {
+                Assert.That(Transaction.Run("MATCH (n:MigrationTransactionTest) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(0));
+                Assert.That(Transaction.Run("MATCH (n:AccountType {Uid: '7654321'}) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(0));
+                Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+            }
+
+            var retryModel = Connect<DatastoreEntityRefactorConstraints>(teardown: false);
+            ((IDatastoreUnitTesting)retryModel).Execute(true, typeof(TestDataModel).GetMethod(nameof(SuccessfulMigrationScript)));
+
+            using (Transaction.Begin<MockModel>())
+            {
+                Assert.That(Transaction.Run("MATCH (n:MigrationTransactionTest) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(3));
+                Assert.That(Transaction.Run("MATCH (n:AccountType {Uid: '7654321'}) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(1));
+                Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
+            }
         }
 
         [Test]
@@ -823,15 +880,6 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             }
 
             [Version(0, 0, 1)]
-            public void HackCompositeConstraint()
-            {
-                DataMigration.Run(delegate ()
-                {
-                    DataMigration.ExecuteCypher("CREATE CONSTRAINT AccountType_Uid_And_Name_UniqueConstraint FOR (node:AccountType) REQUIRE (node.Uid, node.Name) IS UNIQUE");
-                });
-            }
-
-            [Version(0, 0, 2)]
             public void Update()
             {
                 Entities["AccountType"].AddProperty("Unique", typeof(string), IndexType.Unique);
@@ -842,9 +890,16 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test]
         public void IRefactorEntityDontTouchCompositeConstraint()
         {
+            var model = Connect<DatastoreEntityRefactorConstraintsHackedWithCompositeConstraint>(true);
+            using (Transaction.Begin<MockModel>())
+            {
+                Transaction.Run("CREATE CONSTRAINT AccountType_Uid_And_Name_UniqueConstraint FOR (node:AccountType) REQUIRE (node.Uid, node.Name) IS UNIQUE");
+                Transaction.Commit();
+            }
+
             using (ConsoleOutput output = new ConsoleOutput())
             {
-                Connect<DatastoreEntityRefactorConstraintsHackedWithCompositeConstraint>(true).Execute(true);
+                model.Execute(true);
                 Assert.That(output.GetOutput(), Contains.Substring("CREATE INDEX AccountType_Indexed_RangeIndex FOR (node:AccountType) ON (node.Indexed)"));
                 Assert.That(output.GetOutput(), Contains.Substring("CREATE CONSTRAINT AccountType_Unique_UniqueConstraint FOR (node:AccountType) REQUIRE node.Unique IS UNIQUE"));
 

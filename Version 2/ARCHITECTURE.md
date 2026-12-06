@@ -144,7 +144,7 @@ Key ideas:
 
 **Mental model:** "Run all scripts in memory, but only execute in the database what has not run there yet."
 
-`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run inside a transaction with refactor actions enabled, so refactor calls also emit Cypher (via `RefactorTemplates`). The script is then recorded in the database. The whole upgrade mechanism is blocking (synchronous) by design. Application traffic must be stopped throughout upgrades; the operator is responsible for this, and scripts must not start concurrent upgrade work. Single-upgrader coordination is tracked separately in the roadmap.
+`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run with refactor actions enabled. Data migration blocks share the script transaction with the version record and commit or roll back with it. Refactor Cypher (via `RefactorTemplates`) can instead run and commit separately, including in batches, so the whole script is not atomic. The whole upgrade mechanism is blocking (synchronous) by design. Application traffic must be stopped throughout upgrades; the operator is responsible for this, and scripts must not start concurrent upgrade work. Single-upgrader coordination is tracked separately in the roadmap.
 
 After the scripts, `ApplyConstraints` reconciles indexes and constraints with the model, and `ApplyFunctionalIds` ensures the functional id generator nodes. The current schema is read through a database-specific `SchemaInfo`.
 
@@ -158,7 +158,7 @@ An upgrade script contains two kinds of code:
 |---|---|---|
 | What | Changes the *shape* of the model: `Entities.New`, `AddProperty`, `Relations.New`, `Refactor.Rename/Merge/Convert/Deprecate/SetDefaultValue/MakeMandatory/SetFunctionalId/...`, `CreateNode` for static data. | Changes the *data* in the database: arbitrary code inside `DataMigration.Run(() => { ... })`, typically using dynamic entities (`Refactor.CreateNode`, `Refactor.MatchNode`, `Refactor.DeleteNode`) or `DataMigration.ExecuteCypher(...)`. |
 | In-memory run (no database, or script already applied) | Always executed: this is how the model is built. | **Not executed at all.** The data to migrate is only known when a real database is attached. |
-| Upgrade run (new script, database attached) | Executed, and the refactor actions also emit Cypher. | Executed in its own transaction and committed. |
+| Upgrade run (new script, database attached) | Executed, and the refactor actions also emit Cypher, potentially in separate transactions. | Executed in the script transaction and committed with the version record. |
 | Guard | Refactor methods call `EnsureSchemaMigration()` and throw inside a data migration block. | `DataMigration.Run` cannot be nested. |
 
 Rule of thumb: anything that the model or the generated code depends on must be schema migration; anything that only touches existing data belongs in a `DataMigration.Run` block.

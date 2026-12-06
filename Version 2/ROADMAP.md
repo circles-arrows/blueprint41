@@ -32,6 +32,15 @@ Because the conversion is registered in a script, the model knows from which ver
 
 **Migration from v1:** v1 databases store `DateTime` as `long`. Migrated models must switch the v1 conversions on in their first script, possibly through a one-liner such as `UseV1Conversions()`. Provide and test a clear migration recipe.
 
+### Separate data and schema migration scripts
+
+Replace `DataMigrationScope` and its `DataMigration.Run` blocks with a `DataMigrationAttribute` on versioned upgrade scripts. A marked script is a data migration; an unmarked script is a schema migration. This separates dependent data migrations and refactors into ordered scripts instead of mixing independently committed refactor batches with uncommitted data changes in one script.
+
+- Preserve version ordering and construct the in-memory model from schema scripts. Data scripts run only when a database is attached and their version has not yet been applied.
+- Decide how data scripts access raw Cypher and dynamic entities after removing `DataMigrationScope`, and prevent model changes in data scripts. Migrate existing scripts and tests to the new API.
+- Redesign script transaction boundaries and recovery: data changes and the version record should commit together where practical, while schema refactor batches must remain independently committed and restartable. Resolve visibility and ordering between scripts for Neo4j and Memgraph, including Memgraph snapshot isolation.
+- Define how large custom data migrations can be batched without exhausting transaction memory, including their retry and partial-progress semantics. Verify crash recovery, idempotence, constraint handling, and both databases with focused tests.
+
 ### Only one application instance upgrades the database
 
 When several instances of an application start at the same time against the same database (e.g. web servers behind a round-robin load balancer after a deployment), only one of them should run the database upgrade. The others block until it is finished, then continue with the upgraded database. Treat this as a first-release requirement for multi-instance production use; if implementation is deferred, v2 must instead clearly state and enforce/document the single-upgrader deployment requirement.
@@ -44,7 +53,7 @@ This lock does not stop existing application traffic. The deployment contract se
 - `ApplyConstraints` and `ApplyFunctionalIds` can also run concurrently. On Memgraph the schema is even cleared before each script.
 
 **Design points:**
-- **Lock scope:** the upgrade spans several transactions (one per script, separate data migration transactions, and schema changes that cannot share a transaction with data changes). A plain write lock inside a single transaction therefore cannot cover the whole upgrade. Options:
+- **Lock scope:** the upgrade spans several transactions (one per script, separate refactor transactions, and schema changes that cannot share a transaction with data changes). A plain write lock inside a single transaction therefore cannot cover the whole upgrade. Options:
   - a lease stored on the node (e.g. `LockedBy` = instance id, `LockedUntil` = timestamp), taken with an atomic conditional update;
   - a separate long-running transaction that holds a write lock on a dedicated lock node, not on `RefactorVersion` itself, to avoid deadlocking with `CommitScript`.
 - **Waiting instances:** poll (or block on the lock) until the lease is released, then re-check `HasScript`. Scripts are always executed in memory, so the model is built either way.

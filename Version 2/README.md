@@ -44,8 +44,8 @@ When the application starts and calls `MyModel.Connect(...)`, Blueprint41 compar
 
 An upgrade script combines two kinds of changes:
 
-- **Schema migration**: changes to the model itself. These always run, also without a database, because they build the in-memory model.
-- **Data migration**: code inside `DataMigration.Run(() => { ... })` that changes existing data. It only runs when a database is attached and the script is new for that database.
+- **Schema migration**: changes to the model itself. These always run, also without a database, because they build the in-memory model. Database refactor operations can commit separately from the script transaction.
+- **Data migration**: code inside `DataMigration.Run(() => { ... })` that changes existing data. It only runs when a database is attached and the script is new for that database. Its database changes share the script transaction and commit or roll back with the script's version record.
 
 Inside upgrade scripts, data is accessed with **dynamic entities**: untyped objects that have the shape of the entity at that point in the scripts (generated classes always have the latest shape, so they cannot be used there). Explicit functional-ID keys, including UUID keys, may be assigned to dynamic entities only inside an upgrade script.
 
