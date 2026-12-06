@@ -144,7 +144,7 @@ Key ideas:
 
 **Mental model:** "Run all scripts in memory, but only execute in the database what has not run there yet."
 
-`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run inside a transaction with refactor actions enabled, so refactor calls also emit Cypher (via `RefactorTemplates`). The script is then recorded in the database. The whole upgrade mechanism is blocking (synchronous) by design.
+`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run inside a transaction with refactor actions enabled, so refactor calls also emit Cypher (via `RefactorTemplates`). The script is then recorded in the database. The whole upgrade mechanism is blocking (synchronous) by design. Application traffic must be stopped throughout upgrades; the operator is responsible for this, and scripts must not start concurrent upgrade work. Single-upgrader coordination is tracked separately in the roadmap.
 
 After the scripts, `ApplyConstraints` reconciles indexes and constraints with the model, and `ApplyFunctionalIds` ensures the functional id generator nodes. The current schema is read through a database-specific `SchemaInfo`.
 
@@ -198,7 +198,7 @@ For each unique non-key string property, both entity flavors generate `StaticDat
 
 A provider without a URI is a "void provider": it allows using the model (e.g. for code generation) without a database.
 
-`FunctionalId.NextFunctionId()` and `NextFunctionIdAsync()` require a running transaction of the matching flavor; the node provider checks before issuing a query. The provider is an internal persistence component, not a normal application API. For other low-level operations without a reliable flavor check, callers are responsible for choosing the appropriate API.
+Generated entity keys backed by functional IDs, including UUIDs, have no public setter. An abstract interface also exposes a read-only key when any concrete descendant has a functional ID; concrete descendants without one retain their setter. The runtime key guard remains for existing generated code. Dynamic entities may set functional-ID keys only while an upgrade script is executing; the blocking upgrade transaction advances the sequence for explicit sequence IDs. Async transactions do not process the upgrade sequence cache. Raw and type-safe Cypher bypass generated-entity key checks, so callers must preserve the generator's ownership themselves. Type-safe queries can use a `FunctionalId` as an assignment value for database-side generation on supported Neo4j configurations.
 
 | Class | Role |
 |---|---|
@@ -220,7 +220,7 @@ Sessions and transactions require sequential use: await each operation and consu
 A `Transaction` is the unit of work:
 - **Identity map**: loaded entities are registered by `(entity name, flavor)` + key (`Register`, `GetEntityByKey`), so the same node is one object per transaction and flavor.
 - **Pending changes**: entity changes live in the entity objects; relationship changes are recorded as `RelationshipAction`s. Each action is applied in memory to already-loaded collections (`ExecuteInMemory` / replay) and to the database on flush (`ExecuteInDatastore`).
-- **Flush** (`Transaction.Flush` / `AsyncTransaction.FlushAsync`): validate and save changed entities (sorted by entity name and key), execute pending relationship actions, validate and execute deletes. **Commit** flushes, applies functional ids and commits the driver transaction. When the commit fails because a lock could not be acquired (`can't acquire ExclusiveLock/UpdateLock`), the transaction is restarted and the recorded work is retried.
+- **Flush** (`Transaction.Flush` / `AsyncTransaction.FlushAsync`): validate and save changed entities (sorted by entity name and key), execute pending relationship actions, validate and execute deletes. **Commit** flushes, applies any blocking upgrade functional-ID adjustments and commits the driver transaction. When the commit fails because a lock could not be acquired (`can't acquire ExclusiveLock/UpdateLock`), the transaction is restarted and the recorded work is retried.
 - Disposing a transaction that was not committed rolls it back.
 
 A `Session` has no explicit database transaction. Both implement `IStatementRunner` / `IStatementRunnerAsync` to run raw Cypher; session statements use implicit auto-commit transactions rather than one atomic transaction for the whole scope. OGM and the type-safe query builder currently require a `Transaction`, even when the query returns plain values or raw nodes. Session support for type-safe queries and query-execution hooks are planned in [ROADMAP.md](ROADMAP.md). `OptimizeFor` and `ReadWriteMode` are passed to the driver session; bookmarks (`WithConsistency`) give causal consistency.

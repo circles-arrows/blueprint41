@@ -257,7 +257,11 @@ namespace Blueprint41.Dynamic
                 return false;
 
             if (property.IsKey)
+            {
+                if (DynamicEntityType.FunctionalId is not null && !DynamicEntityType.Parent.IsRunningUpgradeScript)
+                    throw new InvalidOperationException("A functional ID key can only be set in an upgrade script.");
                 KeyCheck();
+            }
             else
                 LazySet();
 

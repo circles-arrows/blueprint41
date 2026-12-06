@@ -249,7 +249,7 @@ namespace Datastore.Manipulation.Sync
         #endregion
         #region Members for interface IBaseEntity
 
-        public string Uid { get { return InnerData.Uid; } set { KeySet(() => InnerData.Uid = value); } }
+        public string Uid { get { return InnerData.Uid; } }
         public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, value)) InnerData.LastModifiedOn = value; } }
         protected override DateTime GetRowVersion() { return LastModifiedOn; }
         protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }

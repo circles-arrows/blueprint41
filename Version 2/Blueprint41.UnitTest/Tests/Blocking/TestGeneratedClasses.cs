@@ -37,15 +37,16 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Test]
         public void AbstractRelationshipSubtypeFilters()
         {
+            string personKey, picturesOnlyKey, emptyKey, firstPictureKey, secondPictureKey, firstInvoiceKey, secondInvoiceKey;
             using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                var person = new Person { Uid = "900001", Name = "Owner" };
-                var picturesOnly = new Person { Uid = "900002", Name = "Pictures only" };
-                var empty = new Person { Uid = "900003", Name = "Empty" };
-                var firstPicture = new Picture { Uid = "900004", Title = "Picture 1" };
-                var secondPicture = new Picture { Uid = "900005", Title = "Picture 2" };
-                var firstInvoice = new Invoice { Uid = "900006", Title = "Invoice 1" };
-                var secondInvoice = new Invoice { Uid = "900007", Title = "Invoice 2" };
+                var person = new Person { Name = "Owner" };
+                var picturesOnly = new Person { Name = "Pictures only" };
+                var empty = new Person { Name = "Empty" };
+                var firstPicture = new Picture { Title = "Picture 1" };
+                var secondPicture = new Picture { Title = "Picture 2" };
+                var firstInvoice = new Invoice { Title = "Invoice 1" };
+                var secondInvoice = new Invoice { Title = "Invoice 2" };
 
                 person.Documents.Add(firstPicture);
                 person.Documents.Add(secondPicture);
@@ -53,63 +54,73 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 person.Documents.Add(secondInvoice);
                 picturesOnly.Documents.Add(firstPicture);
                 Transaction.Commit();
+                personKey = person.Uid;
+                picturesOnlyKey = picturesOnly.Uid;
+                emptyKey = empty.Uid;
+                firstPictureKey = firstPicture.Uid;
+                secondPictureKey = secondPicture.Uid;
+                firstInvoiceKey = firstInvoice.Uid;
+                secondInvoiceKey = secondInvoice.Uid;
             }
 
             using (Transaction.Begin<MockModel>())
             {
-                var person = Person.Load("900001")!;
-                Assert.That(person.Documents_Picture.Select(item => item.Uid), Is.EquivalentTo(new[] { "900004", "900005" }));
-                Assert.That(person.Documents_Invoice.Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
-                Assert.That(Person.Load("900002")!.Documents_Invoice, Is.Empty);
-                Assert.That(Person.Load("900003")!.Documents_Picture, Is.Empty);
+                var person = Person.Load(personKey)!;
+                Assert.That(person.Documents_Picture.Select(item => item.Uid), Is.EquivalentTo(new[] { firstPictureKey, secondPictureKey }));
+                Assert.That(person.Documents_Invoice.Select(item => item.Uid), Is.EquivalentTo(new[] { firstInvoiceKey, secondInvoiceKey }));
+                Assert.That(Person.Load(picturesOnlyKey)!.Documents_Invoice, Is.Empty);
+                Assert.That(Person.Load(emptyKey)!.Documents_Picture, Is.Empty);
             }
 
             using (Transaction.Begin<MockModel>())
             {
-                Assert.That(Person.Load("900001")!.Documents_Invoice.Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
+                Assert.That(Person.Load(personKey)!.Documents_Invoice.Select(item => item.Uid), Is.EquivalentTo(new[] { firstInvoiceKey, secondInvoiceKey }));
             }
         }
 
         [Test]
         public void AbstractStaticLoadersAndForceDelete()
         {
+            string pictureKey, invoiceKey;
             using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                _ = new Picture { Uid = "910001", Title = "Picture" };
-                _ = new Invoice { Uid = "910002", Title = "Invoice" };
+                var picture = new Picture { Title = "Picture" };
+                var invoice = new Invoice { Title = "Invoice" };
                 Transaction.Commit();
+                pictureKey = picture.Uid;
+                invoiceKey = invoice.Uid;
             }
 
             using (Transaction.Begin<MockModel>())
             {
-                Assert.That(Document.Load("910001"), Is.TypeOf<Picture>());
-                Assert.That(Document.Load("910002"), Is.TypeOf<Invoice>());
+                Assert.That(Document.Load(pictureKey), Is.TypeOf<Picture>());
+                Assert.That(Document.Load(invoiceKey), Is.TypeOf<Invoice>());
                 Assert.That(Document.Load("missing"), Is.Null);
-                Assert.That(Document.LoadByUid("910001"), Is.TypeOf<Picture>());
-                Assert.That(Document.LoadByKeys(new[] { "910001", "910002", "missing" }).Keys, Is.EquivalentTo(new[] { "910001", "910002" }));
-                Assert.That(Document.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
-                Assert.That(Document.GetAll(0, 1, Document.Members.Uid).Select(item => item.Uid), Is.EqualTo(new[] { "910001" }));
-                Assert.That(Document.FromQuery(nameof(Document.LoadByUid), new Parameter("P0", "910002")).Single(), Is.TypeOf<Invoice>());
-                Assert.That(BaseEntity.Load("910002"), Is.TypeOf<Invoice>());
-                Assert.That(BaseEntity.LoadByUid("910001"), Is.TypeOf<Picture>());
-                Assert.That(BaseEntity.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002", StaticLookup.StaticData.Code.C001, StaticLookup.StaticData.Code.C002, StaticLookup.StaticData.Code.line }));
+                Assert.That(Document.LoadByUid(pictureKey), Is.TypeOf<Picture>());
+                Assert.That(Document.LoadByKeys(new[] { pictureKey, invoiceKey, "missing" }).Keys, Is.EquivalentTo(new[] { pictureKey, invoiceKey }));
+                Assert.That(Document.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { pictureKey, invoiceKey }));
+                Assert.That(Document.GetAll(0, 1, Document.Members.Uid).Select(item => item.Uid), Is.EqualTo(new[] { new[] { pictureKey, invoiceKey }.OrderBy(key => key, StringComparer.Ordinal).First() }));
+                Assert.That(Document.FromQuery(nameof(Document.LoadByUid), new Parameter("P0", invoiceKey)).Single(), Is.TypeOf<Invoice>());
+                Assert.That(BaseEntity.Load(invoiceKey), Is.TypeOf<Invoice>());
+                Assert.That(BaseEntity.LoadByUid(pictureKey), Is.TypeOf<Picture>());
+                Assert.That(BaseEntity.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { pictureKey, invoiceKey, StaticLookup.StaticData.Code.C001, StaticLookup.StaticData.Code.C002, StaticLookup.StaticData.Code.line }));
                 var query = Cypher.Match(node.Document.Alias(out var doc)).Return(doc).Compile();
-                Assert.That(Document.LoadWhere(query).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+                Assert.That(Document.LoadWhere(query).Select(item => item.Uid), Is.EquivalentTo(new[] { pictureKey, invoiceKey }));
             }
 
             using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                var picture = Document.Load("910001")!;
-                Assert.That(Document.Load("910001"), Is.SameAs(picture));
-                Assert.That(Picture.Load("910001"), Is.SameAs(picture));
-                Document.ForceDelete("910001");
+                var picture = Document.Load(pictureKey)!;
+                Assert.That(Document.Load(pictureKey), Is.SameAs(picture));
+                Assert.That(Picture.Load(pictureKey), Is.SameAs(picture));
+                Document.ForceDelete(pictureKey);
                 Assert.That(picture.PersistenceState, Is.EqualTo(PersistenceState.ForceDelete));
                 Transaction.Commit();
             }
             using (Transaction.Begin<MockModel>())
             {
-                Assert.That(Document.Load("910001"), Is.Null);
-                Assert.That(Document.Load("910002"), Is.TypeOf<Invoice>());
+                Assert.That(Document.Load(pictureKey), Is.Null);
+                Assert.That(Document.Load(invoiceKey), Is.TypeOf<Invoice>());
             }
         }
 

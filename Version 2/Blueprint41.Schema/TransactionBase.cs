@@ -291,31 +291,6 @@ namespace Blueprint41
                 functionalId.highestSeenId = -1;
             }
         }
-        protected virtual async Task ApplyFunctionalIdAsync(FunctionalId functionalId)
-        {
-            if (functionalId is null)
-                return;
-
-            if (functionalId.wasApplied || functionalId.highestSeenId == -1)
-                return;
-
-            //TODO: Fix Lock Issue
-            //lock (functionalId)
-            {
-                string getFidQuery = $"CALL blueprint41.functionalid.current('{functionalId.Label}')";
-                AsyncResultCursor result = await RunStatementAsync(getFidQuery);
-                Record? record = await result.FirstOrDefaultAsync();
-                long? currentFid = record?["Sequence"].As<long?>();
-                if (currentFid.HasValue)
-                    functionalId.SeenUid(currentFid.Value);
-
-                string setFidQuery = $"CALL blueprint41.functionalid.setSequenceNumber('{functionalId.Label}', {functionalId.highestSeenId}, {(functionalId.Format == IdFormat.Numeric).ToString().ToLowerInvariant()})";
-                await RunStatementAsync(setFidQuery);
-                functionalId.wasApplied = true;
-                functionalId.highestSeenId = -1;
-            }
-        }
-
         private bool HasPendingFlushWork() => actions.Count != 0 || registeredEntities.Values.SelectMany(item => item.Values)
             .Any(entity => entity.PersistenceState == PersistenceState.NewAndChanged ||
                 entity.PersistenceState == PersistenceState.LoadedAndChanged ||
@@ -351,8 +326,7 @@ namespace Blueprint41
 
                 if (HasChanges(entity))
                 {
-                    if (!beforeCommitEntityState.ContainsKey(entity))
-                        beforeCommitEntityState.Add(entity, entity.PersistenceState);
+                    RememberEntityState(entity);
 
                     foreach (EntityEventArgs item in entity.EventHistory)
                         item.Flush();
@@ -407,8 +381,7 @@ namespace Blueprint41
 
                     if (entity.PersistenceState == PersistenceState.Delete || entity.PersistenceState == PersistenceState.ForceDelete)
                     {
-                        if (!beforeCommitEntityState.ContainsKey(entity))
-                            beforeCommitEntityState.Add(entity, entity.PersistenceState);
+                        RememberEntityState(entity);
 
                         entity.ValidateDelete();
                     }
@@ -473,8 +446,7 @@ namespace Blueprint41
 
                 if (HasChanges(entity))
                 {
-                    if (!beforeCommitEntityState.ContainsKey(entity))
-                        beforeCommitEntityState.Add(entity, entity.PersistenceState);
+                    RememberEntityState(entity);
 
                     foreach (EntityEventArgs item in entity.EventHistory)
                         item.Flush();
@@ -529,8 +501,7 @@ namespace Blueprint41
 
                     if (entity.PersistenceState == PersistenceState.Delete || entity.PersistenceState == PersistenceState.ForceDelete)
                     {
-                        if (!beforeCommitEntityState.ContainsKey(entity))
-                            beforeCommitEntityState.Add(entity, entity.PersistenceState);
+                        RememberEntityState(entity);
 
                         await entity.ValidateDeleteAsync();
                     }
@@ -626,12 +597,7 @@ namespace Blueprint41
                         }
                         trans.forRetry.Clear();
 
-                        foreach (OgmClass entity in trans.registeredEntities.Values.SelectMany(item => item.Values).OfType<OgmClass>().ToList())
-                        {
-                            if (trans.beforeCommitEntityState.TryGetValue(entity, out var state))
-                                entity.PersistenceState = state;
-                        }
-                        trans.beforeCommitEntityState.Clear();
+                        trans.RestoreEntityStates();
 
                         trans.RetryInternal();
                         trans.RestoreTransactionData(transactionDataSnapshot);
@@ -665,7 +631,6 @@ namespace Blueprint41
                     await trans.FlushAsyncInternal();
                     if (await trans.RaiseBeforeEventAsync(EventTypeEnum.OnBeforeCommit))
                         await trans.FlushAsyncInternal();
-                    await trans.ApplyFunctionalIdsAsync();
                     ValidateCompletionHandlers(EventTypeEnum.OnAfterCommit, OnAfterCommit, OnAfterCommitAsync, RequireMatchingAfterCommitHandlers);
                     await trans.CommitAsyncInternal();
                 }
@@ -684,12 +649,7 @@ namespace Blueprint41
                         }
                         trans.forRetry.Clear();
 
-                        foreach (OgmClass entity in trans.registeredEntities.Values.SelectMany(item => item.Values).OfType<OgmClass>().ToList())
-                        {
-                            if (trans.beforeCommitEntityState.TryGetValue(entity, out var state))
-                                entity.PersistenceState = state;
-                        }
-                        trans.beforeCommitEntityState.Clear();
+                        trans.RestoreEntityStates();
 
                         await trans.RetryAsyncInternal();
                         trans.RestoreTransactionData(transactionDataSnapshot);
@@ -757,25 +717,14 @@ namespace Blueprint41
 
         protected void ApplyFunctionalIds()
         {
-            if (PersistenceProvider.IsNeo4j && PersistenceProvider.HasProcedure("blueprint41.functionalid.current"))
+            if (Model.IsExecuting && PersistenceProvider.IsNeo4j && PersistenceProvider.HasProcedure("blueprint41.functionalid.current"))
             {
-                foreach (FunctionalId functionalId in DatastoreModel.RegisteredModels.SelectMany(model => model.FunctionalIds).Where(item => item is not null))
+                foreach (FunctionalId functionalId in Model.FunctionalIds)
                 {
                     ApplyFunctionalId(functionalId);
                 }
             }
         }
-        protected async Task ApplyFunctionalIdsAsync()
-        {
-            if (PersistenceProvider.IsNeo4j && PersistenceProvider.HasProcedure("blueprint41.functionalid.current"))
-            {
-                foreach (FunctionalId functionalId in DatastoreModel.RegisteredModels.SelectMany(model => model.FunctionalIds).Where(item => item is not null))
-                {
-                    await ApplyFunctionalIdAsync(functionalId);
-                }
-            }
-        }
-
         protected void CommitInternal()
         {
             if (_driverSession is null)
@@ -916,9 +865,33 @@ namespace Blueprint41
 
         #region Registration
 
-        private Dictionary<OGM, PersistenceState> beforeCommitEntityState = new Dictionary<OGM, PersistenceState>();
+        private readonly List<KeyValuePair<OGM, PersistenceState>> beforeCommitEntityState = new List<KeyValuePair<OGM, PersistenceState>>();
+        private readonly ConditionalWeakTable<OGM, object> snapshottedEntities = new ConditionalWeakTable<OGM, object>();
+        private readonly ConditionalWeakTable<OGM, object> generatedFunctionalIds = new ConditionalWeakTable<OGM, object>();
         private Dictionary<(string name, EntityFlavor flavor), Dictionary<OGM, OGM>> registeredEntities = new Dictionary<(string, EntityFlavor), Dictionary<OGM, OGM>>(50);
         private Dictionary<(string name, EntityFlavor flavor), Dictionary<string, HashSet<IReplayableCollection>>> registeredCollections = new Dictionary<(string, EntityFlavor), Dictionary<string, HashSet<IReplayableCollection>>>(100);
+
+        private void RememberEntityState(OGM entity)
+        {
+            if (!snapshottedEntities.TryGetValue(entity, out _))
+            {
+                snapshottedEntities.Add(entity, entity);
+                beforeCommitEntityState.Add(new KeyValuePair<OGM, PersistenceState>(entity, entity.PersistenceState));
+            }
+        }
+
+        private void RestoreEntityStates()
+        {
+            foreach (var entry in beforeCommitEntityState)
+            {
+                entry.Key.PersistenceState = entry.Value;
+                snapshottedEntities.Remove(entry.Key);
+            }
+            beforeCommitEntityState.Clear();
+        }
+
+        internal void RememberGeneratedFunctionalId(OGM entity, object key) => generatedFunctionalIds.Add(entity, key);
+        internal bool IsGeneratedFunctionalId(OGM entity, object key) => generatedFunctionalIds.TryGetValue(entity, out object? generatedKey) && generatedKey.Equals(key);
 
         internal void Register(OGM item)
         {
@@ -1009,6 +982,7 @@ namespace Blueprint41
         private void Invalidate()
         {
             forRetry.Clear();
+            beforeCommitEntityState.Clear();
 
             foreach (OGM item in registeredEntities.Values.SelectMany(item => item.Values))
             {

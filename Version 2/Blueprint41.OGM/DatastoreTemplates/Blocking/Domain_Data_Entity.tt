@@ -639,9 +639,18 @@ if (!DALModel.IsAbstract)
         {
             if (attr.IsKey)
             {
+                if (DALModel.FunctionalId is not null)
+                {
+#>
+        public <#= attr.OuterReturnType #> <#= attr.Name #> { get { return InnerData.<#= attr.Name #>; } }
+<#
+                }
+                else
+                {
 #>
         public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { return InnerData.<#= attr.Name #>; } set { KeySet(() => InnerData.<#= attr.Name #> = value); } }
 <#
+                }
             }
             else if (attr.IsRowVersion)
             {

@@ -15,10 +15,6 @@ Planned and open work for Blueprint41 version 2. For the current design see [ARC
 
 Validate that no code path leads from the Async flavor API surface to a blocking database call. Async support is the headline goal of v2, so the contract needs to hold before release. Tracked in its own work item: [work-item-async-validation.md](work-item-async-validation.md).
 
-### Lock in `Transaction.ApplyFunctionalIdAsync`
-
-`ApplyFunctionalIdAsync` has the `lock (functionalId)` of the blocking version commented out (`//TODO: Fix Lock Issue`), because `lock` cannot contain `await`. An async-compatible lock (e.g. a `SemaphoreSlim` per functional id) is needed to preserve functional-id correctness under concurrent async work.
-
 ### Opt-in type conversions, registered in upgrade scripts
 
 **Today:** some types are always converted to a different stored type (e.g. `DateTime` to `long`, `decimal` to `long`, `Guid` to `string`). The converters live in `Blueprint41.Schema\TypeConversion`. They are registered process-wide through `[assembly: Conversion(...)]` attributes, both the built-in ones in `Blueprint41.Schema\Properties\AssemblyInfo.cs` and user-defined ones. `Conversion.GetAssemblies()` discovers them by scanning the entry assembly and its references.
@@ -39,6 +35,8 @@ Because the conversion is registered in a script, the model knows from which ver
 ### Only one application instance upgrades the database
 
 When several instances of an application start at the same time against the same database (e.g. web servers behind a round-robin load balancer after a deployment), only one of them should run the database upgrade. The others block until it is finished, then continue with the upgraded database. Treat this as a first-release requirement for multi-instance production use; if implementation is deferred, v2 must instead clearly state and enforce/document the single-upgrader deployment requirement.
+
+This lock does not stop existing application traffic. The deployment contract separately requires the operator to stop application traffic for the entire upgrade; this is not enforced by Blueprint41.
 
 **Today:** there is no cross-instance protection.
 - `QueryTranslator.HasScript` reads the `RefactorVersion` node without a lock.

@@ -576,6 +576,9 @@ namespace Blueprint41.Core
 
         protected void KeySet(Action set)
         {
+            if (Entity.FunctionalId is not null)
+                throw new InvalidOperationException("A functional ID key cannot be set on a generated entity.");
+
             if (PersistenceState != PersistenceState.New && PersistenceState != PersistenceState.NewAndChanged)
                 throw new InvalidOperationException("You cannot set the key unless if the object is a newly created one.");
 

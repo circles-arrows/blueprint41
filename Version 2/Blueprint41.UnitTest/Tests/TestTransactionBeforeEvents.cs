@@ -146,7 +146,7 @@ namespace Blueprint41.UnitTest.Tests
         public async Task LiveAsyncBeginCanAddAnEntityDuringTheFirstFlush(bool valid)
         {
             if (Environment.GetEnvironmentVariable("BLUEPRINT41_RUN_LIVE_EVENT_TESTS") != "1")
-                Assert.Ignore("Set BLUEPRINT41_RUN_LIVE_EVENT_TESTS=1 to run rollback-only database integration tests.");
+                Assert.Ignore("Set BLUEPRINT41_RUN_LIVE_EVENT_TESTS=1 to run live database integration tests; Neo4j functional IDs are consumed even on rollback.");
 
             Driver.Configure<Neo4j.Driver.IDriver>();
             await using var driver = Driver.Get(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD));
@@ -160,37 +160,41 @@ namespace Blueprint41.UnitTest.Tests
             PersistenceProvider provider = transaction.PersistenceProvider;
             PropertyInfo uriProperty = typeof(PersistenceProvider).GetProperty("Uri")!;
             object? previousUri = uriProperty.GetValue(provider);
-            string firstKey = Guid.NewGuid().ToString();
-            string secondKey = Guid.NewGuid().ToString();
+            string previousVersion = provider.Version;
+            int previousMajor = provider.Major;
+            object? previousTranslator = typeof(PersistenceProvider).GetField("_translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(provider);
             Datastore.Manipulation.Async.Person? added = null;
             Func<AsyncTransaction, TransactionEventArgs, Task> begin = (_, _) =>
             {
-                added = new Datastore.Manipulation.Async.Person { Uid = secondKey, Name = "created by begin" };
+                added = new Datastore.Manipulation.Async.Person { Name = "created by begin" };
                 return Task.CompletedTask;
             };
             TransactionBase.RequireMatchingOnBeginHandlers = false;
             TransactionBase.OnBeginAsync += begin;
             try
             {
+                InitializeLiveProvider(provider, session);
                 current.Value = new Stack<TransactionBase>();
                 current.Value.Push(transaction);
                 uriProperty.SetValue(provider, new Uri(DatabaseConnectionSettings.URI));
-                var original = new Datastore.Manipulation.Async.Person { Uid = firstKey };
+                var original = new Datastore.Manipulation.Async.Person { Name = "created before flush" };
                 if (!valid)
                 {
+                    original.Name = null!;
                     Assert.ThrowsAsync<PersistenceException>(async () => await (Task)Invoke(transaction, "FlushCoreAsync")!);
                     Assert.That(added, Is.Null);
                     Assert.That(GetDriverField(transaction), Is.Null);
                     return;
                 }
-                original.Name = "created before flush";
 
                 await (Task)Invoke(transaction, "FlushCoreAsync")!;
 
                 Assert.That(original.PersistenceState, Is.EqualTo(PersistenceState.Persisted));
                 Assert.That(added, Is.Not.Null);
                 Assert.That(added!.PersistenceState, Is.EqualTo(PersistenceState.Persisted));
-                var parameters = new Dictionary<string, object?> { ["first"] = firstKey, ["second"] = secondKey };
+                Assert.That(original.Uid, Is.Not.Null.And.Not.Empty);
+                Assert.That(added.Uid, Is.Not.Null.And.Not.Empty.And.Not.EqualTo(original.Uid));
+                var parameters = new Dictionary<string, object?> { ["first"] = original.Uid, ["second"] = added.Uid };
                 var result = await ((IStatementRunnerAsync)transaction).RunAsync("MATCH (n:Person) WHERE n.Uid = $first OR n.Uid = $second RETURN count(n) AS count", parameters);
                 var row = await result.FirstAsync();
                 Assert.That(row["count"].As<long>(), Is.EqualTo(2));
@@ -207,6 +211,7 @@ namespace Blueprint41.UnitTest.Tests
                 {
                     current.Value = previous;
                     uriProperty.SetValue(provider, previousUri);
+                    SetProviderVersion(provider, previousVersion, previousMajor, previousTranslator);
                 }
             }
         }
@@ -216,7 +221,7 @@ namespace Blueprint41.UnitTest.Tests
         public void LiveBlockingBeginCanAddAnEntityDuringTheFirstFlush(bool valid)
         {
             if (Environment.GetEnvironmentVariable("BLUEPRINT41_RUN_LIVE_EVENT_TESTS") != "1")
-                Assert.Ignore("Set BLUEPRINT41_RUN_LIVE_EVENT_TESTS=1 to run rollback-only database integration tests.");
+                Assert.Ignore("Set BLUEPRINT41_RUN_LIVE_EVENT_TESTS=1 to run live database integration tests; Neo4j functional IDs are consumed even on rollback.");
 
             Driver.Configure<Neo4j.Driver.IDriver>();
             using var driver = Driver.Get(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD));
@@ -230,34 +235,38 @@ namespace Blueprint41.UnitTest.Tests
             PersistenceProvider provider = transaction.PersistenceProvider;
             PropertyInfo uriProperty = typeof(PersistenceProvider).GetProperty("Uri")!;
             object? previousUri = uriProperty.GetValue(provider);
-            string firstKey = Guid.NewGuid().ToString();
-            string secondKey = Guid.NewGuid().ToString();
+            string previousVersion = provider.Version;
+            int previousMajor = provider.Major;
+            object? previousTranslator = typeof(PersistenceProvider).GetField("_translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(provider);
             Datastore.Manipulation.Sync.Person? added = null;
-            Action<Transaction, TransactionEventArgs> begin = (_, _) => added = new Datastore.Manipulation.Sync.Person { Uid = secondKey, Name = "created by begin" };
+            Action<Transaction, TransactionEventArgs> begin = (_, _) => added = new Datastore.Manipulation.Sync.Person { Name = "created by begin" };
             TransactionBase.RequireMatchingOnBeginHandlers = false;
             TransactionBase.OnBegin += begin;
             try
             {
+                InitializeLiveProvider(provider, session);
                 current.Value = new Stack<TransactionBase>();
                 current.Value.Push(transaction);
                 uriProperty.SetValue(provider, new Uri(DatabaseConnectionSettings.URI));
-                var original = new Datastore.Manipulation.Sync.Person { Uid = firstKey };
+                var original = new Datastore.Manipulation.Sync.Person { Name = "created before flush" };
                 if (!valid)
                 {
+                    original.Name = null!;
                     var error = Assert.Throws<TargetInvocationException>(() => Invoke(transaction, "FlushCore"));
                     Assert.That(error!.InnerException, Is.TypeOf<PersistenceException>());
                     Assert.That(added, Is.Null);
                     Assert.That(GetDriverField(transaction), Is.Null);
                     return;
                 }
-                original.Name = "created before flush";
 
                 Invoke(transaction, "FlushCore");
 
                 Assert.That(original.PersistenceState, Is.EqualTo(PersistenceState.Persisted));
                 Assert.That(added, Is.Not.Null);
                 Assert.That(added!.PersistenceState, Is.EqualTo(PersistenceState.Persisted));
-                var parameters = new Dictionary<string, object?> { ["first"] = firstKey, ["second"] = secondKey };
+                Assert.That(original.Uid, Is.Not.Null.And.Not.Empty);
+                Assert.That(added.Uid, Is.Not.Null.And.Not.Empty.And.Not.EqualTo(original.Uid));
+                var parameters = new Dictionary<string, object?> { ["first"] = original.Uid, ["second"] = added.Uid };
                 var row = ((IStatementRunner)transaction).Run("MATCH (n:Person) WHERE n.Uid = $first OR n.Uid = $second RETURN count(n) AS count", parameters).First();
                 Assert.That(row["count"].As<long>(), Is.EqualTo(2));
             }
@@ -273,6 +282,7 @@ namespace Blueprint41.UnitTest.Tests
                 {
                     current.Value = previous;
                     uriProperty.SetValue(provider, previousUri);
+                    SetProviderVersion(provider, previousVersion, previousMajor, previousTranslator);
                 }
             }
         }
@@ -281,7 +291,7 @@ namespace Blueprint41.UnitTest.Tests
         public async Task LiveFinalFlushPersistsBeforeCommitChangesBeforeRollback()
         {
             if (Environment.GetEnvironmentVariable("BLUEPRINT41_RUN_LIVE_EVENT_TESTS") != "1")
-                Assert.Ignore("Set BLUEPRINT41_RUN_LIVE_EVENT_TESTS=1 to run rollback-only database integration tests.");
+                Assert.Ignore("Set BLUEPRINT41_RUN_LIVE_EVENT_TESTS=1 to run live database integration tests; Neo4j functional IDs are consumed even on rollback.");
 
             Driver.Configure<Neo4j.Driver.IDriver>();
             await using var driver = Driver.Get(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD));
@@ -297,15 +307,18 @@ namespace Blueprint41.UnitTest.Tests
             PersistenceProvider provider = transaction.PersistenceProvider;
             PropertyInfo uriProperty = typeof(PersistenceProvider).GetProperty("Uri")!;
             object? previousUri = uriProperty.GetValue(provider);
-            string key = Guid.NewGuid().ToString();
+            string previousVersion = provider.Version;
+            int previousMajor = provider.Major;
+            object? previousTranslator = typeof(PersistenceProvider).GetField("_translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(provider);
             transaction.RequireMatchingBeforeCommitHandlers = false;
             transaction.RequireMatchingBeforeFlushHandlers = false;
             try
             {
+                InitializeLiveProvider(provider, session);
                 current.Value = new Stack<TransactionBase>();
                 current.Value.Push(transaction);
                 uriProperty.SetValue(provider, new Uri(DatabaseConnectionSettings.URI));
-                var person = new Datastore.Manipulation.Async.Person { Uid = key, Name = "initial" };
+                var person = new Datastore.Manipulation.Async.Person { Name = "initial" };
                 int flushEvents = 0;
                 transaction.OnBeforeFlushAsync += (_, args) =>
                 {
@@ -324,7 +337,8 @@ namespace Blueprint41.UnitTest.Tests
                 Assert.That(error!.Message, Is.EqualTo("stop before driver commit"));
                 Assert.That(flushEvents, Is.EqualTo(2));
                 Assert.That(person.PersistenceState, Is.EqualTo(PersistenceState.Persisted));
-                var result = await ((IStatementRunnerAsync)transaction).RunAsync("MATCH (n:Person {Uid: $key}) RETURN n.Name AS name", new Dictionary<string, object?> { ["key"] = key });
+                Assert.That(person.Uid, Is.Not.Null.And.Not.Empty);
+                var result = await ((IStatementRunnerAsync)transaction).RunAsync("MATCH (n:Person {Uid: $key}) RETURN n.Name AS name", new Dictionary<string, object?> { ["key"] = person.Uid });
                 var row = await result.FirstAsync();
                 Assert.That(row["name"].As<string>(), Is.EqualTo("changed in before commit"));
             }
@@ -338,8 +352,33 @@ namespace Blueprint41.UnitTest.Tests
                 {
                     current.Value = previous;
                     uriProperty.SetValue(provider, previousUri);
+                    SetProviderVersion(provider, previousVersion, previousMajor, previousTranslator);
                 }
             }
+        }
+
+        private static void InitializeLiveProvider(PersistenceProvider provider, DriverSession session)
+        {
+            if (!provider.IsNeo4j)
+                return;
+
+            var metadata = session.Run("CALL dbms.components() YIELD versions UNWIND versions AS version RETURN version");
+            string version = metadata.First()["version"].As<string>();
+            metadata.Consume();
+            SetProviderVersion(provider, version, int.Parse(version.Split('.')[0]), null);
+
+            var definitions = session.Run("CALL blueprint41.functionalid.list() YIELD Label WHERE Label = 'Shared' RETURN count(*) AS count");
+            long count = definitions.First()["count"].As<long>();
+            definitions.Consume();
+            if (count == 0)
+                session.Run("CALL blueprint41.functionalid.create('Shared', '0', 0)").Consume();
+        }
+
+        private static void SetProviderVersion(PersistenceProvider provider, string version, int major, object? translator)
+        {
+            typeof(PersistenceProvider).GetProperty(nameof(PersistenceProvider.Version))!.SetValue(provider, version);
+            typeof(PersistenceProvider).GetProperty(nameof(PersistenceProvider.Major))!.SetValue(provider, major);
+            typeof(PersistenceProvider).GetField("_translator", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(provider, translator);
         }
 
         private sealed class FailingCommitAsyncTransaction : AsyncTransaction

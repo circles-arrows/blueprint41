@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Blueprint41.Async;
 using Blueprint41.Blocking;
@@ -8,6 +9,9 @@ using Blueprint41.Core;
 using Blueprint41.Persistence;
 using Blueprint41.UnitTest.DataStore;
 using NUnit.Framework;
+
+using AsyncModel = Datastore.Manipulation.Async;
+using SyncModel = Datastore.Manipulation.Sync;
 
 namespace Blueprint41.UnitTest.Tests
 {
@@ -48,32 +52,70 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public async Task FunctionalIdMethodsCheckTransactionFlavor()
+        public void BlockingGeneratedEntityRejectsExplicitFunctionalIdKey()
         {
             Driver.Configure<Neo4j.Driver.IDriver>();
             MockModel model = MockModel.ConnectTest(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD), DatabaseConnectionSettings.DATA_BASE);
             model.Execute(false);
-            FunctionalId functionalId = model.FunctionalIds.UUID;
-
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => functionalId.NextFunctionId());
-            Assert.That(error.Message, Does.Contain("There is no transaction"));
-            error = Assert.ThrowsAsync<InvalidOperationException>(() => functionalId.NextFunctionIdAsync());
-            Assert.That(error.Message, Does.Contain("There is no transaction"));
 
             using (Transaction.Begin<MockModel>())
             {
-                error = Assert.ThrowsAsync<InvalidOperationException>(() => functionalId.NextFunctionIdAsync());
-                Assert.That(error.Message, Does.Contain("requires an Async transaction").And.Contain("Use FunctionalId.NextFunctionId() instead"));
-                Assert.That(Guid.TryParse(functionalId.NextFunctionId(), out _), Is.True);
+                var person = new SyncModel.Person();
+                Assert.That(typeof(SyncModel.Person).GetProperty(nameof(SyncModel.Person.Uid))!.SetMethod, Is.Null);
+                Assert.That(typeof(SyncModel.IBaseEntity).GetProperty(nameof(SyncModel.IBaseEntity.Uid))!.SetMethod, Is.Null);
+                MethodInfo keySet = typeof(OGM<SyncModel.Person, SyncModel.Person.PersonData, string>).GetMethod("KeySet", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => keySet.Invoke(person, new object[] { (Action)(() => { }) }));
+                Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+                Assert.That(error.InnerException!.Message, Does.Contain("functional ID"));
             }
+        }
+
+        [Test]
+        public async Task AsyncGeneratedEntityRejectsExplicitFunctionalIdKey()
+        {
+            Driver.Configure<Neo4j.Driver.IDriver>();
+            MockModel model = MockModel.ConnectTest(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD), DatabaseConnectionSettings.DATA_BASE);
+            model.Execute(false);
 
             await using (AsyncTransaction.Begin<MockModel>())
             {
-                error = Assert.Throws<InvalidOperationException>(() => functionalId.NextFunctionId());
-                Assert.That(error.Message, Does.Contain("requires a Blocking transaction").And.Contain("Use FunctionalId.NextFunctionIdAsync() instead"));
-                Assert.That(Guid.TryParse(await functionalId.NextFunctionIdAsync(), out _), Is.True);
+                var person = new AsyncModel.Person();
+                Assert.That(typeof(AsyncModel.Person).GetProperty(nameof(AsyncModel.Person.Uid))!.SetMethod, Is.Null);
+                Assert.That(typeof(AsyncModel.IBaseEntity).GetProperty(nameof(AsyncModel.IBaseEntity.Uid))!.SetMethod, Is.Null);
+                MethodInfo keySet = typeof(OGM<AsyncModel.Person, AsyncModel.Person.PersonData, string>).GetMethod("KeySet", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => keySet.Invoke(person, new object[] { (Action)(() => { }) }));
+                Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+                Assert.That(error.InnerException!.Message, Does.Contain("functional ID"));
             }
         }
+
+#if NEO4J
+        [Test]
+        public void Neo4jQueryCompilationUsesUuidExpressionForFunctionalIdAssignment()
+        {
+            Driver.Configure<Neo4j.Driver.IDriver>();
+            MockModel model = MockModel.ConnectTest(new Uri(DatabaseConnectionSettings.URI), AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD), DatabaseConnectionSettings.DATA_BASE);
+            model.Execute(false);
+
+            using (Transaction.Begin<MockModel>())
+            {
+                Blueprint41.Query.JsNotation<string> uuid = model.FunctionalIds.UUID;
+                Blueprint41.Query.ICompiled compiled = Blueprint41.Query.Cypher.Match(Datastore.Query.Node.Person.Alias(out var person))
+                    .Set(new[] { new Blueprint41.Query.Assignment(person.Uid, uuid) }, setFunctionalId: true)
+                    .Return(person)
+                    .Compile();
+
+                Assert.That(compiled.CompiledQuery!.QueryText, Does.Contain("Uid = randomUUID()").Or.Contain("Uid = apoc.create.uuid()"));
+
+                Blueprint41.Query.JsNotation<string> sequence = model.FunctionalIds.Default!;
+                Blueprint41.Query.ICompiled numeric = Blueprint41.Query.Cypher.Match(Datastore.Query.Node.Person.Alias(out var numericPerson))
+                    .Set(new[] { new Blueprint41.Query.Assignment(numericPerson.Uid, sequence) }, setFunctionalId: true)
+                    .Return(numericPerson)
+                    .Compile();
+                Assert.That(numeric.CompiledQuery!.QueryText, Does.Contain("Uid = blueprint41.functionalid.fnNextNumeric('Shared')"));
+            }
+        }
+#endif
 
         [Test]
         public async Task QueryExecutionChecksTransactionFlavor()

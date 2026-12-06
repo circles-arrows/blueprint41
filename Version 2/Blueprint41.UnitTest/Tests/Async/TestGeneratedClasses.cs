@@ -38,15 +38,16 @@ namespace Blueprint41.UnitTest.Tests.Async
         [Test]
         public async Task AbstractRelationshipSubtypeFilters()
         {
+            string personKey, picturesOnlyKey, emptyKey, firstPictureKey, secondPictureKey, firstInvoiceKey, secondInvoiceKey;
             await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                var person = new Person { Uid = "900001", Name = "Owner" };
-                var picturesOnly = new Person { Uid = "900002", Name = "Pictures only" };
-                var empty = new Person { Uid = "900003", Name = "Empty" };
-                var firstPicture = new Picture { Uid = "900004", Title = "Picture 1" };
-                var secondPicture = new Picture { Uid = "900005", Title = "Picture 2" };
-                var firstInvoice = new Invoice { Uid = "900006", Title = "Invoice 1" };
-                var secondInvoice = new Invoice { Uid = "900007", Title = "Invoice 2" };
+                var person = new Person { Name = "Owner" };
+                var picturesOnly = new Person { Name = "Pictures only" };
+                var empty = new Person { Name = "Empty" };
+                var firstPicture = new Picture { Title = "Picture 1" };
+                var secondPicture = new Picture { Title = "Picture 2" };
+                var firstInvoice = new Invoice { Title = "Invoice 1" };
+                var secondInvoice = new Invoice { Title = "Invoice 2" };
 
                 (await person.DocumentsAsync()).Add(firstPicture);
                 (await person.DocumentsAsync()).Add(secondPicture);
@@ -54,63 +55,73 @@ namespace Blueprint41.UnitTest.Tests.Async
                 (await person.DocumentsAsync()).Add(secondInvoice);
                 (await picturesOnly.DocumentsAsync()).Add(firstPicture);
                 await AsyncTransaction.CommitAsync();
+                personKey = person.Uid;
+                picturesOnlyKey = picturesOnly.Uid;
+                emptyKey = empty.Uid;
+                firstPictureKey = firstPicture.Uid;
+                secondPictureKey = secondPicture.Uid;
+                firstInvoiceKey = firstInvoice.Uid;
+                secondInvoiceKey = secondInvoice.Uid;
             }
 
             await using (AsyncTransaction.Begin<MockModel>())
             {
-                var person = (await Person.LoadAsync("900001"))!;
-                Assert.That((await person.Documents_PictureAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "900004", "900005" }));
-                Assert.That((await person.Documents_InvoiceAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
-                Assert.That(await (await Person.LoadAsync("900002"))!.Documents_InvoiceAsync(), Is.Empty);
-                Assert.That(await (await Person.LoadAsync("900003"))!.Documents_PictureAsync(), Is.Empty);
+                var person = (await Person.LoadAsync(personKey))!;
+                Assert.That((await person.Documents_PictureAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { firstPictureKey, secondPictureKey }));
+                Assert.That((await person.Documents_InvoiceAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { firstInvoiceKey, secondInvoiceKey }));
+                Assert.That(await (await Person.LoadAsync(picturesOnlyKey))!.Documents_InvoiceAsync(), Is.Empty);
+                Assert.That(await (await Person.LoadAsync(emptyKey))!.Documents_PictureAsync(), Is.Empty);
             }
 
             await using (AsyncTransaction.Begin<MockModel>())
             {
-                Assert.That((await (await Person.LoadAsync("900001"))!.Documents_InvoiceAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "900006", "900007" }));
+                Assert.That((await (await Person.LoadAsync(personKey))!.Documents_InvoiceAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { firstInvoiceKey, secondInvoiceKey }));
             }
         }
 
         [Test]
         public async Task AbstractStaticLoadersAndForceDelete()
         {
+            string pictureKey, invoiceKey;
             await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                _ = new Picture { Uid = "910001", Title = "Picture" };
-                _ = new Invoice { Uid = "910002", Title = "Invoice" };
+                var picture = new Picture { Title = "Picture" };
+                var invoice = new Invoice { Title = "Invoice" };
                 await AsyncTransaction.CommitAsync();
+                pictureKey = picture.Uid;
+                invoiceKey = invoice.Uid;
             }
 
             await using (AsyncTransaction.Begin<MockModel>())
             {
-                Assert.That(await Document.LoadAsync("910001"), Is.TypeOf<Picture>());
-                Assert.That(await Document.LoadAsync("910002"), Is.TypeOf<Invoice>());
+                Assert.That(await Document.LoadAsync(pictureKey), Is.TypeOf<Picture>());
+                Assert.That(await Document.LoadAsync(invoiceKey), Is.TypeOf<Invoice>());
                 Assert.That(await Document.LoadAsync("missing"), Is.Null);
-                Assert.That(await Document.LoadByUidAsync("910001"), Is.TypeOf<Picture>());
-                Assert.That((await Document.LoadByKeysAsync(new[] { "910001", "910002", "missing" })).Keys, Is.EquivalentTo(new[] { "910001", "910002" }));
-                Assert.That((await Document.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
-                Assert.That((await Document.GetAllAsync(0, 1, Document.Members.Uid)).Select(item => item.Uid), Is.EqualTo(new[] { "910001" }));
-                Assert.That((await Document.FromQueryAsync(nameof(Document.LoadByUidAsync), new Parameter("P0", "910002"))).Single(), Is.TypeOf<Invoice>());
-                Assert.That(await BaseEntity.LoadAsync("910002"), Is.TypeOf<Invoice>());
-                Assert.That(await BaseEntity.LoadByUidAsync("910001"), Is.TypeOf<Picture>());
-                Assert.That((await BaseEntity.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002", StaticLookup.StaticData.Code.C001, StaticLookup.StaticData.Code.C002, StaticLookup.StaticData.Code.line }));
+                Assert.That(await Document.LoadByUidAsync(pictureKey), Is.TypeOf<Picture>());
+                Assert.That((await Document.LoadByKeysAsync(new[] { pictureKey, invoiceKey, "missing" })).Keys, Is.EquivalentTo(new[] { pictureKey, invoiceKey }));
+                Assert.That((await Document.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { pictureKey, invoiceKey }));
+                Assert.That((await Document.GetAllAsync(0, 1, Document.Members.Uid)).Select(item => item.Uid), Is.EqualTo(new[] { new[] { pictureKey, invoiceKey }.OrderBy(key => key, StringComparer.Ordinal).First() }));
+                Assert.That((await Document.FromQueryAsync(nameof(Document.LoadByUidAsync), new Parameter("P0", invoiceKey))).Single(), Is.TypeOf<Invoice>());
+                Assert.That(await BaseEntity.LoadAsync(invoiceKey), Is.TypeOf<Invoice>());
+                Assert.That(await BaseEntity.LoadByUidAsync(pictureKey), Is.TypeOf<Picture>());
+                Assert.That((await BaseEntity.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { pictureKey, invoiceKey, StaticLookup.StaticData.Code.C001, StaticLookup.StaticData.Code.C002, StaticLookup.StaticData.Code.line }));
                 var query = Cypher.Match(node.Document.Alias(out var doc)).Return(doc).Compile();
-                Assert.That((await Document.LoadWhereAsync(query)).Select(item => item.Uid), Is.EquivalentTo(new[] { "910001", "910002" }));
+                Assert.That((await Document.LoadWhereAsync(query)).Select(item => item.Uid), Is.EquivalentTo(new[] { pictureKey, invoiceKey }));
             }
 
             await using (AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                var picture = (await Document.LoadAsync("910001"))!;
-                Assert.That(await Document.LoadAsync("910001"), Is.SameAs(picture));
-                Assert.That(await Picture.LoadAsync("910001"), Is.SameAs(picture));
-                await Document.ForceDeleteAsync("910001");
+                var picture = (await Document.LoadAsync(pictureKey))!;
+                Assert.That(await Document.LoadAsync(pictureKey), Is.SameAs(picture));
+                Assert.That(await Picture.LoadAsync(pictureKey), Is.SameAs(picture));
+                await Document.ForceDeleteAsync(pictureKey);
                 Assert.That(picture.PersistenceState, Is.EqualTo(PersistenceState.ForceDelete));
                 await AsyncTransaction.CommitAsync();
             }
             await using (AsyncTransaction.Begin<MockModel>())
             {
-                Assert.That(await Document.LoadAsync("910001"), Is.Null);
-                Assert.That(await Document.LoadAsync("910002"), Is.TypeOf<Invoice>());
+                Assert.That(await Document.LoadAsync(pictureKey), Is.Null);
+                Assert.That(await Document.LoadAsync(invoiceKey), Is.TypeOf<Invoice>());
             }
         }
 

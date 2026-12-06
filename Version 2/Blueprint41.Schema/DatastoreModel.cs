@@ -318,10 +318,13 @@ namespace Blueprint41
             executed = true;
         }
 
+        internal bool IsRunningUpgradeScript { get; private set; }
+
         private void RunScriptChecked(UpgradeScript script)
         {
             try
             {
+                IsRunningUpgradeScript = true;
                 script.Method.Invoke();
             }
             catch (Exception e)
@@ -345,6 +348,10 @@ namespace Blueprint41
                 }
 
                 throw new InvalidOperationException($"Error in script version {script.Major}.{script.Minor}.{script.Patch}, line {line} -> {e.Message}", e);
+            }
+            finally
+            {
+                IsRunningUpgradeScript = false;
             }
         }
 

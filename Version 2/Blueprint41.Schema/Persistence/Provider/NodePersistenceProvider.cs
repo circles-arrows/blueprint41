@@ -171,8 +171,13 @@ namespace Blueprint41.Persistence
                 }
                 else
                 {
-                    if (entity.FunctionalId.Label != "Guid")
-                        entity.FunctionalId.SeenUid(key.ToString()!);
+                    if (!trans.IsGeneratedFunctionalId(item, key))
+                    {
+                        if (item.Flavor != EntityFlavor.Dynamic || !entity.Parent.IsExecuting)
+                            throw new InvalidOperationException("A functional ID key can only be set in an upgrade script.");
+                        if (entity.FunctionalId.Label != "Guid")
+                            entity.FunctionalId.SeenUid(key.ToString()!);
+                    }
                 }
             }
 
@@ -199,6 +204,8 @@ namespace Blueprint41.Persistence
             //       turns out the Neo4j driver can deal with it ... for now ... 
 
             item.SetData((Dictionary<string, object?>)inserted.Properties);
+            if (entity.FunctionalId is not null && key is null)
+                trans.RememberGeneratedFunctionalId(item, item.GetKey() ?? throw new InvalidOperationException("The generated functional ID was not returned by the database."));
             item.PersistenceState = PersistenceState.Persisted;
             TransactionBase.RunningTransaction.Register(entity.Name, item.Flavor, item, true);
         }
@@ -240,18 +247,6 @@ namespace Blueprint41.Persistence
             item.PersistenceState = PersistenceState.Persisted;
         }
 
-        public string NextFunctionID(FunctionalId functionalId)
-        {
-            if (functionalId is null)
-                throw new ArgumentNullException("functionalId");
-
-            TransactionBase trans = TransactionBase.RunningTransaction;
-            if (trans.Flavor != EntityFlavor.Blocking)
-                throw new InvalidOperationException($"FunctionalId.NextFunctionId() requires a Blocking transaction, but the running transaction is {trans.Flavor}. Use FunctionalId.NextFunctionIdAsync() instead.");
-
-            driver.Record? result = TransactionBase.Run($"{NextFunctionalIdQuery(functionalId)} RETURN key").FirstOrDefault();
-            return result?["key"]?.ToString()!;
-        }
         private string NextFunctionalIdQuery(FunctionalId functionalId)
         {
             QueryTranslator t = PersistenceProvider.Translator;
@@ -709,10 +704,9 @@ namespace Blueprint41.Persistence
                     create = $"{NextFunctionalIdQuery(entity.FunctionalId)} MERGE (inserted:{labels} {{ {entity.Key.Name}: key}}) ON CREATE SET inserted += $node ON MATCH SET inserted = $node, inserted.{entity.Key.Name} = key RETURN inserted";
                     node.Remove(entity.Key.Name);
                 }
-                else
+                else if (!trans.IsGeneratedFunctionalId(item, key))
                 {
-                    if (entity.FunctionalId.Label != "Guid")
-                        entity.FunctionalId.SeenUid(key.ToString()!);
+                    throw new InvalidOperationException("A functional ID key can only be set in an upgrade script.");
                 }
             }
 
@@ -739,6 +733,8 @@ namespace Blueprint41.Persistence
             //       turns out the Neo4j driver can deal with it ... for now ... 
 
             item.SetData((Dictionary<string, object?>)inserted.Properties);
+            if (entity.FunctionalId is not null && key is null)
+                trans.RememberGeneratedFunctionalId(item, item.GetKey() ?? throw new InvalidOperationException("The generated functional ID was not returned by the database."));
             item.PersistenceState = PersistenceState.Persisted;
             TransactionBase.RunningTransaction.Register(entity.Name, item.Flavor, item, true);
         }
@@ -778,21 +774,6 @@ namespace Blueprint41.Persistence
                 throw new DBConcurrencyException($"The {entity.Name} with {entity.Key.Name} '{item.GetKey()?.ToString() ?? "<NULL>"}' was changed or deleted by another process or thread.");
 
             item.PersistenceState = PersistenceState.Persisted;
-        }
-
-        public async Task<string> NextFunctionIDAsync(FunctionalId functionalId)
-        {
-            if (functionalId is null)
-                throw new ArgumentNullException("functionalId");
-
-            TransactionBase trans = TransactionBase.RunningTransaction;
-            if (trans.Flavor != EntityFlavor.Async)
-                throw new InvalidOperationException($"FunctionalId.NextFunctionIdAsync() requires an Async transaction, but the running transaction is {trans.Flavor}. Use FunctionalId.NextFunctionId() instead.");
-
-            driver.AsyncResultCursor results = await TransactionBase.RunAsync($"{NextFunctionalIdQuery(functionalId)} RETURN key");
-            driver.Record? result = await results.FirstOrDefaultAsync();
-            
-            return result?["key"]?.ToString()!;
         }
 
         public async Task<List<T>> LoadWhereAsync<T>(Entity entity, string conditions, IParameter[]? parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy)

@@ -29,7 +29,7 @@ namespace Datastore.Manipulation.Sync
         string NodeType { get; }
 
         #region Properties
-        string Uid { get; set; }
+        string Uid { get; }
         System.DateTime LastModifiedOn { get; }
 
         #endregion

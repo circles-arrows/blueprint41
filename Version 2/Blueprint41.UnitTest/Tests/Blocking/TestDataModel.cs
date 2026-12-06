@@ -2,7 +2,6 @@
 using Blueprint41.Refactoring;
 using Blueprint41.UnitTest.DataStore;
 using Blueprint41.UnitTest.Helper;
-using Neo4j.Driver;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -392,6 +391,17 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
                 Entities["ReferenceType"].Refactor.CreateNode(new { Uid = "1", Name = "Opportunity", Fields = new List<string>() { "Field1" } });
             }
+
+#if NEO4J
+            [Version(0, 0, 1)]
+            public void CreateAccountTypeWithExplicitUpgradeKey()
+            {
+                DataMigration.Run(() =>
+                {
+                    Entities["AccountType"].Refactor.CreateNode(new { Uid = "7000001", Name = "ExplicitUpgradeKey" });
+                });
+            }
+#endif
         }
 
         [Test]
@@ -425,6 +435,33 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             Assert.AreEqual(values["Name"], "Opportunity");
             Assert.IsInstanceOf<List<string>>(values["Fields"]);
         }
+
+        [Test]
+        public void ExplicitKeysAreAllowedOnlyForDynamicEntitiesInsideUpgradeScripts()
+        {
+            var model = Connect<DataModelWithStaticData>().ExecuteModel(false);
+            Entity referenceType = model.Entities["ReferenceType"];
+            DynamicEntity dynamicNode = (DynamicEntity?)referenceType.Refactor.MatchNode("1")
+                ?? throw new AssertionException("Expected the static node created by the upgrade script.");
+
+            Assert.That(dynamicNode.GetDynamicEntityValues()["Uid"], Is.EqualTo("1"));
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => dynamicNode.TrySetMember("Uid", "2"));
+            Assert.That(error.Message, Is.EqualTo("A functional ID key can only be set in an upgrade script."));
+        }
+
+#if NEO4J
+        [Test]
+        public void ExplicitNumericKeyInUpgradeMigrationAdvancesFunctionalIdSequence()
+        {
+            Connect<DataModelWithStaticData>().Execute(true);
+
+            using (Transaction.Begin<DataModelWithStaticData>())
+            {
+                long? sequence = System.ValueExtensions.As<long?>(Transaction.Run("CALL blueprint41.functionalid.current('Shared')").First()["Sequence"]);
+                Assert.That(sequence, Is.GreaterThanOrEqualTo(7000001));
+            }
+        }
+#endif
 
         private class DataModelWithStaticDataKeyDuplicate : DatastoreModelEx<DataModelWithStaticDataKeyDuplicate>
         {

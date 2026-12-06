@@ -114,11 +114,15 @@ namespace Blueprint41.Query
             if (!self.PersistenceProvider.IsNeo4j  || self.PersistenceProvider.Major < 4)
                 throw new NotSupportedException("Setting functional-id's on (batch) queries is not supported for Neo4j versions before v4.0.0");
 
+            if (functionalId.Guid == Guid.Empty)
+            {
+                state.Text.Append(self.FnApocCreateUuid);
+                return;
+            }
+
             if (!self.HasBlueprint41FunctionalidFnNext.Value || !self.HasBlueprint41FunctionalidFnNextNumeric.Value)
                 throw new NotSupportedException("Setting functional-id's on (batch) queries is not supported if the Blueprint41 plug-in is not installed or a lower version than 'blueprint41-4.0.2.jar'.");
 
-            if (functionalId.Guid == Guid.Empty)
-                state.Text.Append(self.FnApocCreateUuid);
             if (functionalId.Format == IdFormat.Hash)
                 state.Text.AppendFormat(self.FnFunctionalIdNextHash, functionalId.Label);
             else

@@ -117,7 +117,8 @@ if (DALModel.IsAbstract)
         }
         else
         {
-            string accessors = (attr.HideSetter) ? "get;" : "get; set;";
+            bool generatedKey = attr.IsKey && (DALModel.FunctionalId is not null || DALModel.GetConcreteClasses().Any(entity => entity.FunctionalId is not null));
+            string accessors = (attr.HideSetter || generatedKey) ? "get;" : "get; set;";
 #>
         <#= attr.OuterReturnType #> <#= attr.Name #> { <#= accessors #> }
 <#

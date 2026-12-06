@@ -67,6 +67,39 @@ namespace Blueprint41.UnitTest.Tests
                     .SetKey("Id")
                     .AddProperty("Code", typeof(string), false, IndexType.Unique);
                 Entities["DecimalLookup"].Refactor.CreateNode(new { Id = 1.25m, Code = "fraction" });
+
+                Entity mixedBase = Entities.New("MixedKeyBase")
+                    .Abstract(true)
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid");
+                Entity mixedIntermediate = Entities.New("MixedKeyIntermediate", mixedBase).Abstract(true);
+                FunctionalId sequence = FunctionalIds.New("KeyTest", "K", IdFormat.Hash);
+                Entities.New("GeneratedKeyChild", sequence, mixedIntermediate);
+                Entities.New("ManualKeyChild", mixedIntermediate);
+                Entity manualBase = Entities.New("ManualKeyBase")
+                    .Abstract(true)
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid");
+                Entities.New("ManualOnlyChild", manualBase);
+                Entities.New("UuidKeyChild", FunctionalIds.UUID)
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid");
+            }
+        }
+
+        [Test]
+        public void GeneratedKeyAccessorsRespectFunctionalIdsAndInheritance()
+        {
+            GeneratorResult result = Generator.Execute<DisplayModel>(new GeneratorSettings(string.Empty));
+            foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
+            {
+                var sources = result.EntityResult.Items(flavor);
+                Assert.That(sources["MixedKeyBase"], Does.Contain("string Uid { get; }").And.Not.Contain("string Uid { get; set; }"));
+                Assert.That(sources["GeneratedKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid = value)"));
+                Assert.That(sources["UuidKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid = value)"));
+                Assert.That(sources["ManualKeyChild"], Does.Contain("KeySet(() => InnerData.Uid = value)"));
+                Assert.That(sources["ManualKeyBase"], Does.Contain("string Uid { get; set; }"));
+                Assert.That(sources["ManualOnlyChild"], Does.Contain("KeySet(() => InnerData.Uid = value)"));
             }
         }
 

@@ -22,7 +22,7 @@ namespace Blueprint41.UnitTest.Tests
     internal class TestTransactionCommitIntegration : TestBase
     {
         [Test]
-        public void BlockingBeforeCommitEntitiesAreCommittedAndKeepExplicitKeys()
+        public void BlockingBeforeCommitEntitiesAreCommittedWithGeneratedKeys()
         {
             string? afterCommitState = null;
             using (Transaction transaction = Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
@@ -30,10 +30,10 @@ namespace Blueprint41.UnitTest.Tests
                 transaction.RequireMatchingBeforeFlushHandlers = false;
                 transaction.RequireMatchingBeforeCommitHandlers = false;
                 transaction.RequireMatchingAfterCommitHandlers = false;
-                _ = new SyncModel.Person { Uid = "explicit-initial", Name = "initial" };
+                _ = new SyncModel.Person { Name = "initial" };
                 transaction.OnBeforeCommit += (sender, args) =>
                 {
-                    _ = new SyncModel.Person { Uid = "explicit-handler", Name = "handler explicit" };
+                    _ = new SyncModel.Person { Name = "handler created" };
                     _ = new SyncModel.Person { Name = "handler generated" };
                     args.TransactionData["state"] = "from before commit";
                 };
@@ -46,16 +46,14 @@ namespace Blueprint41.UnitTest.Tests
             using (Transaction.Begin<MockModel>())
             {
                 var people = SyncModel.Person.GetAll().ToDictionary(item => item.Name!);
-                Assert.That(people.Keys, Is.EquivalentTo(new[] { "initial", "handler explicit", "handler generated" }));
-                Assert.That(people["initial"].Uid, Is.EqualTo("explicit-initial"));
-                Assert.That(people["handler explicit"].Uid, Is.EqualTo("explicit-handler"));
-                Assert.That(people["handler generated"].Uid, Is.Not.Null.And.Not.Empty);
+                Assert.That(people.Keys, Is.EquivalentTo(new[] { "initial", "handler created", "handler generated" }));
+                Assert.That(people.Values.All(item => !string.IsNullOrEmpty(item.Uid)), Is.True);
                 Assert.That(people.Values.Select(item => item.Uid).Distinct().Count(), Is.EqualTo(3));
             }
         }
 
         [Test]
-        public async Task AsyncBeforeCommitEntitiesAreCommittedAndKeepExplicitKeys()
+        public async Task AsyncBeforeCommitEntitiesAreCommittedWithGeneratedKeys()
         {
             string? afterCommitState = null;
             await using (AsyncTransaction transaction = AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
@@ -63,11 +61,11 @@ namespace Blueprint41.UnitTest.Tests
                 transaction.RequireMatchingBeforeFlushHandlers = false;
                 transaction.RequireMatchingBeforeCommitHandlers = false;
                 transaction.RequireMatchingAfterCommitHandlers = false;
-                _ = new AsyncModel.Person { Uid = "explicit-initial", Name = "initial" };
+                _ = new AsyncModel.Person { Name = "initial" };
                 transaction.OnBeforeCommitAsync += async (sender, args) =>
                 {
                     await Task.Yield();
-                    _ = new AsyncModel.Person { Uid = "explicit-handler", Name = "handler explicit" };
+                    _ = new AsyncModel.Person { Name = "handler created" };
                     _ = new AsyncModel.Person { Name = "handler generated" };
                     args.TransactionData["state"] = "from before commit";
                 };
@@ -84,10 +82,8 @@ namespace Blueprint41.UnitTest.Tests
             await using (AsyncTransaction.Begin<MockModel>())
             {
                 var people = (await AsyncModel.Person.GetAllAsync()).ToDictionary(item => item.Name!);
-                Assert.That(people.Keys, Is.EquivalentTo(new[] { "initial", "handler explicit", "handler generated" }));
-                Assert.That(people["initial"].Uid, Is.EqualTo("explicit-initial"));
-                Assert.That(people["handler explicit"].Uid, Is.EqualTo("explicit-handler"));
-                Assert.That(people["handler generated"].Uid, Is.Not.Null.And.Not.Empty);
+                Assert.That(people.Keys, Is.EquivalentTo(new[] { "initial", "handler created", "handler generated" }));
+                Assert.That(people.Values.All(item => !string.IsNullOrEmpty(item.Uid)), Is.True);
                 Assert.That(people.Values.Select(item => item.Uid).Distinct().Count(), Is.EqualTo(3));
             }
         }
@@ -107,12 +103,12 @@ namespace Blueprint41.UnitTest.Tests
                     transaction.RequireMatchingBeforeFlushHandlers = false;
                     transaction.RequireMatchingBeforeCommitHandlers = false;
                     transaction.RequireMatchingAfterCommitHandlers = false;
-                    _ = new SyncModel.Person { Uid = "explicit-initial", Name = "initial" };
+                    _ = new SyncModel.Person { Name = "initial" };
                     transaction.OnBeforeCommit += (sender, args) =>
                     {
                         handlerRuns.Add(args.TransactionData.ContainsKey("ran"));
                         args.TransactionData["ran"] = true;
-                        _ = new SyncModel.Person { Uid = "explicit-handler-" + handlerRuns.Count, Name = "handler " + handlerRuns.Count };
+                        _ = new SyncModel.Person { Name = "handler " + handlerRuns.Count };
                     };
 
                     Transaction.Commit();
@@ -129,7 +125,10 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(handlerRuns, Is.EqualTo(new[] { false, false }));
             using (Transaction.Begin<MockModel>())
             {
-                Assert.That(SyncModel.Person.GetAll().Select(item => item.Uid), Is.EquivalentTo(new[] { "explicit-initial", "explicit-handler-1", "explicit-handler-2" }));
+                var people = SyncModel.Person.GetAll().ToDictionary(item => item.Name!);
+                Assert.That(people.Keys, Is.EquivalentTo(new[] { "initial", "handler 1", "handler 2" }));
+                Assert.That(people.Values.All(item => !string.IsNullOrEmpty(item.Uid)), Is.True);
+                Assert.That(people.Values.Select(item => item.Uid).Distinct().Count(), Is.EqualTo(3));
             }
         }
 
@@ -148,13 +147,13 @@ namespace Blueprint41.UnitTest.Tests
                     transaction.RequireMatchingBeforeFlushHandlers = false;
                     transaction.RequireMatchingBeforeCommitHandlers = false;
                     transaction.RequireMatchingAfterCommitHandlers = false;
-                    _ = new AsyncModel.Person { Uid = "explicit-initial", Name = "initial" };
+                    _ = new AsyncModel.Person { Name = "initial" };
                     transaction.OnBeforeCommitAsync += async (sender, args) =>
                     {
                         await Task.Yield();
                         handlerRuns.Add(args.TransactionData.ContainsKey("ran"));
                         args.TransactionData["ran"] = true;
-                        _ = new AsyncModel.Person { Uid = "explicit-handler-" + handlerRuns.Count, Name = "handler " + handlerRuns.Count };
+                        _ = new AsyncModel.Person { Name = "handler " + handlerRuns.Count };
                     };
 
                     await AsyncTransaction.CommitAsync();
@@ -171,58 +170,37 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(handlerRuns, Is.EqualTo(new[] { false, false }));
             await using (AsyncTransaction.Begin<MockModel>())
             {
-                Assert.That((await AsyncModel.Person.GetAllAsync()).Select(item => item.Uid), Is.EquivalentTo(new[] { "explicit-initial", "explicit-handler-1", "explicit-handler-2" }));
+                var people = (await AsyncModel.Person.GetAllAsync()).ToDictionary(item => item.Name!);
+                Assert.That(people.Keys, Is.EquivalentTo(new[] { "initial", "handler 1", "handler 2" }));
+                Assert.That(people.Values.All(item => !string.IsNullOrEmpty(item.Uid)), Is.True);
+                Assert.That(people.Values.Select(item => item.Uid).Distinct().Count(), Is.EqualTo(3));
             }
         }
 
-        // Neo4j only: Memgraph uses UUID keys and has no functional-ID sequence.
 #if NEO4J
-        private const long HighExplicitKey = 7000001;
-        private const string SequenceQuery = "CALL blueprint41.functionalid.current('Shared')";
-
         [Test]
-        public void BlockingCommittedExplicitKeyAdvancesTheFunctionalIdSequence()
+        public void TypeSafeQueryGeneratesAFunctionalIdInTheDatabase()
         {
-            using (Transaction transaction = Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
+            using (Transaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
             {
-                transaction.RequireMatchingBeforeFlushHandlers = false;
-                transaction.RequireMatchingBeforeCommitHandlers = false;
-                transaction.OnBeforeCommit += (sender, args) => _ = new SyncModel.Person { Uid = HighExplicitKey.ToString(), Name = "explicit key from handler" };
+                Blueprint41.Query.JsNotation<string> functionalId = MockModel.Model.FunctionalIds.Default!;
+                Blueprint41.Query.JsNotation<string> name = "query created";
+                Blueprint41.Query.JsNotation<DateTime> modified = DateTime.UtcNow;
+                var query = ((Blueprint41.Query.IModifyQuery)Blueprint41.Query.Cypher.Query)
+                    .Create(Datastore.Query.Node.Person.Alias(out var person))
+                    .Set(new[] { new Blueprint41.Query.Assignment(person.Uid, functionalId), new Blueprint41.Query.Assignment(person.Name, name), new Blueprint41.Query.Assignment(person.LastModifiedOn, modified) })
+                    .Return(person.Uid)
+                    .Compile();
 
+                var rows = query.GetExecutionContext().Execute();
+                Assert.That(rows, Has.Count.EqualTo(1));
+                var row = (IDictionary<string, object>)rows[0];
+                Assert.That(long.TryParse((string)row["Column1"], out long key) && key > 0, Is.True);
                 Transaction.Commit();
             }
 
             using (Transaction.Begin<MockModel>())
-            {
-                long? sequence = Transaction.Run(SequenceQuery).First()["Sequence"].As<long?>();
-                Assert.That(sequence, Is.GreaterThanOrEqualTo(HighExplicitKey));
-                Assert.That(SyncModel.Person.Load(HighExplicitKey.ToString())!.Name, Is.EqualTo("explicit key from handler"));
-            }
-        }
-
-        [Test]
-        public async Task AsyncCommittedExplicitKeyAdvancesTheFunctionalIdSequence()
-        {
-            await using (AsyncTransaction transaction = AsyncTransaction.Begin<MockModel>(ReadWriteMode.ReadWrite))
-            {
-                transaction.RequireMatchingBeforeFlushHandlers = false;
-                transaction.RequireMatchingBeforeCommitHandlers = false;
-                transaction.OnBeforeCommitAsync += (sender, args) =>
-                {
-                    _ = new AsyncModel.Person { Uid = HighExplicitKey.ToString(), Name = "explicit key from handler" };
-                    return Task.CompletedTask;
-                };
-
-                await AsyncTransaction.CommitAsync();
-            }
-
-            await using (AsyncTransaction.Begin<MockModel>())
-            {
-                var result = await AsyncTransaction.RunAsync(SequenceQuery);
-                long? sequence = (await result.FirstAsync())["Sequence"].As<long?>();
-                Assert.That(sequence, Is.GreaterThanOrEqualTo(HighExplicitKey));
-                Assert.That((await AsyncModel.Person.LoadAsync(HighExplicitKey.ToString()))!.Name, Is.EqualTo("explicit key from handler"));
-            }
+                Assert.That(SyncModel.Person.GetAll().Select(item => item.Name), Does.Contain("query created"));
         }
 #endif
 
