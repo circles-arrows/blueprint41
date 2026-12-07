@@ -8,9 +8,7 @@ namespace Blueprint41.TypeConversion
 {
     internal class LongToDecimal : Conversion<long, decimal>
     {
-        protected override decimal Converter(long value)
-        {
-            return ((decimal)value) / PersistenceProvider.DECIMAL_FACTOR;
-        }
+        internal static decimal ConvertValue(long value) => ((decimal)value) / PersistenceProvider.DECIMAL_FACTOR;
+        protected override decimal Converter(long value) => ConvertValue(value);
     }
 }

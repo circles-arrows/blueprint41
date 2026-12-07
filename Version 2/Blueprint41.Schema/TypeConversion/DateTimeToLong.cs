@@ -7,6 +7,7 @@ namespace Blueprint41.TypeConversion
 {
     internal class DateTimeToLong : Conversion<DateTime, long>
     {
-        protected override long Converter(DateTime value) => ToTimeInMS(FixDateTime(value));
+        internal static long ConvertValue(DateTime value) => ToTimeInMS(FixDateTime(value));
+        protected override long Converter(DateTime value) => ConvertValue(value);
     }
 }

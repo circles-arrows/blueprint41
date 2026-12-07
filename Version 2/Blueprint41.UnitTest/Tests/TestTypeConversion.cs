@@ -13,6 +13,14 @@ namespace Blueprint41.UnitTest.Tests
         [OneTimeSetUp]
         public void RegisterCustomConversion()
         {
+            var date = new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
+            var amount = new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
+            var guid = new Blueprint41.TypeConversion.GuidToStringStorageConversion();
+            DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            Assert.That(date.FromStorage(date.ToStorage(epoch)), Is.EqualTo(epoch));
+            Assert.That(amount.FromStorage(amount.ToStorage(1.25m)), Is.EqualTo(1.25m));
+            Assert.That(guid.FromStorage(guid.ToStorage(Guid.Empty)), Is.EqualTo(Guid.Empty));
+
             Assert.Throws<ArgumentNullException>(() => Conversion.Register(null!));
             Conversion.Register(new TestTypeConversion());
             Assert.Throws<InvalidOperationException>(() => Conversion.Register(new TestTypeConversion()));

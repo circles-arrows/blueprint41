@@ -334,7 +334,7 @@ After:
 
         public object? ConvertToStoredType<TValue>(TValue value)
         {
-            return ConvertToStoredTypeCacheVia<TValue>.Convert(this, value);
+            return ConvertToStoredType(typeof(TValue), value);
         }
 
         public object? ConvertToStoredType(Type returnType, object? value)
@@ -354,7 +354,7 @@ After:
 
         public TReturnType ConvertFromStoredType<TReturnType>(object? value)
         {
-            return (TReturnType)ConvertFromStoredTypeCacheVia<TReturnType>.Convert(this, value)!;
+            return (TReturnType)ConvertFromStoredType(typeof(TReturnType), value)!;
         }
 
         public object? ConvertFromStoredType(Type returnType, object? value)
@@ -396,8 +396,7 @@ After:
 
         public Type? GetStoredType<TReturnType>()
         {
-            ConvertFromStoredTypeCacheVia<TReturnType>.Initialize(this);
-            return ConvertFromStoredTypeCacheVia<TReturnType>.Converter?.FromType ?? typeof(TReturnType);
+            return GetStoredType(typeof(TReturnType)) ?? typeof(TReturnType);
         }
 
         public Type? GetStoredType(Type returnType)
@@ -407,68 +406,6 @@ After:
                 return null;
 
             return converter?.FromType ?? returnType;
-        }
-
-        private class ConvertToStoredTypeCacheVia<TReturnType>
-        {
-            public static Conversion? Converter = null;
-            public static bool IsInitialized = false;
-
-            public static object? Convert(PersistenceProvider factory, object? value)
-            {
-                Initialize(factory);
-
-                if (Converter is null)
-                    return value;
-
-                return Converter.Convert(value);
-            }
-
-            internal static void Initialize(PersistenceProvider factory)
-            {
-                if (!IsInitialized)
-                {
-                    lock (typeof(ConvertFromStoredTypeCacheVia<TReturnType>))
-                    {
-                        if (!IsInitialized)
-                        {
-                            factory.ConvertToStoredTypeCache.TryGetValue(typeof(TReturnType), out Converter);
-                            IsInitialized = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        private class ConvertFromStoredTypeCacheVia<TReturnType>
-        {
-            public static Conversion? Converter = null;
-            public static bool IsInitialized = false;
-
-            public static object? Convert(PersistenceProvider factory, object? value)
-            {
-                Initialize(factory);
-
-                if (Converter is null)
-                    return value;
-
-                return Converter.Convert(value);
-            }
-
-            internal static void Initialize(PersistenceProvider factory)
-            {
-                if (!IsInitialized)
-                {
-                    lock (typeof(ConvertFromStoredTypeCacheVia<TReturnType>))
-                    {
-                        if (!IsInitialized)
-                        {
-                            factory.ConvertFromStoredTypeCache.TryGetValue(typeof(TReturnType), out Converter);
-                            IsInitialized = true;
-                        }
-                    }
-                }
-            }
         }
 
         #endregion Conversion
