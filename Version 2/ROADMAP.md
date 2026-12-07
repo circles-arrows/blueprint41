@@ -17,20 +17,36 @@ Validate that no code path leads from the Async flavor API surface to a blocking
 
 ### Opt-in type conversions, registered in upgrade scripts
 
-**Today:** some types are always converted to a different stored type (e.g. `DateTime` to `long`, `decimal` to `long`, `Guid` to `string`). The converters live in `Blueprint41.Schema\TypeConversion`. They are registered process-wide through `[assembly: Conversion(...)]` attributes, both the built-in ones in `Blueprint41.Schema\Properties\AssemblyInfo.cs` and user-defined ones. `Conversion.GetAssemblies()` discovers them by scanning the entry assembly and its references.
+**Today:** some types are always converted to a different stored type (e.g. `DateTime` to `long`, `decimal` to `long`, `Guid` to `string`). The converters live in `Blueprint41.Schema\TypeConversion`. They are registered process-wide through `[assembly: Conversion(...)]` attributes, both the built-in ones in `Blueprint41.Schema\Properties\AssemblyInfo.cs` and user-defined ones. `Conversion.GetAssemblies()` discovers them by scanning the entry assembly and its references. `PersistenceProvider` already provides the storage-conversion entry points through `ConvertToStoredTypeCache`, `ConvertFromStoredTypeCache`, `ConvertToStoredType` and `ConvertFromStoredType`, but uses separate directional converters.
 
-**Goal:** conversions are explicit, opt-in parts of the model, switched on in an upgrade script. For example, `DateTime` is only stored as `long` when the model opts in because it targets a Neo4j version that does not support the native datetime type. This changes persisted-data behavior and should be settled before the public contract is released.
+**Goal:** storage conversions are explicit, opt-in parts of the model, registered in upgrade scripts. Separate general directional value conversion from the paired conversion that defines a property's database representation. Implement this in three ordered work items, all required before the public contract is released.
 
-- **Storage conversions** (`DateTime`, `decimal`, `Guid`, and user-defined conversions) still ship as converter classes, but are off by default. A script switches them on explicitly, e.g. `Refactor.ApplyConversion<DateTimeToLong>()` or `RegisterConversion<TFrom, TTo>(to, from)` for a lightweight user conversion; the exact API is still to be decided. It belongs on the refactor API because it changes how data is stored.
-- **Built-in plumbing conversions** (the generated List/Dictionary converters in `ListAndDictConverters.cs`) stay automatic and internal.
-- **Assembly scanning goes away.** No more `[assembly: Conversion]` discovery, so results no longer depend on the entry assembly (e.g. test hosts), startup gets cheaper, and trimming/AOT is no longer blocked.
-- **Conversions become per model** instead of process-wide static state (`registeredConverters` and the converter cache). Call sites that use the static `Conversion.Convert(...)` (persistence providers, `QueryTranslator`, query parameters) need access to the model's conversion registry. This is the bulk of the work.
+#### 1. Remove reflection-based conversion discovery
 
-Because the conversion is registered in a script, the model knows from which version on a type is stored differently, and the generator sees it automatically.
+- Remove `Conversion.GetAssemblies()` scanning and `[assembly: Conversion(...)]` discovery. Register converters explicitly, including direct registration of the built-in List/Dictionary plumbing converters.
+- Preserve current storage behavior for this intermediate step; changing discovery and changing storage policy must be independently verifiable.
+- Keep built-in plumbing conversions automatic and internal. General `Conversion<TFrom, TTo>.Convert(value)` remains directional; it does not imply a reversible storage mapping.
+- Verify registration no longer depends on the entry assembly or test host. This removes the assembly-discovery dependency, not necessarily all reflection or other trimming/AOT obstacles in conversion execution.
 
-**Later:** a model-wide refactor action that switches a conversion off again and data-migrates every stored value of that type to the native type. Switching a conversion on in a later script against an existing database must likewise either migrate the existing values or be refused.
+#### 2. Introduce paired, model-scoped storage conversions
 
-**Migration from v1:** v1 databases store `DateTime` as `long`. Migrated models must switch the v1 conversions on in their first script, possibly through a one-liner such as `UseV1Conversions()`. Provide and test a clear migration recipe.
+- Introduce `StorageConversion<TModel, TStorage>` with `TStorage ToStorage(TModel value)` and `TModel FromStorage(TStorage value)`. Here `TModel` is the property's CLR type, not the datastore model class. One registration supplies both directions.
+- Keep `PersistenceProvider` as the storage-conversion entry point; the paired converter supplies the implementation behind it. Replace its two directional caches with one paired mapping per CLR model type, scoped to the owning datastore model. Remove process-wide storage registrations/caches and the static converters in `ConvertToStoredTypeCacheVia<T>` / `ConvertFromStoredTypeCacheVia<T>` that currently retain the first provider's selection.
+- `PersistenceProvider.SupportedTypeMappings` determines the actual types supported for database storage. An implicit identity mapping, conceptually `StorageConversion<TModel, TModel>`, is valid only for a directly supported storage type. Every other CLR type requires an explicit `StorageConversion`, whose `TStorage` must be supported. Reject unsupported types rather than passing them through as if they were storable. Identity mappings need not allocate converter instances.
+- Ship paired built-in storage converters for `DateTime`, `decimal`, `Guid` and other supported opt-in representations, but leave them off by default. Register them in an upgrade script through the model's refactor API; class-based and lightweight delegate registration syntax remains to be decided.
+- Route persistence, dynamic entities, generated Blocking/Async entities, query translation, parameters and typed results through the owning model's storage mapping. Static general value conversion must not select model-specific storage conversions. Resolve mappings by the CLR model/property type, not the storage type alone: multiple CLR types can share the same stored type.
+- Record when a mapping becomes active in script order and make it visible to code generation without a database. Define null handling and round-trip semantics explicitly; paired conversion does not guarantee losslessness (the current datetime representation normalizes to UTC and millisecond precision, and decimal storage rounds to a fixed scale).
+- Until work item 3 is implemented, refuse storage-representation changes affecting existing properties rather than interpreting old data with a new converter. Verify model isolation, native identity mappings, unsupported-type rejection and both conversion directions across persistence and query paths.
+
+#### 3. Refactor existing data when the storage representation changes
+
+- Add a model-wide refactor operation for changes from an old storage mapping to a new one for the same CLR model type. Include enabling a conversion over an implicit identity mapping, replacing a conversion and removing one in favor of a supported identity mapping.
+- Migrate each affected stored value through `old.FromStorage(value)` followed by `new.ToStorage(modelValue)`. Preserve the old mapping for decoding existing data during the refactor, and use the new mapping for subsequent script operations.
+- Migrate every affected node and relationship property, including collections and framework-managed values where applicable. Reconcile affected indexes/constraints and define batching, failure/retry and partial-progress behavior consistently with upgrade refactoring.
+- Validate the target storage type against `SupportedTypeMappings` before migration. Reject invalid changes explicitly. Also decide how replacement converters with the same `TStorage` but a different encoding are identified and migrated; equal storage types alone do not prove equal representations.
+- Verify enabling, replacing and removing conversions against existing data on Neo4j and Memgraph, including nulls, collections and conversion failures.
+
+**Migration from v1:** v1 databases store `DateTime` as `long`. Migrated models must switch the v1-compatible storage conversions on in their first script, possibly through a one-liner such as `UseV1Conversions()`. Provide and test a clear migration recipe that preserves the existing representation.
 
 ### Separate data and schema migration scripts
 
