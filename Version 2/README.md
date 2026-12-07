@@ -42,6 +42,8 @@ public void Script_0_0_0()
 
 When the application starts and calls `MyModel.Connect(...)`, Blueprint41 compares the scripts with the scripts already applied to the database. Scripts that were not applied yet are executed, including their refactoring actions (rename/merge/convert/remove properties, rename entities or relationships, set default values, ...). Afterwards the indexes, constraints and functional id generators in the database are brought in line with the model. A database of any older version is thereby upgraded to the latest model without hand-written migration Cypher.
 
+Type conversions currently remain process-wide. Built-in conversions, including `DateTime` to `long`, `decimal` to `long` and `Guid` to `string`, are registered automatically. For a custom class derived from `Conversion<TFrom, TTo>`, call `Conversion.Register(new MyConversion())` at application startup **before any conversion is used**, including during model setup. Register each direction separately. Duplicate type pairs, including built-ins, and late registration throw. The old `[assembly: Conversion(...)]` attribute and assembly scanning have been removed; replace those attributes with explicit calls. Model-scoped, opt-in storage conversions are planned in [ROADMAP.md](ROADMAP.md).
+
 An upgrade script combines two kinds of changes:
 
 - **Schema migration**: changes to the model itself. These always run, also without a database, because they build the in-memory model. Database refactor operations can commit separately from the script transaction.

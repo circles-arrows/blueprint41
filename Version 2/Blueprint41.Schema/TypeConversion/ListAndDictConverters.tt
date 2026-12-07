@@ -47,18 +47,22 @@ using System.Linq;
 using Blueprint41.Core;
 using Blueprint41.TypeConversion;
 
-#region Assembly Conversion Registration
-
+namespace Blueprint41.Core
+{
+    public abstract partial class Conversion
+    {
+        private static void RegisterCollectionConversions()
+        {
 <#
     foreach (var item in conversions)
     {
         string name = string.Concat(Char.ToUpper(item[0][0]), item[0].Substring(1)).Replace("?", "Nullable");
 
 #>
-[assembly: Conversion(typeof(ListOfObjectToArrayOf<#= name #>))]
-[assembly: Conversion(typeof(ListOfObjectToListOf<#= name #>))]
-[assembly: Conversion(typeof(ArrayOf<#= name #>ToListOfObject))]
-[assembly: Conversion(typeof(ListOf<#= name #>ToListOfObject))]
+            AddBuiltIn(new ListOfObjectToArrayOf<#= name #>());
+            AddBuiltIn(new ListOfObjectToListOf<#= name #>());
+            AddBuiltIn(new ArrayOf<#= name #>ToListOfObject());
+            AddBuiltIn(new ListOf<#= name #>ToListOfObject());
 <#
     }
 
@@ -73,14 +77,15 @@ using Blueprint41.TypeConversion;
             string vName = string.Concat(Char.ToUpper(value[0][0]), value[0].Substring(1)).Replace("?", "Nullable");
 
 #>
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOf<#= kName #><#= vName #>))]
-[assembly: Conversion(typeof(DictOf<#= kName #><#= vName #>ToDictOfObjectObject))]
+            AddBuiltIn(new DictOfObjectObjectToDictOf<#= kName #><#= vName #>());
+            AddBuiltIn(new DictOf<#= kName #><#= vName #>ToDictOfObjectObject());
 <#
         }
     }
 #>
-
-#endregion
+        }
+    }
+}
 
 namespace Blueprint41.TypeConversion
 {

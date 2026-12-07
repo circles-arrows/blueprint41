@@ -5,730 +5,735 @@ using System.Linq;
 using Blueprint41.Core;
 using Blueprint41.TypeConversion;
 
-#region Assembly Conversion Registration
-
-[assembly: Conversion(typeof(ListOfObjectToArrayOfBool))]
-[assembly: Conversion(typeof(ListOfObjectToListOfBool))]
-[assembly: Conversion(typeof(ArrayOfBoolToListOfObject))]
-[assembly: Conversion(typeof(ListOfBoolToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfBoolNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfBoolNullable))]
-[assembly: Conversion(typeof(ArrayOfBoolNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfBoolNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfSbyte))]
-[assembly: Conversion(typeof(ListOfObjectToListOfSbyte))]
-[assembly: Conversion(typeof(ArrayOfSbyteToListOfObject))]
-[assembly: Conversion(typeof(ListOfSbyteToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfSbyteNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfSbyteNullable))]
-[assembly: Conversion(typeof(ArrayOfSbyteNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfSbyteNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfShort))]
-[assembly: Conversion(typeof(ListOfObjectToListOfShort))]
-[assembly: Conversion(typeof(ArrayOfShortToListOfObject))]
-[assembly: Conversion(typeof(ListOfShortToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfShortNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfShortNullable))]
-[assembly: Conversion(typeof(ArrayOfShortNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfShortNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfInt))]
-[assembly: Conversion(typeof(ListOfObjectToListOfInt))]
-[assembly: Conversion(typeof(ArrayOfIntToListOfObject))]
-[assembly: Conversion(typeof(ListOfIntToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfIntNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfIntNullable))]
-[assembly: Conversion(typeof(ArrayOfIntNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfIntNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfLong))]
-[assembly: Conversion(typeof(ListOfObjectToListOfLong))]
-[assembly: Conversion(typeof(ArrayOfLongToListOfObject))]
-[assembly: Conversion(typeof(ListOfLongToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfLongNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfLongNullable))]
-[assembly: Conversion(typeof(ArrayOfLongNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfLongNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfFloat))]
-[assembly: Conversion(typeof(ListOfObjectToListOfFloat))]
-[assembly: Conversion(typeof(ArrayOfFloatToListOfObject))]
-[assembly: Conversion(typeof(ListOfFloatToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfFloatNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfFloatNullable))]
-[assembly: Conversion(typeof(ArrayOfFloatNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfFloatNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfDouble))]
-[assembly: Conversion(typeof(ListOfObjectToListOfDouble))]
-[assembly: Conversion(typeof(ArrayOfDoubleToListOfObject))]
-[assembly: Conversion(typeof(ListOfDoubleToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfDoubleNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfDoubleNullable))]
-[assembly: Conversion(typeof(ArrayOfDoubleNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfDoubleNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfChar))]
-[assembly: Conversion(typeof(ListOfObjectToListOfChar))]
-[assembly: Conversion(typeof(ArrayOfCharToListOfObject))]
-[assembly: Conversion(typeof(ListOfCharToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfCharNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfCharNullable))]
-[assembly: Conversion(typeof(ArrayOfCharNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfCharNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfString))]
-[assembly: Conversion(typeof(ListOfObjectToListOfString))]
-[assembly: Conversion(typeof(ArrayOfStringToListOfObject))]
-[assembly: Conversion(typeof(ListOfStringToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfDateTime))]
-[assembly: Conversion(typeof(ListOfObjectToListOfDateTime))]
-[assembly: Conversion(typeof(ArrayOfDateTimeToListOfObject))]
-[assembly: Conversion(typeof(ListOfDateTimeToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfDateTimeNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfDateTimeNullable))]
-[assembly: Conversion(typeof(ArrayOfDateTimeNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfDateTimeNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfGuid))]
-[assembly: Conversion(typeof(ListOfObjectToListOfGuid))]
-[assembly: Conversion(typeof(ArrayOfGuidToListOfObject))]
-[assembly: Conversion(typeof(ListOfGuidToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfGuidNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfGuidNullable))]
-[assembly: Conversion(typeof(ArrayOfGuidNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfGuidNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfDecimal))]
-[assembly: Conversion(typeof(ListOfObjectToListOfDecimal))]
-[assembly: Conversion(typeof(ArrayOfDecimalToListOfObject))]
-[assembly: Conversion(typeof(ListOfDecimalToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfDecimalNullable))]
-[assembly: Conversion(typeof(ListOfObjectToListOfDecimalNullable))]
-[assembly: Conversion(typeof(ArrayOfDecimalNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfDecimalNullableToListOfObject))]
-[assembly: Conversion(typeof(ListOfObjectToArrayOfCompressedString))]
-[assembly: Conversion(typeof(ListOfObjectToListOfCompressedString))]
-[assembly: Conversion(typeof(ArrayOfCompressedStringToListOfObject))]
-[assembly: Conversion(typeof(ListOfCompressedStringToListOfObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolBool))]
-[assembly: Conversion(typeof(DictOfBoolBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolBoolNullable))]
-[assembly: Conversion(typeof(DictOfBoolBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolSbyte))]
-[assembly: Conversion(typeof(DictOfBoolSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolSbyteNullable))]
-[assembly: Conversion(typeof(DictOfBoolSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolShort))]
-[assembly: Conversion(typeof(DictOfBoolShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolShortNullable))]
-[assembly: Conversion(typeof(DictOfBoolShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolInt))]
-[assembly: Conversion(typeof(DictOfBoolIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolIntNullable))]
-[assembly: Conversion(typeof(DictOfBoolIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolLong))]
-[assembly: Conversion(typeof(DictOfBoolLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolLongNullable))]
-[assembly: Conversion(typeof(DictOfBoolLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolFloat))]
-[assembly: Conversion(typeof(DictOfBoolFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolFloatNullable))]
-[assembly: Conversion(typeof(DictOfBoolFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolDouble))]
-[assembly: Conversion(typeof(DictOfBoolDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolDoubleNullable))]
-[assembly: Conversion(typeof(DictOfBoolDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolChar))]
-[assembly: Conversion(typeof(DictOfBoolCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolCharNullable))]
-[assembly: Conversion(typeof(DictOfBoolCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolString))]
-[assembly: Conversion(typeof(DictOfBoolStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolDateTime))]
-[assembly: Conversion(typeof(DictOfBoolDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfBoolDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolGuid))]
-[assembly: Conversion(typeof(DictOfBoolGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolGuidNullable))]
-[assembly: Conversion(typeof(DictOfBoolGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolDecimal))]
-[assembly: Conversion(typeof(DictOfBoolDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolDecimalNullable))]
-[assembly: Conversion(typeof(DictOfBoolDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfBoolCompressedString))]
-[assembly: Conversion(typeof(DictOfBoolCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteBool))]
-[assembly: Conversion(typeof(DictOfSbyteBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteBoolNullable))]
-[assembly: Conversion(typeof(DictOfSbyteBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteSbyte))]
-[assembly: Conversion(typeof(DictOfSbyteSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteSbyteNullable))]
-[assembly: Conversion(typeof(DictOfSbyteSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteShort))]
-[assembly: Conversion(typeof(DictOfSbyteShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteShortNullable))]
-[assembly: Conversion(typeof(DictOfSbyteShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteInt))]
-[assembly: Conversion(typeof(DictOfSbyteIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteIntNullable))]
-[assembly: Conversion(typeof(DictOfSbyteIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteLong))]
-[assembly: Conversion(typeof(DictOfSbyteLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteLongNullable))]
-[assembly: Conversion(typeof(DictOfSbyteLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteFloat))]
-[assembly: Conversion(typeof(DictOfSbyteFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteFloatNullable))]
-[assembly: Conversion(typeof(DictOfSbyteFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteDouble))]
-[assembly: Conversion(typeof(DictOfSbyteDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteDoubleNullable))]
-[assembly: Conversion(typeof(DictOfSbyteDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteChar))]
-[assembly: Conversion(typeof(DictOfSbyteCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteCharNullable))]
-[assembly: Conversion(typeof(DictOfSbyteCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteString))]
-[assembly: Conversion(typeof(DictOfSbyteStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteDateTime))]
-[assembly: Conversion(typeof(DictOfSbyteDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfSbyteDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteGuid))]
-[assembly: Conversion(typeof(DictOfSbyteGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteGuidNullable))]
-[assembly: Conversion(typeof(DictOfSbyteGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteDecimal))]
-[assembly: Conversion(typeof(DictOfSbyteDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteDecimalNullable))]
-[assembly: Conversion(typeof(DictOfSbyteDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfSbyteCompressedString))]
-[assembly: Conversion(typeof(DictOfSbyteCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortBool))]
-[assembly: Conversion(typeof(DictOfShortBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortBoolNullable))]
-[assembly: Conversion(typeof(DictOfShortBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortSbyte))]
-[assembly: Conversion(typeof(DictOfShortSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortSbyteNullable))]
-[assembly: Conversion(typeof(DictOfShortSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortShort))]
-[assembly: Conversion(typeof(DictOfShortShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortShortNullable))]
-[assembly: Conversion(typeof(DictOfShortShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortInt))]
-[assembly: Conversion(typeof(DictOfShortIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortIntNullable))]
-[assembly: Conversion(typeof(DictOfShortIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortLong))]
-[assembly: Conversion(typeof(DictOfShortLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortLongNullable))]
-[assembly: Conversion(typeof(DictOfShortLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortFloat))]
-[assembly: Conversion(typeof(DictOfShortFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortFloatNullable))]
-[assembly: Conversion(typeof(DictOfShortFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortDouble))]
-[assembly: Conversion(typeof(DictOfShortDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortDoubleNullable))]
-[assembly: Conversion(typeof(DictOfShortDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortChar))]
-[assembly: Conversion(typeof(DictOfShortCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortCharNullable))]
-[assembly: Conversion(typeof(DictOfShortCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortString))]
-[assembly: Conversion(typeof(DictOfShortStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortDateTime))]
-[assembly: Conversion(typeof(DictOfShortDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfShortDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortGuid))]
-[assembly: Conversion(typeof(DictOfShortGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortGuidNullable))]
-[assembly: Conversion(typeof(DictOfShortGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortDecimal))]
-[assembly: Conversion(typeof(DictOfShortDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortDecimalNullable))]
-[assembly: Conversion(typeof(DictOfShortDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfShortCompressedString))]
-[assembly: Conversion(typeof(DictOfShortCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntBool))]
-[assembly: Conversion(typeof(DictOfIntBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntBoolNullable))]
-[assembly: Conversion(typeof(DictOfIntBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntSbyte))]
-[assembly: Conversion(typeof(DictOfIntSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntSbyteNullable))]
-[assembly: Conversion(typeof(DictOfIntSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntShort))]
-[assembly: Conversion(typeof(DictOfIntShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntShortNullable))]
-[assembly: Conversion(typeof(DictOfIntShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntInt))]
-[assembly: Conversion(typeof(DictOfIntIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntIntNullable))]
-[assembly: Conversion(typeof(DictOfIntIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntLong))]
-[assembly: Conversion(typeof(DictOfIntLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntLongNullable))]
-[assembly: Conversion(typeof(DictOfIntLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntFloat))]
-[assembly: Conversion(typeof(DictOfIntFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntFloatNullable))]
-[assembly: Conversion(typeof(DictOfIntFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntDouble))]
-[assembly: Conversion(typeof(DictOfIntDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntDoubleNullable))]
-[assembly: Conversion(typeof(DictOfIntDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntChar))]
-[assembly: Conversion(typeof(DictOfIntCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntCharNullable))]
-[assembly: Conversion(typeof(DictOfIntCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntString))]
-[assembly: Conversion(typeof(DictOfIntStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntDateTime))]
-[assembly: Conversion(typeof(DictOfIntDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfIntDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntGuid))]
-[assembly: Conversion(typeof(DictOfIntGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntGuidNullable))]
-[assembly: Conversion(typeof(DictOfIntGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntDecimal))]
-[assembly: Conversion(typeof(DictOfIntDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntDecimalNullable))]
-[assembly: Conversion(typeof(DictOfIntDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfIntCompressedString))]
-[assembly: Conversion(typeof(DictOfIntCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongBool))]
-[assembly: Conversion(typeof(DictOfLongBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongBoolNullable))]
-[assembly: Conversion(typeof(DictOfLongBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongSbyte))]
-[assembly: Conversion(typeof(DictOfLongSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongSbyteNullable))]
-[assembly: Conversion(typeof(DictOfLongSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongShort))]
-[assembly: Conversion(typeof(DictOfLongShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongShortNullable))]
-[assembly: Conversion(typeof(DictOfLongShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongInt))]
-[assembly: Conversion(typeof(DictOfLongIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongIntNullable))]
-[assembly: Conversion(typeof(DictOfLongIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongLong))]
-[assembly: Conversion(typeof(DictOfLongLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongLongNullable))]
-[assembly: Conversion(typeof(DictOfLongLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongFloat))]
-[assembly: Conversion(typeof(DictOfLongFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongFloatNullable))]
-[assembly: Conversion(typeof(DictOfLongFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongDouble))]
-[assembly: Conversion(typeof(DictOfLongDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongDoubleNullable))]
-[assembly: Conversion(typeof(DictOfLongDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongChar))]
-[assembly: Conversion(typeof(DictOfLongCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongCharNullable))]
-[assembly: Conversion(typeof(DictOfLongCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongString))]
-[assembly: Conversion(typeof(DictOfLongStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongDateTime))]
-[assembly: Conversion(typeof(DictOfLongDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfLongDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongGuid))]
-[assembly: Conversion(typeof(DictOfLongGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongGuidNullable))]
-[assembly: Conversion(typeof(DictOfLongGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongDecimal))]
-[assembly: Conversion(typeof(DictOfLongDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongDecimalNullable))]
-[assembly: Conversion(typeof(DictOfLongDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfLongCompressedString))]
-[assembly: Conversion(typeof(DictOfLongCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatBool))]
-[assembly: Conversion(typeof(DictOfFloatBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatBoolNullable))]
-[assembly: Conversion(typeof(DictOfFloatBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatSbyte))]
-[assembly: Conversion(typeof(DictOfFloatSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatSbyteNullable))]
-[assembly: Conversion(typeof(DictOfFloatSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatShort))]
-[assembly: Conversion(typeof(DictOfFloatShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatShortNullable))]
-[assembly: Conversion(typeof(DictOfFloatShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatInt))]
-[assembly: Conversion(typeof(DictOfFloatIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatIntNullable))]
-[assembly: Conversion(typeof(DictOfFloatIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatLong))]
-[assembly: Conversion(typeof(DictOfFloatLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatLongNullable))]
-[assembly: Conversion(typeof(DictOfFloatLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatFloat))]
-[assembly: Conversion(typeof(DictOfFloatFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatFloatNullable))]
-[assembly: Conversion(typeof(DictOfFloatFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatDouble))]
-[assembly: Conversion(typeof(DictOfFloatDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatDoubleNullable))]
-[assembly: Conversion(typeof(DictOfFloatDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatChar))]
-[assembly: Conversion(typeof(DictOfFloatCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatCharNullable))]
-[assembly: Conversion(typeof(DictOfFloatCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatString))]
-[assembly: Conversion(typeof(DictOfFloatStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatDateTime))]
-[assembly: Conversion(typeof(DictOfFloatDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfFloatDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatGuid))]
-[assembly: Conversion(typeof(DictOfFloatGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatGuidNullable))]
-[assembly: Conversion(typeof(DictOfFloatGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatDecimal))]
-[assembly: Conversion(typeof(DictOfFloatDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatDecimalNullable))]
-[assembly: Conversion(typeof(DictOfFloatDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfFloatCompressedString))]
-[assembly: Conversion(typeof(DictOfFloatCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleBool))]
-[assembly: Conversion(typeof(DictOfDoubleBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleBoolNullable))]
-[assembly: Conversion(typeof(DictOfDoubleBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleSbyte))]
-[assembly: Conversion(typeof(DictOfDoubleSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleSbyteNullable))]
-[assembly: Conversion(typeof(DictOfDoubleSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleShort))]
-[assembly: Conversion(typeof(DictOfDoubleShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleShortNullable))]
-[assembly: Conversion(typeof(DictOfDoubleShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleInt))]
-[assembly: Conversion(typeof(DictOfDoubleIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleIntNullable))]
-[assembly: Conversion(typeof(DictOfDoubleIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleLong))]
-[assembly: Conversion(typeof(DictOfDoubleLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleLongNullable))]
-[assembly: Conversion(typeof(DictOfDoubleLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleFloat))]
-[assembly: Conversion(typeof(DictOfDoubleFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleFloatNullable))]
-[assembly: Conversion(typeof(DictOfDoubleFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleDouble))]
-[assembly: Conversion(typeof(DictOfDoubleDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleDoubleNullable))]
-[assembly: Conversion(typeof(DictOfDoubleDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleChar))]
-[assembly: Conversion(typeof(DictOfDoubleCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleCharNullable))]
-[assembly: Conversion(typeof(DictOfDoubleCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleString))]
-[assembly: Conversion(typeof(DictOfDoubleStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleDateTime))]
-[assembly: Conversion(typeof(DictOfDoubleDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfDoubleDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleGuid))]
-[assembly: Conversion(typeof(DictOfDoubleGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleGuidNullable))]
-[assembly: Conversion(typeof(DictOfDoubleGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleDecimal))]
-[assembly: Conversion(typeof(DictOfDoubleDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleDecimalNullable))]
-[assembly: Conversion(typeof(DictOfDoubleDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDoubleCompressedString))]
-[assembly: Conversion(typeof(DictOfDoubleCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharBool))]
-[assembly: Conversion(typeof(DictOfCharBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharBoolNullable))]
-[assembly: Conversion(typeof(DictOfCharBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharSbyte))]
-[assembly: Conversion(typeof(DictOfCharSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharSbyteNullable))]
-[assembly: Conversion(typeof(DictOfCharSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharShort))]
-[assembly: Conversion(typeof(DictOfCharShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharShortNullable))]
-[assembly: Conversion(typeof(DictOfCharShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharInt))]
-[assembly: Conversion(typeof(DictOfCharIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharIntNullable))]
-[assembly: Conversion(typeof(DictOfCharIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharLong))]
-[assembly: Conversion(typeof(DictOfCharLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharLongNullable))]
-[assembly: Conversion(typeof(DictOfCharLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharFloat))]
-[assembly: Conversion(typeof(DictOfCharFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharFloatNullable))]
-[assembly: Conversion(typeof(DictOfCharFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharDouble))]
-[assembly: Conversion(typeof(DictOfCharDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharDoubleNullable))]
-[assembly: Conversion(typeof(DictOfCharDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharChar))]
-[assembly: Conversion(typeof(DictOfCharCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharCharNullable))]
-[assembly: Conversion(typeof(DictOfCharCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharString))]
-[assembly: Conversion(typeof(DictOfCharStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharDateTime))]
-[assembly: Conversion(typeof(DictOfCharDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfCharDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharGuid))]
-[assembly: Conversion(typeof(DictOfCharGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharGuidNullable))]
-[assembly: Conversion(typeof(DictOfCharGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharDecimal))]
-[assembly: Conversion(typeof(DictOfCharDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharDecimalNullable))]
-[assembly: Conversion(typeof(DictOfCharDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCharCompressedString))]
-[assembly: Conversion(typeof(DictOfCharCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringBool))]
-[assembly: Conversion(typeof(DictOfStringBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringBoolNullable))]
-[assembly: Conversion(typeof(DictOfStringBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringSbyte))]
-[assembly: Conversion(typeof(DictOfStringSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringSbyteNullable))]
-[assembly: Conversion(typeof(DictOfStringSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringShort))]
-[assembly: Conversion(typeof(DictOfStringShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringShortNullable))]
-[assembly: Conversion(typeof(DictOfStringShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringInt))]
-[assembly: Conversion(typeof(DictOfStringIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringIntNullable))]
-[assembly: Conversion(typeof(DictOfStringIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringLong))]
-[assembly: Conversion(typeof(DictOfStringLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringLongNullable))]
-[assembly: Conversion(typeof(DictOfStringLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringFloat))]
-[assembly: Conversion(typeof(DictOfStringFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringFloatNullable))]
-[assembly: Conversion(typeof(DictOfStringFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringDouble))]
-[assembly: Conversion(typeof(DictOfStringDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringDoubleNullable))]
-[assembly: Conversion(typeof(DictOfStringDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringChar))]
-[assembly: Conversion(typeof(DictOfStringCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringCharNullable))]
-[assembly: Conversion(typeof(DictOfStringCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringString))]
-[assembly: Conversion(typeof(DictOfStringStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringDateTime))]
-[assembly: Conversion(typeof(DictOfStringDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfStringDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringGuid))]
-[assembly: Conversion(typeof(DictOfStringGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringGuidNullable))]
-[assembly: Conversion(typeof(DictOfStringGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringDecimal))]
-[assembly: Conversion(typeof(DictOfStringDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringDecimalNullable))]
-[assembly: Conversion(typeof(DictOfStringDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfStringCompressedString))]
-[assembly: Conversion(typeof(DictOfStringCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeBool))]
-[assembly: Conversion(typeof(DictOfDateTimeBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeBoolNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeSbyte))]
-[assembly: Conversion(typeof(DictOfDateTimeSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeSbyteNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeShort))]
-[assembly: Conversion(typeof(DictOfDateTimeShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeShortNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeInt))]
-[assembly: Conversion(typeof(DictOfDateTimeIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeIntNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeLong))]
-[assembly: Conversion(typeof(DictOfDateTimeLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeLongNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeFloat))]
-[assembly: Conversion(typeof(DictOfDateTimeFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeFloatNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeDouble))]
-[assembly: Conversion(typeof(DictOfDateTimeDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeDoubleNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeChar))]
-[assembly: Conversion(typeof(DictOfDateTimeCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeCharNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeString))]
-[assembly: Conversion(typeof(DictOfDateTimeStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeDateTime))]
-[assembly: Conversion(typeof(DictOfDateTimeDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeGuid))]
-[assembly: Conversion(typeof(DictOfDateTimeGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeGuidNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeDecimal))]
-[assembly: Conversion(typeof(DictOfDateTimeDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeDecimalNullable))]
-[assembly: Conversion(typeof(DictOfDateTimeDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDateTimeCompressedString))]
-[assembly: Conversion(typeof(DictOfDateTimeCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidBool))]
-[assembly: Conversion(typeof(DictOfGuidBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidBoolNullable))]
-[assembly: Conversion(typeof(DictOfGuidBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidSbyte))]
-[assembly: Conversion(typeof(DictOfGuidSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidSbyteNullable))]
-[assembly: Conversion(typeof(DictOfGuidSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidShort))]
-[assembly: Conversion(typeof(DictOfGuidShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidShortNullable))]
-[assembly: Conversion(typeof(DictOfGuidShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidInt))]
-[assembly: Conversion(typeof(DictOfGuidIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidIntNullable))]
-[assembly: Conversion(typeof(DictOfGuidIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidLong))]
-[assembly: Conversion(typeof(DictOfGuidLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidLongNullable))]
-[assembly: Conversion(typeof(DictOfGuidLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidFloat))]
-[assembly: Conversion(typeof(DictOfGuidFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidFloatNullable))]
-[assembly: Conversion(typeof(DictOfGuidFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidDouble))]
-[assembly: Conversion(typeof(DictOfGuidDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidDoubleNullable))]
-[assembly: Conversion(typeof(DictOfGuidDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidChar))]
-[assembly: Conversion(typeof(DictOfGuidCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidCharNullable))]
-[assembly: Conversion(typeof(DictOfGuidCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidString))]
-[assembly: Conversion(typeof(DictOfGuidStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidDateTime))]
-[assembly: Conversion(typeof(DictOfGuidDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfGuidDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidGuid))]
-[assembly: Conversion(typeof(DictOfGuidGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidGuidNullable))]
-[assembly: Conversion(typeof(DictOfGuidGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidDecimal))]
-[assembly: Conversion(typeof(DictOfGuidDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidDecimalNullable))]
-[assembly: Conversion(typeof(DictOfGuidDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfGuidCompressedString))]
-[assembly: Conversion(typeof(DictOfGuidCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalBool))]
-[assembly: Conversion(typeof(DictOfDecimalBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalBoolNullable))]
-[assembly: Conversion(typeof(DictOfDecimalBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalSbyte))]
-[assembly: Conversion(typeof(DictOfDecimalSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalSbyteNullable))]
-[assembly: Conversion(typeof(DictOfDecimalSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalShort))]
-[assembly: Conversion(typeof(DictOfDecimalShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalShortNullable))]
-[assembly: Conversion(typeof(DictOfDecimalShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalInt))]
-[assembly: Conversion(typeof(DictOfDecimalIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalIntNullable))]
-[assembly: Conversion(typeof(DictOfDecimalIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalLong))]
-[assembly: Conversion(typeof(DictOfDecimalLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalLongNullable))]
-[assembly: Conversion(typeof(DictOfDecimalLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalFloat))]
-[assembly: Conversion(typeof(DictOfDecimalFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalFloatNullable))]
-[assembly: Conversion(typeof(DictOfDecimalFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalDouble))]
-[assembly: Conversion(typeof(DictOfDecimalDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalDoubleNullable))]
-[assembly: Conversion(typeof(DictOfDecimalDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalChar))]
-[assembly: Conversion(typeof(DictOfDecimalCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalCharNullable))]
-[assembly: Conversion(typeof(DictOfDecimalCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalString))]
-[assembly: Conversion(typeof(DictOfDecimalStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalDateTime))]
-[assembly: Conversion(typeof(DictOfDecimalDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfDecimalDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalGuid))]
-[assembly: Conversion(typeof(DictOfDecimalGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalGuidNullable))]
-[assembly: Conversion(typeof(DictOfDecimalGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalDecimal))]
-[assembly: Conversion(typeof(DictOfDecimalDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalDecimalNullable))]
-[assembly: Conversion(typeof(DictOfDecimalDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfDecimalCompressedString))]
-[assembly: Conversion(typeof(DictOfDecimalCompressedStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringBool))]
-[assembly: Conversion(typeof(DictOfCompressedStringBoolToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringBoolNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringBoolNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringSbyte))]
-[assembly: Conversion(typeof(DictOfCompressedStringSbyteToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringSbyteNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringSbyteNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringShort))]
-[assembly: Conversion(typeof(DictOfCompressedStringShortToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringShortNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringShortNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringInt))]
-[assembly: Conversion(typeof(DictOfCompressedStringIntToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringIntNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringIntNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringLong))]
-[assembly: Conversion(typeof(DictOfCompressedStringLongToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringLongNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringLongNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringFloat))]
-[assembly: Conversion(typeof(DictOfCompressedStringFloatToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringFloatNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringFloatNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringDouble))]
-[assembly: Conversion(typeof(DictOfCompressedStringDoubleToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringDoubleNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringDoubleNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringChar))]
-[assembly: Conversion(typeof(DictOfCompressedStringCharToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringCharNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringCharNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringString))]
-[assembly: Conversion(typeof(DictOfCompressedStringStringToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringDateTime))]
-[assembly: Conversion(typeof(DictOfCompressedStringDateTimeToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringDateTimeNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringDateTimeNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringGuid))]
-[assembly: Conversion(typeof(DictOfCompressedStringGuidToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringGuidNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringGuidNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringDecimal))]
-[assembly: Conversion(typeof(DictOfCompressedStringDecimalToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringDecimalNullable))]
-[assembly: Conversion(typeof(DictOfCompressedStringDecimalNullableToDictOfObjectObject))]
-[assembly: Conversion(typeof(DictOfObjectObjectToDictOfCompressedStringCompressedString))]
-[assembly: Conversion(typeof(DictOfCompressedStringCompressedStringToDictOfObjectObject))]
-
-#endregion
+namespace Blueprint41.Core
+{
+    public abstract partial class Conversion
+    {
+        private static void RegisterCollectionConversions()
+        {
+            AddBuiltIn(new ListOfObjectToArrayOfBool());
+            AddBuiltIn(new ListOfObjectToListOfBool());
+            AddBuiltIn(new ArrayOfBoolToListOfObject());
+            AddBuiltIn(new ListOfBoolToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfBoolNullable());
+            AddBuiltIn(new ListOfObjectToListOfBoolNullable());
+            AddBuiltIn(new ArrayOfBoolNullableToListOfObject());
+            AddBuiltIn(new ListOfBoolNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfSbyte());
+            AddBuiltIn(new ListOfObjectToListOfSbyte());
+            AddBuiltIn(new ArrayOfSbyteToListOfObject());
+            AddBuiltIn(new ListOfSbyteToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfSbyteNullable());
+            AddBuiltIn(new ListOfObjectToListOfSbyteNullable());
+            AddBuiltIn(new ArrayOfSbyteNullableToListOfObject());
+            AddBuiltIn(new ListOfSbyteNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfShort());
+            AddBuiltIn(new ListOfObjectToListOfShort());
+            AddBuiltIn(new ArrayOfShortToListOfObject());
+            AddBuiltIn(new ListOfShortToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfShortNullable());
+            AddBuiltIn(new ListOfObjectToListOfShortNullable());
+            AddBuiltIn(new ArrayOfShortNullableToListOfObject());
+            AddBuiltIn(new ListOfShortNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfInt());
+            AddBuiltIn(new ListOfObjectToListOfInt());
+            AddBuiltIn(new ArrayOfIntToListOfObject());
+            AddBuiltIn(new ListOfIntToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfIntNullable());
+            AddBuiltIn(new ListOfObjectToListOfIntNullable());
+            AddBuiltIn(new ArrayOfIntNullableToListOfObject());
+            AddBuiltIn(new ListOfIntNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfLong());
+            AddBuiltIn(new ListOfObjectToListOfLong());
+            AddBuiltIn(new ArrayOfLongToListOfObject());
+            AddBuiltIn(new ListOfLongToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfLongNullable());
+            AddBuiltIn(new ListOfObjectToListOfLongNullable());
+            AddBuiltIn(new ArrayOfLongNullableToListOfObject());
+            AddBuiltIn(new ListOfLongNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfFloat());
+            AddBuiltIn(new ListOfObjectToListOfFloat());
+            AddBuiltIn(new ArrayOfFloatToListOfObject());
+            AddBuiltIn(new ListOfFloatToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfFloatNullable());
+            AddBuiltIn(new ListOfObjectToListOfFloatNullable());
+            AddBuiltIn(new ArrayOfFloatNullableToListOfObject());
+            AddBuiltIn(new ListOfFloatNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfDouble());
+            AddBuiltIn(new ListOfObjectToListOfDouble());
+            AddBuiltIn(new ArrayOfDoubleToListOfObject());
+            AddBuiltIn(new ListOfDoubleToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfDoubleNullable());
+            AddBuiltIn(new ListOfObjectToListOfDoubleNullable());
+            AddBuiltIn(new ArrayOfDoubleNullableToListOfObject());
+            AddBuiltIn(new ListOfDoubleNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfChar());
+            AddBuiltIn(new ListOfObjectToListOfChar());
+            AddBuiltIn(new ArrayOfCharToListOfObject());
+            AddBuiltIn(new ListOfCharToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfCharNullable());
+            AddBuiltIn(new ListOfObjectToListOfCharNullable());
+            AddBuiltIn(new ArrayOfCharNullableToListOfObject());
+            AddBuiltIn(new ListOfCharNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfString());
+            AddBuiltIn(new ListOfObjectToListOfString());
+            AddBuiltIn(new ArrayOfStringToListOfObject());
+            AddBuiltIn(new ListOfStringToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfDateTime());
+            AddBuiltIn(new ListOfObjectToListOfDateTime());
+            AddBuiltIn(new ArrayOfDateTimeToListOfObject());
+            AddBuiltIn(new ListOfDateTimeToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfDateTimeNullable());
+            AddBuiltIn(new ListOfObjectToListOfDateTimeNullable());
+            AddBuiltIn(new ArrayOfDateTimeNullableToListOfObject());
+            AddBuiltIn(new ListOfDateTimeNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfGuid());
+            AddBuiltIn(new ListOfObjectToListOfGuid());
+            AddBuiltIn(new ArrayOfGuidToListOfObject());
+            AddBuiltIn(new ListOfGuidToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfGuidNullable());
+            AddBuiltIn(new ListOfObjectToListOfGuidNullable());
+            AddBuiltIn(new ArrayOfGuidNullableToListOfObject());
+            AddBuiltIn(new ListOfGuidNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfDecimal());
+            AddBuiltIn(new ListOfObjectToListOfDecimal());
+            AddBuiltIn(new ArrayOfDecimalToListOfObject());
+            AddBuiltIn(new ListOfDecimalToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfDecimalNullable());
+            AddBuiltIn(new ListOfObjectToListOfDecimalNullable());
+            AddBuiltIn(new ArrayOfDecimalNullableToListOfObject());
+            AddBuiltIn(new ListOfDecimalNullableToListOfObject());
+            AddBuiltIn(new ListOfObjectToArrayOfCompressedString());
+            AddBuiltIn(new ListOfObjectToListOfCompressedString());
+            AddBuiltIn(new ArrayOfCompressedStringToListOfObject());
+            AddBuiltIn(new ListOfCompressedStringToListOfObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolBool());
+            AddBuiltIn(new DictOfBoolBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolBoolNullable());
+            AddBuiltIn(new DictOfBoolBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolSbyte());
+            AddBuiltIn(new DictOfBoolSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolSbyteNullable());
+            AddBuiltIn(new DictOfBoolSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolShort());
+            AddBuiltIn(new DictOfBoolShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolShortNullable());
+            AddBuiltIn(new DictOfBoolShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolInt());
+            AddBuiltIn(new DictOfBoolIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolIntNullable());
+            AddBuiltIn(new DictOfBoolIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolLong());
+            AddBuiltIn(new DictOfBoolLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolLongNullable());
+            AddBuiltIn(new DictOfBoolLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolFloat());
+            AddBuiltIn(new DictOfBoolFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolFloatNullable());
+            AddBuiltIn(new DictOfBoolFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolDouble());
+            AddBuiltIn(new DictOfBoolDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolDoubleNullable());
+            AddBuiltIn(new DictOfBoolDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolChar());
+            AddBuiltIn(new DictOfBoolCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolCharNullable());
+            AddBuiltIn(new DictOfBoolCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolString());
+            AddBuiltIn(new DictOfBoolStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolDateTime());
+            AddBuiltIn(new DictOfBoolDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolDateTimeNullable());
+            AddBuiltIn(new DictOfBoolDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolGuid());
+            AddBuiltIn(new DictOfBoolGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolGuidNullable());
+            AddBuiltIn(new DictOfBoolGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolDecimal());
+            AddBuiltIn(new DictOfBoolDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolDecimalNullable());
+            AddBuiltIn(new DictOfBoolDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfBoolCompressedString());
+            AddBuiltIn(new DictOfBoolCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteBool());
+            AddBuiltIn(new DictOfSbyteBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteBoolNullable());
+            AddBuiltIn(new DictOfSbyteBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteSbyte());
+            AddBuiltIn(new DictOfSbyteSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteSbyteNullable());
+            AddBuiltIn(new DictOfSbyteSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteShort());
+            AddBuiltIn(new DictOfSbyteShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteShortNullable());
+            AddBuiltIn(new DictOfSbyteShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteInt());
+            AddBuiltIn(new DictOfSbyteIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteIntNullable());
+            AddBuiltIn(new DictOfSbyteIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteLong());
+            AddBuiltIn(new DictOfSbyteLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteLongNullable());
+            AddBuiltIn(new DictOfSbyteLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteFloat());
+            AddBuiltIn(new DictOfSbyteFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteFloatNullable());
+            AddBuiltIn(new DictOfSbyteFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteDouble());
+            AddBuiltIn(new DictOfSbyteDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteDoubleNullable());
+            AddBuiltIn(new DictOfSbyteDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteChar());
+            AddBuiltIn(new DictOfSbyteCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteCharNullable());
+            AddBuiltIn(new DictOfSbyteCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteString());
+            AddBuiltIn(new DictOfSbyteStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteDateTime());
+            AddBuiltIn(new DictOfSbyteDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteDateTimeNullable());
+            AddBuiltIn(new DictOfSbyteDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteGuid());
+            AddBuiltIn(new DictOfSbyteGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteGuidNullable());
+            AddBuiltIn(new DictOfSbyteGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteDecimal());
+            AddBuiltIn(new DictOfSbyteDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteDecimalNullable());
+            AddBuiltIn(new DictOfSbyteDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfSbyteCompressedString());
+            AddBuiltIn(new DictOfSbyteCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortBool());
+            AddBuiltIn(new DictOfShortBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortBoolNullable());
+            AddBuiltIn(new DictOfShortBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortSbyte());
+            AddBuiltIn(new DictOfShortSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortSbyteNullable());
+            AddBuiltIn(new DictOfShortSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortShort());
+            AddBuiltIn(new DictOfShortShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortShortNullable());
+            AddBuiltIn(new DictOfShortShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortInt());
+            AddBuiltIn(new DictOfShortIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortIntNullable());
+            AddBuiltIn(new DictOfShortIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortLong());
+            AddBuiltIn(new DictOfShortLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortLongNullable());
+            AddBuiltIn(new DictOfShortLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortFloat());
+            AddBuiltIn(new DictOfShortFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortFloatNullable());
+            AddBuiltIn(new DictOfShortFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortDouble());
+            AddBuiltIn(new DictOfShortDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortDoubleNullable());
+            AddBuiltIn(new DictOfShortDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortChar());
+            AddBuiltIn(new DictOfShortCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortCharNullable());
+            AddBuiltIn(new DictOfShortCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortString());
+            AddBuiltIn(new DictOfShortStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortDateTime());
+            AddBuiltIn(new DictOfShortDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortDateTimeNullable());
+            AddBuiltIn(new DictOfShortDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortGuid());
+            AddBuiltIn(new DictOfShortGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortGuidNullable());
+            AddBuiltIn(new DictOfShortGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortDecimal());
+            AddBuiltIn(new DictOfShortDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortDecimalNullable());
+            AddBuiltIn(new DictOfShortDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfShortCompressedString());
+            AddBuiltIn(new DictOfShortCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntBool());
+            AddBuiltIn(new DictOfIntBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntBoolNullable());
+            AddBuiltIn(new DictOfIntBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntSbyte());
+            AddBuiltIn(new DictOfIntSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntSbyteNullable());
+            AddBuiltIn(new DictOfIntSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntShort());
+            AddBuiltIn(new DictOfIntShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntShortNullable());
+            AddBuiltIn(new DictOfIntShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntInt());
+            AddBuiltIn(new DictOfIntIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntIntNullable());
+            AddBuiltIn(new DictOfIntIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntLong());
+            AddBuiltIn(new DictOfIntLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntLongNullable());
+            AddBuiltIn(new DictOfIntLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntFloat());
+            AddBuiltIn(new DictOfIntFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntFloatNullable());
+            AddBuiltIn(new DictOfIntFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntDouble());
+            AddBuiltIn(new DictOfIntDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntDoubleNullable());
+            AddBuiltIn(new DictOfIntDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntChar());
+            AddBuiltIn(new DictOfIntCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntCharNullable());
+            AddBuiltIn(new DictOfIntCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntString());
+            AddBuiltIn(new DictOfIntStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntDateTime());
+            AddBuiltIn(new DictOfIntDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntDateTimeNullable());
+            AddBuiltIn(new DictOfIntDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntGuid());
+            AddBuiltIn(new DictOfIntGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntGuidNullable());
+            AddBuiltIn(new DictOfIntGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntDecimal());
+            AddBuiltIn(new DictOfIntDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntDecimalNullable());
+            AddBuiltIn(new DictOfIntDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfIntCompressedString());
+            AddBuiltIn(new DictOfIntCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongBool());
+            AddBuiltIn(new DictOfLongBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongBoolNullable());
+            AddBuiltIn(new DictOfLongBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongSbyte());
+            AddBuiltIn(new DictOfLongSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongSbyteNullable());
+            AddBuiltIn(new DictOfLongSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongShort());
+            AddBuiltIn(new DictOfLongShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongShortNullable());
+            AddBuiltIn(new DictOfLongShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongInt());
+            AddBuiltIn(new DictOfLongIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongIntNullable());
+            AddBuiltIn(new DictOfLongIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongLong());
+            AddBuiltIn(new DictOfLongLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongLongNullable());
+            AddBuiltIn(new DictOfLongLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongFloat());
+            AddBuiltIn(new DictOfLongFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongFloatNullable());
+            AddBuiltIn(new DictOfLongFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongDouble());
+            AddBuiltIn(new DictOfLongDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongDoubleNullable());
+            AddBuiltIn(new DictOfLongDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongChar());
+            AddBuiltIn(new DictOfLongCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongCharNullable());
+            AddBuiltIn(new DictOfLongCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongString());
+            AddBuiltIn(new DictOfLongStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongDateTime());
+            AddBuiltIn(new DictOfLongDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongDateTimeNullable());
+            AddBuiltIn(new DictOfLongDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongGuid());
+            AddBuiltIn(new DictOfLongGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongGuidNullable());
+            AddBuiltIn(new DictOfLongGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongDecimal());
+            AddBuiltIn(new DictOfLongDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongDecimalNullable());
+            AddBuiltIn(new DictOfLongDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfLongCompressedString());
+            AddBuiltIn(new DictOfLongCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatBool());
+            AddBuiltIn(new DictOfFloatBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatBoolNullable());
+            AddBuiltIn(new DictOfFloatBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatSbyte());
+            AddBuiltIn(new DictOfFloatSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatSbyteNullable());
+            AddBuiltIn(new DictOfFloatSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatShort());
+            AddBuiltIn(new DictOfFloatShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatShortNullable());
+            AddBuiltIn(new DictOfFloatShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatInt());
+            AddBuiltIn(new DictOfFloatIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatIntNullable());
+            AddBuiltIn(new DictOfFloatIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatLong());
+            AddBuiltIn(new DictOfFloatLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatLongNullable());
+            AddBuiltIn(new DictOfFloatLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatFloat());
+            AddBuiltIn(new DictOfFloatFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatFloatNullable());
+            AddBuiltIn(new DictOfFloatFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatDouble());
+            AddBuiltIn(new DictOfFloatDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatDoubleNullable());
+            AddBuiltIn(new DictOfFloatDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatChar());
+            AddBuiltIn(new DictOfFloatCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatCharNullable());
+            AddBuiltIn(new DictOfFloatCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatString());
+            AddBuiltIn(new DictOfFloatStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatDateTime());
+            AddBuiltIn(new DictOfFloatDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatDateTimeNullable());
+            AddBuiltIn(new DictOfFloatDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatGuid());
+            AddBuiltIn(new DictOfFloatGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatGuidNullable());
+            AddBuiltIn(new DictOfFloatGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatDecimal());
+            AddBuiltIn(new DictOfFloatDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatDecimalNullable());
+            AddBuiltIn(new DictOfFloatDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfFloatCompressedString());
+            AddBuiltIn(new DictOfFloatCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleBool());
+            AddBuiltIn(new DictOfDoubleBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleBoolNullable());
+            AddBuiltIn(new DictOfDoubleBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleSbyte());
+            AddBuiltIn(new DictOfDoubleSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleSbyteNullable());
+            AddBuiltIn(new DictOfDoubleSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleShort());
+            AddBuiltIn(new DictOfDoubleShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleShortNullable());
+            AddBuiltIn(new DictOfDoubleShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleInt());
+            AddBuiltIn(new DictOfDoubleIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleIntNullable());
+            AddBuiltIn(new DictOfDoubleIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleLong());
+            AddBuiltIn(new DictOfDoubleLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleLongNullable());
+            AddBuiltIn(new DictOfDoubleLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleFloat());
+            AddBuiltIn(new DictOfDoubleFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleFloatNullable());
+            AddBuiltIn(new DictOfDoubleFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleDouble());
+            AddBuiltIn(new DictOfDoubleDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleDoubleNullable());
+            AddBuiltIn(new DictOfDoubleDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleChar());
+            AddBuiltIn(new DictOfDoubleCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleCharNullable());
+            AddBuiltIn(new DictOfDoubleCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleString());
+            AddBuiltIn(new DictOfDoubleStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleDateTime());
+            AddBuiltIn(new DictOfDoubleDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleDateTimeNullable());
+            AddBuiltIn(new DictOfDoubleDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleGuid());
+            AddBuiltIn(new DictOfDoubleGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleGuidNullable());
+            AddBuiltIn(new DictOfDoubleGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleDecimal());
+            AddBuiltIn(new DictOfDoubleDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleDecimalNullable());
+            AddBuiltIn(new DictOfDoubleDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDoubleCompressedString());
+            AddBuiltIn(new DictOfDoubleCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharBool());
+            AddBuiltIn(new DictOfCharBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharBoolNullable());
+            AddBuiltIn(new DictOfCharBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharSbyte());
+            AddBuiltIn(new DictOfCharSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharSbyteNullable());
+            AddBuiltIn(new DictOfCharSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharShort());
+            AddBuiltIn(new DictOfCharShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharShortNullable());
+            AddBuiltIn(new DictOfCharShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharInt());
+            AddBuiltIn(new DictOfCharIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharIntNullable());
+            AddBuiltIn(new DictOfCharIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharLong());
+            AddBuiltIn(new DictOfCharLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharLongNullable());
+            AddBuiltIn(new DictOfCharLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharFloat());
+            AddBuiltIn(new DictOfCharFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharFloatNullable());
+            AddBuiltIn(new DictOfCharFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharDouble());
+            AddBuiltIn(new DictOfCharDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharDoubleNullable());
+            AddBuiltIn(new DictOfCharDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharChar());
+            AddBuiltIn(new DictOfCharCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharCharNullable());
+            AddBuiltIn(new DictOfCharCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharString());
+            AddBuiltIn(new DictOfCharStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharDateTime());
+            AddBuiltIn(new DictOfCharDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharDateTimeNullable());
+            AddBuiltIn(new DictOfCharDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharGuid());
+            AddBuiltIn(new DictOfCharGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharGuidNullable());
+            AddBuiltIn(new DictOfCharGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharDecimal());
+            AddBuiltIn(new DictOfCharDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharDecimalNullable());
+            AddBuiltIn(new DictOfCharDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCharCompressedString());
+            AddBuiltIn(new DictOfCharCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringBool());
+            AddBuiltIn(new DictOfStringBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringBoolNullable());
+            AddBuiltIn(new DictOfStringBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringSbyte());
+            AddBuiltIn(new DictOfStringSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringSbyteNullable());
+            AddBuiltIn(new DictOfStringSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringShort());
+            AddBuiltIn(new DictOfStringShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringShortNullable());
+            AddBuiltIn(new DictOfStringShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringInt());
+            AddBuiltIn(new DictOfStringIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringIntNullable());
+            AddBuiltIn(new DictOfStringIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringLong());
+            AddBuiltIn(new DictOfStringLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringLongNullable());
+            AddBuiltIn(new DictOfStringLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringFloat());
+            AddBuiltIn(new DictOfStringFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringFloatNullable());
+            AddBuiltIn(new DictOfStringFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringDouble());
+            AddBuiltIn(new DictOfStringDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringDoubleNullable());
+            AddBuiltIn(new DictOfStringDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringChar());
+            AddBuiltIn(new DictOfStringCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringCharNullable());
+            AddBuiltIn(new DictOfStringCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringString());
+            AddBuiltIn(new DictOfStringStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringDateTime());
+            AddBuiltIn(new DictOfStringDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringDateTimeNullable());
+            AddBuiltIn(new DictOfStringDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringGuid());
+            AddBuiltIn(new DictOfStringGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringGuidNullable());
+            AddBuiltIn(new DictOfStringGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringDecimal());
+            AddBuiltIn(new DictOfStringDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringDecimalNullable());
+            AddBuiltIn(new DictOfStringDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfStringCompressedString());
+            AddBuiltIn(new DictOfStringCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeBool());
+            AddBuiltIn(new DictOfDateTimeBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeBoolNullable());
+            AddBuiltIn(new DictOfDateTimeBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeSbyte());
+            AddBuiltIn(new DictOfDateTimeSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeSbyteNullable());
+            AddBuiltIn(new DictOfDateTimeSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeShort());
+            AddBuiltIn(new DictOfDateTimeShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeShortNullable());
+            AddBuiltIn(new DictOfDateTimeShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeInt());
+            AddBuiltIn(new DictOfDateTimeIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeIntNullable());
+            AddBuiltIn(new DictOfDateTimeIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeLong());
+            AddBuiltIn(new DictOfDateTimeLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeLongNullable());
+            AddBuiltIn(new DictOfDateTimeLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeFloat());
+            AddBuiltIn(new DictOfDateTimeFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeFloatNullable());
+            AddBuiltIn(new DictOfDateTimeFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeDouble());
+            AddBuiltIn(new DictOfDateTimeDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeDoubleNullable());
+            AddBuiltIn(new DictOfDateTimeDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeChar());
+            AddBuiltIn(new DictOfDateTimeCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeCharNullable());
+            AddBuiltIn(new DictOfDateTimeCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeString());
+            AddBuiltIn(new DictOfDateTimeStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeDateTime());
+            AddBuiltIn(new DictOfDateTimeDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeDateTimeNullable());
+            AddBuiltIn(new DictOfDateTimeDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeGuid());
+            AddBuiltIn(new DictOfDateTimeGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeGuidNullable());
+            AddBuiltIn(new DictOfDateTimeGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeDecimal());
+            AddBuiltIn(new DictOfDateTimeDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeDecimalNullable());
+            AddBuiltIn(new DictOfDateTimeDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDateTimeCompressedString());
+            AddBuiltIn(new DictOfDateTimeCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidBool());
+            AddBuiltIn(new DictOfGuidBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidBoolNullable());
+            AddBuiltIn(new DictOfGuidBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidSbyte());
+            AddBuiltIn(new DictOfGuidSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidSbyteNullable());
+            AddBuiltIn(new DictOfGuidSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidShort());
+            AddBuiltIn(new DictOfGuidShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidShortNullable());
+            AddBuiltIn(new DictOfGuidShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidInt());
+            AddBuiltIn(new DictOfGuidIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidIntNullable());
+            AddBuiltIn(new DictOfGuidIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidLong());
+            AddBuiltIn(new DictOfGuidLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidLongNullable());
+            AddBuiltIn(new DictOfGuidLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidFloat());
+            AddBuiltIn(new DictOfGuidFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidFloatNullable());
+            AddBuiltIn(new DictOfGuidFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidDouble());
+            AddBuiltIn(new DictOfGuidDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidDoubleNullable());
+            AddBuiltIn(new DictOfGuidDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidChar());
+            AddBuiltIn(new DictOfGuidCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidCharNullable());
+            AddBuiltIn(new DictOfGuidCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidString());
+            AddBuiltIn(new DictOfGuidStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidDateTime());
+            AddBuiltIn(new DictOfGuidDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidDateTimeNullable());
+            AddBuiltIn(new DictOfGuidDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidGuid());
+            AddBuiltIn(new DictOfGuidGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidGuidNullable());
+            AddBuiltIn(new DictOfGuidGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidDecimal());
+            AddBuiltIn(new DictOfGuidDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidDecimalNullable());
+            AddBuiltIn(new DictOfGuidDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfGuidCompressedString());
+            AddBuiltIn(new DictOfGuidCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalBool());
+            AddBuiltIn(new DictOfDecimalBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalBoolNullable());
+            AddBuiltIn(new DictOfDecimalBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalSbyte());
+            AddBuiltIn(new DictOfDecimalSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalSbyteNullable());
+            AddBuiltIn(new DictOfDecimalSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalShort());
+            AddBuiltIn(new DictOfDecimalShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalShortNullable());
+            AddBuiltIn(new DictOfDecimalShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalInt());
+            AddBuiltIn(new DictOfDecimalIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalIntNullable());
+            AddBuiltIn(new DictOfDecimalIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalLong());
+            AddBuiltIn(new DictOfDecimalLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalLongNullable());
+            AddBuiltIn(new DictOfDecimalLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalFloat());
+            AddBuiltIn(new DictOfDecimalFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalFloatNullable());
+            AddBuiltIn(new DictOfDecimalFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalDouble());
+            AddBuiltIn(new DictOfDecimalDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalDoubleNullable());
+            AddBuiltIn(new DictOfDecimalDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalChar());
+            AddBuiltIn(new DictOfDecimalCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalCharNullable());
+            AddBuiltIn(new DictOfDecimalCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalString());
+            AddBuiltIn(new DictOfDecimalStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalDateTime());
+            AddBuiltIn(new DictOfDecimalDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalDateTimeNullable());
+            AddBuiltIn(new DictOfDecimalDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalGuid());
+            AddBuiltIn(new DictOfDecimalGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalGuidNullable());
+            AddBuiltIn(new DictOfDecimalGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalDecimal());
+            AddBuiltIn(new DictOfDecimalDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalDecimalNullable());
+            AddBuiltIn(new DictOfDecimalDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfDecimalCompressedString());
+            AddBuiltIn(new DictOfDecimalCompressedStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringBool());
+            AddBuiltIn(new DictOfCompressedStringBoolToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringBoolNullable());
+            AddBuiltIn(new DictOfCompressedStringBoolNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringSbyte());
+            AddBuiltIn(new DictOfCompressedStringSbyteToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringSbyteNullable());
+            AddBuiltIn(new DictOfCompressedStringSbyteNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringShort());
+            AddBuiltIn(new DictOfCompressedStringShortToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringShortNullable());
+            AddBuiltIn(new DictOfCompressedStringShortNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringInt());
+            AddBuiltIn(new DictOfCompressedStringIntToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringIntNullable());
+            AddBuiltIn(new DictOfCompressedStringIntNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringLong());
+            AddBuiltIn(new DictOfCompressedStringLongToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringLongNullable());
+            AddBuiltIn(new DictOfCompressedStringLongNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringFloat());
+            AddBuiltIn(new DictOfCompressedStringFloatToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringFloatNullable());
+            AddBuiltIn(new DictOfCompressedStringFloatNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringDouble());
+            AddBuiltIn(new DictOfCompressedStringDoubleToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringDoubleNullable());
+            AddBuiltIn(new DictOfCompressedStringDoubleNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringChar());
+            AddBuiltIn(new DictOfCompressedStringCharToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringCharNullable());
+            AddBuiltIn(new DictOfCompressedStringCharNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringString());
+            AddBuiltIn(new DictOfCompressedStringStringToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringDateTime());
+            AddBuiltIn(new DictOfCompressedStringDateTimeToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringDateTimeNullable());
+            AddBuiltIn(new DictOfCompressedStringDateTimeNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringGuid());
+            AddBuiltIn(new DictOfCompressedStringGuidToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringGuidNullable());
+            AddBuiltIn(new DictOfCompressedStringGuidNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringDecimal());
+            AddBuiltIn(new DictOfCompressedStringDecimalToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringDecimalNullable());
+            AddBuiltIn(new DictOfCompressedStringDecimalNullableToDictOfObjectObject());
+            AddBuiltIn(new DictOfObjectObjectToDictOfCompressedStringCompressedString());
+            AddBuiltIn(new DictOfCompressedStringCompressedStringToDictOfObjectObject());
+        }
+    }
+}
 
 namespace Blueprint41.TypeConversion
 {

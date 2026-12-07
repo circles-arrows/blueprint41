@@ -17,16 +17,13 @@ Validate that no code path leads from the Async flavor API surface to a blocking
 
 ### Opt-in type conversions, registered in upgrade scripts
 
-**Today:** some types are always converted to a different stored type (e.g. `DateTime` to `long`, `decimal` to `long`, `Guid` to `string`). The converters live in `Blueprint41.Schema\TypeConversion`. They are registered process-wide through `[assembly: Conversion(...)]` attributes, both the built-in ones in `Blueprint41.Schema\Properties\AssemblyInfo.cs` and user-defined ones. `Conversion.GetAssemblies()` discovers them by scanning the entry assembly and its references. `PersistenceProvider` already provides the storage-conversion entry points through `ConvertToStoredTypeCache`, `ConvertFromStoredTypeCache`, `ConvertToStoredType` and `ConvertFromStoredType`, but uses separate directional converters.
+**Today:** some types are always converted to a different stored type (e.g. `DateTime` to `long`, `decimal` to `long`, `Guid` to `string`). The converters live in `Blueprint41.Schema\TypeConversion` and are registered process-wide. Built-ins and generated List/Dictionary converters are registered directly; applications register custom directional converters at startup using `Conversion.Register`. `PersistenceProvider` already provides the storage-conversion entry points through `ConvertToStoredTypeCache`, `ConvertFromStoredTypeCache`, `ConvertToStoredType` and `ConvertFromStoredType`, but uses separate directional converters.
 
-**Goal:** storage conversions are explicit, opt-in parts of the model, registered in upgrade scripts. Separate general directional value conversion from the paired conversion that defines a property's database representation. Implement this in three ordered work items, all required before the public contract is released.
+**Goal:** storage conversions are explicit, opt-in parts of the model, registered in upgrade scripts. Separate general directional value conversion from the paired conversion that defines a property's database representation. The three ordered work items below define the path to the public contract.
 
-#### 1. Remove reflection-based conversion discovery
+#### 1. Remove reflection-based conversion discovery (done)
 
-- Remove `Conversion.GetAssemblies()` scanning and `[assembly: Conversion(...)]` discovery. Register converters explicitly, including direct registration of the built-in List/Dictionary plumbing converters.
-- Preserve current storage behavior for this intermediate step; changing discovery and changing storage policy must be independently verifiable.
-- Keep built-in plumbing conversions automatic and internal. General `Conversion<TFrom, TTo>.Convert(value)` remains directional; it does not imply a reversible storage mapping.
-- Verify registration no longer depends on the entry assembly or test host. This removes the assembly-discovery dependency, not necessarily all reflection or other trimming/AOT obstacles in conversion execution.
+Assembly scanning and `[assembly: Conversion(...)]` discovery have been removed. Built-ins keep their current storage behavior, while custom converters must be registered explicitly before any conversion is used; duplicate and late registrations are rejected. General `Conversion<TFrom, TTo>.Convert(value)` remains directional. Removing assembly discovery does not remove all reflection or other trimming/AOT obstacles in conversion execution.
 
 #### 2. Introduce paired, model-scoped storage conversions
 
