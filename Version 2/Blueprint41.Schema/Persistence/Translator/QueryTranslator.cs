@@ -880,7 +880,7 @@ namespace Blueprint41.Persistence
                     { "LastRun", Conversion<DateTime, long>.Convert(DateTime.UtcNow) }
                 };
 
-                runner.Run(query, parameters);
+                runner.Run(query, parameters).Consume();
             });
         }
 

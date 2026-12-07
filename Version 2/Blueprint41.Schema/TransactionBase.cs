@@ -229,6 +229,7 @@ namespace Blueprint41
             }
             else
             {
+                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
                 IQueryRunner? runner = await GetStatementRunnerAsync();
 
                 if (runner is null)
@@ -256,6 +257,7 @@ namespace Blueprint41
             }
             else
             {
+                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
                 IQueryRunner? runner = GetStatementRunner();
 
                 if (runner is null)
@@ -732,7 +734,10 @@ namespace Blueprint41
 
             ThrowIfBeginFailed();
             if (_driverTransaction is not null)
+            {
+                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
                 _driverTransaction.Commit();
+            }
         }
         protected async Task CommitAsyncInternal()
         {
@@ -741,7 +746,10 @@ namespace Blueprint41
 
             ThrowIfBeginFailed();
             if (_driverTransaction is not null)
+            {
+                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
                 await _driverTransaction.CommitAsync();
+            }
         }
         protected void RollbackInternal()
         {

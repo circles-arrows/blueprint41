@@ -33,6 +33,14 @@ namespace Blueprint41.Persistence
         /// </summary>
         public CypherLoggingHandler? CustomCypherLogging { get; set; } = null;
 
+        /// <summary>Duration of the database upgrade lease. Defaults to 30 minutes.</summary>
+        public TimeSpan UpgradeLockLeaseDuration { get; set; } = TimeSpan.FromMinutes(30);
+
+        /// <summary>Maximum time to wait for another upgrade. Defaults to one hour.</summary>
+        public TimeSpan UpgradeLockWaitTimeout { get; set; } = TimeSpan.FromHours(1);
+
+        /// <summary>Allow best-effort takeover after an upgrade lease expires. Disabled by default.</summary>
+        public bool AllowExpiredUpgradeLockTakeover { get; set; } = false;
 
         /// <summary>
         /// Neo4j 4.x only: Hook to catch DNS resolver requests. You can use this instead of hard-coding the IP lookup in the hosts file or on the DNS server.

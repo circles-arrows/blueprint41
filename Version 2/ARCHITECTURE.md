@@ -144,11 +144,17 @@ Key ideas:
 
 **Mental model:** "Run all scripts in memory, but only execute in the database what has not run there yet."
 
-`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run with refactor actions enabled. Data migration blocks share the script transaction with the version record and commit or roll back with it. Refactor Cypher (via `RefactorTemplates`) can instead run and commit separately, including in batches, so the whole script is not atomic. The whole upgrade mechanism is blocking (synchronous) by design. Application traffic must be stopped throughout upgrades; the operator is responsible for this, and scripts must not start concurrent upgrade work. Single-upgrader coordination is tracked separately in the roadmap.
+`DatastoreModel.Execute(upgradeDatastore)` iterates the scripts. For every script, `Parser.HasScript` checks the `RefactorVersion` node in the database. Already-applied scripts run with `Parser.ShouldExecute == false`: they only update the in-memory model. New scripts run with refactor actions enabled. Data migration blocks share the script transaction with the version record and commit or roll back with it. Refactor Cypher (via `RefactorTemplates`) can instead run and commit separately, including in batches, so the whole script is not atomic. The whole upgrade mechanism is blocking (synchronous) by design. Application traffic must be stopped throughout upgrades; the operator is responsible for this, and scripts must not start concurrent upgrade work.
+
+`UpgradeLock` coordinates all upgrading model instances against one database using a uniquely constrained `BP41DbUpgradeLock` marker. It holds ownership through script execution, separate batches, schema and functional ID reconciliation, and full-text work. `SessionBase` and `TransactionBase` renew before upgrade queries, and transactions renew immediately before committing. Completion clears ownership; errors leave the marker in place. Model-only execution does not acquire it. A write to the marker precedes the state check in the same transaction, serializing Neo4j updates; Memgraph marker transactions use snapshot isolation and retry write conflicts. The marker and its constraint are reserved for Blueprint41.
+
+Waiters normally fail after expiry rather than taking ownership; the original owner may still renew. Optional expiry takeover is best effort, not a fencing mechanism for already-running implicit operations or commits. The lease is not a guarantee of query or commit duration, and no server timeout is inspected or enforced. See the README for configuration and recovery requirements.
+
+Before upgrading, the operator must take a verified, restorable backup. If an upgrade fails or its outcome is uncertain, stop all instances and outstanding database work before deciding whether to restore it. Blueprint41 does not verify backups, and separately committed refactors mean that rerunning a failed script is not necessarily safe.
 
 After the scripts, `ApplyConstraints` reconciles indexes and constraints with the model, and `ApplyFunctionalIds` ensures the functional id generator nodes. The current schema is read through a database-specific `SchemaInfo`.
 
-Memgraph specifics: constraints cannot be changed inside a transaction, so the schema is cleared before each script and re-applied afterwards.
+Memgraph specifics: constraints cannot be changed inside a transaction, so the schema is cleared before each script and re-applied afterwards. The marker's uniqueness constraint is retained during this clearing. Transactional storage is required.
 
 #### Schema migration vs data migration
 
@@ -166,6 +172,7 @@ Rule of thumb: anything that the model or the generated code depends on must be 
 | Class | Role |
 |---|---|
 | `DatastoreModel.Execute`, `UpgradeScript`, `DataMigrationScope` | Script discovery/ordering and execution. |
+| `Refactoring\UpgradeLock` | Persistent upgrade ownership, expiry and recovery coordination. |
 | `Refactoring\Parser` | Executes refactor Cypher, tracks applied scripts (`RefactorVersion` node), logging. |
 | `Refactoring\IRefactorGlobal`, `IRefactorEntity`, `IRefactorProperty`, `IRefactorRelationship`, `IRefactorInterface`, `IRefactorEnumeration` | Refactoring API exposed to scripts. |
 | `Refactoring\RefactorTemplates` (+ `Neo4jV4`, `Neo4jV5`, `MemgraphV1` variants), `Templates\*` (T4) | Cypher templates per refactor action and database version. |

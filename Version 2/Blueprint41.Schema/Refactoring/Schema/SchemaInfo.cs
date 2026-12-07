@@ -161,7 +161,7 @@ namespace Blueprint41.Refactoring.Schema
                     DatastoreModel.Parser.Log(diff.ToString());
                     foreach (var query in diff.ToCypher())
                     {
-                        Session.Run(query);
+                        Session.Run(query).Consume();
                     }
                 }
                 //Transaction.Commit();
@@ -178,7 +178,7 @@ namespace Blueprint41.Refactoring.Schema
                         foreach (var cql in action.ToCypher())
                         {
                             DatastoreModel.Parser.Log(cql);
-                            Session.Run(cql);
+                            Session.Run(cql).Consume();
                         }
                     }
                 }

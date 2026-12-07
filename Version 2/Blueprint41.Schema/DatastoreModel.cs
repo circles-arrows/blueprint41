@@ -86,7 +86,7 @@ namespace Blueprint41
         {
             get
             {
-                return isExecuting;
+                return Volatile.Read(ref isExecuting) != 0;
             }
         }
 
@@ -190,39 +190,45 @@ namespace Blueprint41
         void IDatastoreUnitTesting.Execute(bool upgradeDatastore, MethodInfo? unitTestScript) => Execute(upgradeDatastore, unitTestScript);
         internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
         {
-            if (isExecuting)
-                throw new InvalidOperationException("It is not allowed to call the 'Execute' method from within an upgrade script.");
+            if (Interlocked.CompareExchange(ref isExecuting, 1, 0) != 0)
+                throw new InvalidOperationException("The model is already executing; nested or concurrent calls to 'Execute' are not allowed.");
 
             try
             {
-                isExecuting = true;
+                if (executed)
+                    throw new InvalidOperationException("This model has already been executed.");
                 didUpgradeDataStore = upgradeDatastore;
 
-                DatastoreModel? model = null;
                 lock (RegisteredModels)
                 {
-                    model = RegisteredModels.FirstOrDefault(item => item.GetType() == this.GetType());
-                    if (model is null)
-                    {
-                        model = this;
-                        RegisteredModels.Add(model);
-                    }
+                    if (!RegisteredModels.Any(item => item.GetType() == GetType()))
+                        RegisteredModels.Add(this);
                 }
 
-                Execute(upgradeDatastore, unitTestScript, item => true, true);
-
-                if (executed)
-                    model.executed = true;
-
-                if (didUpgradeDataStore)
-                    model.didUpgradeDataStore = true;
+                UpgradeLock? upgradeLock = upgradeDatastore && !PersistenceProvider.IsVoidProvider ? new UpgradeLock(this) : null;
+                try
+                {
+                    upgradeLock?.Acquire();
+                    Execute(upgradeDatastore, unitTestScript, item => true, true);
+                    upgradeLock?.Complete();
+                    executed = true;
+                }
+                catch
+                {
+                    executed = false;
+                    throw;
+                }
+                finally
+                {
+                    upgradeLock?.Detach();
+                }
             }
             finally
             {
-                isExecuting = false;
+                Volatile.Write(ref isExecuting, 0);
             }
         }
-        private bool isExecuting = false;
+        private int isExecuting = 0;
 
         internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript, Predicate<UpgradeScript> predicate, bool standAloneScript)
         {
@@ -244,11 +250,7 @@ namespace Blueprint41
                         // In Memgraph constraints cannot be manipulated during transactions.
                         // If any refactor action conflicts with a constraint (e.g. Rename property with NOT NULL constraint).
                         // Memgraph will hang on a lock taken during removal of the constraint and the lock taken during renaming the property.
-                        using (PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
-                        {
-                            string clearSchema = "CALL schema.assert({},{}, {}, true) YIELD label, key RETURN *";
-                            Session.Run(clearSchema);
-                        }
+                        ClearMemgraphSchema();
                     }
 
                     if (!Parser.HasScript(script))
@@ -314,8 +316,27 @@ namespace Blueprint41
                 bool shouldRun = !Refactor.HasFullTextSearchIndexes() && Entities.Any(entity => entity.FullTextIndexProperties.Count > 0);
                 Refactor.ApplyFullTextSearchIndexes(shouldRun);
             }
+        }
 
-            executed = true;
+        private void ClearMemgraphSchema()
+        {
+            Stopwatch elapsed = Stopwatch.StartNew();
+            TimeSpan timeout = PersistenceProvider.AdvancedConfig?.UpgradeLockWaitTimeout ?? TimeSpan.FromHours(1);
+            while (true)
+            {
+                try
+                {
+                    using (PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
+                        Session.Run("CALL schema.assert({}, {BP41DbUpgradeLock: [['key']]}, {}, true) YIELD label, key RETURN *").Consume();
+                    return;
+                }
+                catch (Exception ex) when (ex.GetBaseException().Message.IndexOf("Cannot get unique access to the storage", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (elapsed.Elapsed >= timeout)
+                        throw new TimeoutException("Timed out waiting to clear the Memgraph schema during the upgrade.", ex);
+                    Thread.Sleep(100);
+                }
+            }
         }
 
         internal bool IsRunningUpgradeScript { get; private set; }

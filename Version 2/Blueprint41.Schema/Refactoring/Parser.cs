@@ -45,6 +45,7 @@ namespace Blueprint41.Refactoring
                 {
                     driver.ResultCursor result = PrivateExecute(runner, cypher, parameters);
                     logic?.Invoke(result);
+                    result.Consume();
                 }
             }
         }

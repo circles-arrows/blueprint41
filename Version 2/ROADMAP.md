@@ -41,28 +41,6 @@ Replace `DataMigrationScope` and its `DataMigration.Run` blocks with a `DataMigr
 - Redesign script transaction boundaries and recovery: data changes and the version record should commit together where practical, while schema refactor batches must remain independently committed and restartable. Resolve visibility and ordering between scripts for Neo4j and Memgraph, including Memgraph snapshot isolation.
 - Define how large custom data migrations can be batched without exhausting transaction memory, including their retry and partial-progress semantics. Verify crash recovery, idempotence, constraint handling, and both databases with focused tests.
 
-### Only one application instance upgrades the database
-
-When several instances of an application start at the same time against the same database (e.g. web servers behind a round-robin load balancer after a deployment), only one of them should run the database upgrade. The others block until it is finished, then continue with the upgraded database. Treat this as a first-release requirement for multi-instance production use; if implementation is deferred, v2 must instead clearly state and enforce/document the single-upgrader deployment requirement.
-
-This lock does not stop existing application traffic. The deployment contract separately requires the operator to stop application traffic for the entire upgrade; this is not enforced by Blueprint41.
-
-**Today:** there is no cross-instance protection.
-- `QueryTranslator.HasScript` reads the `RefactorVersion` node without a lock.
-- Every script then runs in its own transaction and `CommitScript` writes the version afterwards, so two instances can both decide a script is new and both run it.
-- `ApplyConstraints` and `ApplyFunctionalIds` can also run concurrently. On Memgraph the schema is even cleared before each script.
-
-**Design points:**
-- **Lock scope:** the upgrade spans several transactions (one per script, separate refactor transactions, and schema changes that cannot share a transaction with data changes). A plain write lock inside a single transaction therefore cannot cover the whole upgrade. Options:
-  - a lease stored on the node (e.g. `LockedBy` = instance id, `LockedUntil` = timestamp), taken with an atomic conditional update;
-  - a separate long-running transaction that holds a write lock on a dedicated lock node, not on `RefactorVersion` itself, to avoid deadlocking with `CommitScript`.
-- **Waiting instances:** poll (or block on the lock) until the lease is released, then re-check `HasScript`. Scripts are always executed in memory, so the model is built either way.
-- **Crash safety:** a lease must expire, or be renewed by a heartbeat, so that a crashed upgrading instance does not block every other instance forever. Scripts that already committed stay committed; the next instance continues from the last applied version.
-- **Fast path:** if all scripts are already applied, the lock is only needed for work that still runs on start-up (`ApplyConstraints`, the periodic functional id refresh), or that work moves inside the lock as well.
-- **First start on an empty database:** creating the lock node itself must be race-free (e.g. `MERGE` plus a uniqueness constraint).
-- **Memgraph:** check which locking guarantees Memgraph offers for the chosen approach.
-- **Configuration:** a lock timeout and logging/diagnostics, so instances waiting for the upgrade can report it.
-
 ### Documentation generation
 
 Generate documentation of the model (entities, properties, relationships, static data, ...) as a main feature of v2. SubModels (named, ordered groups of entities with an explanation) are the main structuring mechanism for this documentation, so this also makes SubModels more useful. This is a first-release requirement while model documentation remains a stated main feature of v2; otherwise, move it out of the v2 promise and defer it.

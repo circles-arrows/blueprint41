@@ -338,6 +338,7 @@ namespace Blueprint41.Refactoring.Templates
                         driver.Record record = result.FirstOrDefault();
                         if (record is not null)
                             retval = record["Count"]?.As<long>() ?? 0;
+                        result.Consume();
                     }
                 }
             }

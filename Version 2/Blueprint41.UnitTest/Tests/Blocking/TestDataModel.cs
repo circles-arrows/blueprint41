@@ -825,6 +825,12 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
             }
 
+            using (Session.Begin<MockModel>())
+            {
+                Assert.That(Session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.owner AS owner").First()["owner"].As<string>(), Is.Not.Empty);
+                Session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+            }
+
             var retryModel = Connect<DatastoreEntityRefactorConstraints>(teardown: false);
             ((IDatastoreUnitTesting)retryModel).Execute(true, typeof(TestDataModel).GetMethod(nameof(SuccessfulMigrationScript)));
 
