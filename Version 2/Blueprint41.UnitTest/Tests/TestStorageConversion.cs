@@ -98,8 +98,7 @@ namespace Blueprint41.UnitTest.Tests
             var dictionary = new Dictionary<string, DateTime?> { ["date"] = date, ["missing"] = null };
             object? storedDictionary = first.ConvertToStoredType(dictionary);
             Assert.That(first.ConvertFromStoredType<Dictionary<string, DateTime?>>(storedDictionary), Is.EquivalentTo(dictionary));
-            TargetInvocationException duplicate = Assert.Throws<TargetInvocationException>(() => register.Invoke(first, new object[] { new DateTimeToLongStorageConversion() }))!;
-            Assert.That(duplicate.InnerException, Is.TypeOf<InvalidOperationException>());
+            Assert.DoesNotThrow(() => register.Invoke(first, new object[] { new DateTimeToLongStorageConversion() }));
             TargetInvocationException missing = Assert.Throws<TargetInvocationException>(() => register.Invoke(second, new object?[] { null }))!;
             Assert.That(missing.InnerException, Is.TypeOf<ArgumentNullException>());
         }
@@ -170,16 +169,19 @@ namespace Blueprint41.UnitTest.Tests
         [TestCase(typeof(List<Guid?>))]
         [TestCase(typeof(Dictionary<Guid, string>))]
         [TestCase(typeof(Dictionary<string, Guid?>))]
-        public void RegistrationRejectsExistingEntityProperties(Type propertyType)
+        public void ExistingEntityPropertiesCanMigrateToGuidStorageConversion(Type propertyType)
         {
             var model = new MockModel();
-            model.Entities.New("Existing").AddProperty("Value", Nullable.GetUnderlyingType(propertyType) ?? propertyType, true);
+            Property property = model.Entities.New("Existing").AddProperty("Value", Nullable.GetUnderlyingType(propertyType) ?? propertyType, true).Properties["Value"];
             MethodInfo register = typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-            TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }))!;
-            Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
-            Assert.That(error.InnerException!.Message, Does.Contain("Existing.Value").And.Contain("data migration"));
-            Assert.That(model.PersistenceProvider.ConvertToStoredType(Guid.Empty), Is.EqualTo(Conversion<Guid, string>.Convert(Guid.Empty)));
+            Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }));
+            Assert.That(model.PersistenceProvider.GetStoredType(property), Is.Not.Null);
+            if (!property.SystemReturnType!.IsGenericType)
+            {
+                Guid value = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
+                Assert.That(model.PersistenceProvider.ConvertToStoredType(property, value), Is.EqualTo(value.ToString("B")));
+            }
         }
 
         [Test]
@@ -193,9 +195,9 @@ namespace Blueprint41.UnitTest.Tests
             register.Invoke(model.PersistenceProvider, new object[] { new DateTimeToLongStorageConversion() });
             relationship.AddProperty("Amount", typeof(Dictionary<string, decimal?>));
 
-            TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => register.Invoke(model.PersistenceProvider, new object[] { new DecimalToLongStorageConversion() }))!;
-            Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
-            Assert.That(error.InnerException!.Message, Does.Contain("Amount"));
+            Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new DecimalToLongStorageConversion() }));
+            Property amount = relationship.Properties["Amount"];
+            Assert.That(model.PersistenceProvider.GetStoredType(amount), Is.EqualTo(typeof(string)));
             DateTime date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
             foreach (Property property in new Property[] { first.RowVersion!, relationship.Properties[relationship.CreationDate], relationship.Properties[relationship.StartDate], relationship.Properties[relationship.EndDate] })
             {
@@ -218,9 +220,8 @@ namespace Blueprint41.UnitTest.Tests
             Guid value = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
             Assert.That(model.PersistenceProvider.ConvertToStoredType(relationship.Properties["StartDate"], value), Is.EqualTo(value.ToString("B")));
             MethodInfo register = typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }))!;
-            Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
-            Assert.That(error.InnerException!.Message, Does.Contain("StartDate"));
+            Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }));
+            Assert.That(model.PersistenceProvider.GetStoredType(relationship.Properties["StartDate"]), Is.EqualTo(typeof(string)));
         }
 
         [Test]
@@ -652,12 +653,19 @@ namespace Blueprint41.UnitTest.Tests
         public void QueryTypeMappingsUsePropertyStorageTypesForCustomClrTypes()
         {
             var model = new MockModel();
-            model.Entities.New("Converted").AddProperty("Address", typeof(Uri), storageConversion: new UriToStringStorageConversion());
+            Property address = model.Entities.New("Converted").AddProperty("Address", typeof(Uri), storageConversion: new UriToStringStorageConversion()).Properties["Address"];
             object translator = typeof(PersistenceProvider).GetProperty("Translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
             var state = (CompileState)Activator.CreateInstance(typeof(CompileState), BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new object[] { model.PersistenceProvider.SupportedTypeMappings, translator }, null)!;
+            MethodInfo getGroup = translator.GetType().GetMethod("GetConversionGroup", BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new[] { typeof(Property), typeof(Type), typeof(IReadOnlyDictionary<Type, TypeMapping>) }, null)!;
+            MethodInfo getDefaultGroup = translator.GetType().GetMethod("GetConversionGroup", BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new[] { typeof(Type), typeof(IReadOnlyDictionary<Type, TypeMapping>) }, null)!;
+            string propertyGroup = (string)getGroup.Invoke(translator, new object[] { address, typeof(Uri), state.TypeMappings })!;
+            string stringGroup = (string)getDefaultGroup.Invoke(translator, new object[] { typeof(string), state.TypeMappings })!;
 
             Assert.That(state.TypeMappings[typeof(Uri)].PersistedType, Is.EqualTo(typeof(string)));
+            Assert.That(propertyGroup, Is.EqualTo(stringGroup));
         }
 
         [Test]
@@ -673,9 +681,9 @@ namespace Blueprint41.UnitTest.Tests
             });
 
             Assert.That(model.PersistenceProvider.ConvertToStoredType(configuredProperty!, "value"), Is.EqualTo("stored:value"));
-            InvalidOperationException existingProperty = Assert.Throws<InvalidOperationException>(() =>
-                RunScript(model, () => configuredProperty!.Refactor.RegisterStorageConversion(new PrefixStringStorageConversion())))!;
-            Assert.That(existingProperty.Message, Does.Contain("data migration"));
+            Assert.DoesNotThrow(() =>
+                RunScript(model, () => configuredProperty!.Refactor.RegisterStorageConversion(new PrefixStringStorageConversion())));
+            Assert.That(model.PersistenceProvider.ConvertToStoredType(configuredProperty!, "other"), Is.EqualTo("stored:other"));
 
             Entity timestampEntity = model.Entities.New("Timestamped").AddProperty("Modified", typeof(DateTime));
             timestampEntity.SetRowVersionField("Modified");
@@ -683,6 +691,32 @@ namespace Blueprint41.UnitTest.Tests
                 timestampEntity.Properties["Modified"].Refactor.RegisterStorageConversion(new DateTimeToLongStorageConversion()));
             Assert.Throws<ArgumentException>(() =>
                 model.Entities.New("Invalid").AddProperty("Value", typeof(string), storageConversion: new UriToStringStorageConversion()));
+        }
+
+        [Test]
+        public void StorageConversionsCanBeRemovedFromPropertiesAndNativeModelTypes()
+        {
+            var model = new MockModel();
+            EntityProperty property = model.Entities.New("NativeOrExplicit").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
+
+            Assert.DoesNotThrow(() => RunScript(model, () => property.Refactor.RemoveStorageConversion()));
+            Assert.That(model.PersistenceProvider.ConvertToStoredType(property, "value"), Is.EqualTo("value"));
+
+            var modelWide = new MockModel();
+            Property nativeProperty = null!;
+            RunScript(modelWide, () =>
+            {
+                ((IRefactorGlobal)modelWide).RegisterStorageConversion(new PrefixStringStorageConversion());
+                nativeProperty = modelWide.Entities.New("ModelWide").AddProperty("Secret", typeof(string)).Properties["Secret"];
+            });
+            Assert.DoesNotThrow(() => RunScript(modelWide, () => ((IRefactorGlobal)modelWide).RemoveStorageConversion(typeof(string))));
+            Assert.That(modelWide.PersistenceProvider.ConvertToStoredType(nativeProperty, "value"), Is.EqualTo("value"));
+
+            var unsupported = new MockModel();
+            RunScript(unsupported, () => ((IRefactorGlobal)unsupported).RegisterStorageConversion(new GuidToStringStorageConversion()));
+            InvalidOperationException unsupportedRemoval = Assert.Throws<InvalidOperationException>(() => RunScript(unsupported, () =>
+                ((IRefactorGlobal)unsupported).RemoveStorageConversion(typeof(Guid))))!;
+            Assert.That(unsupportedRemoval.InnerException, Is.TypeOf<NotSupportedException>());
         }
 
         [Test]
@@ -723,15 +757,14 @@ namespace Blueprint41.UnitTest.Tests
             var conversions = (Dictionary<Type, StorageConversion>)typeof(PersistenceProvider)
                 .GetField("storageConversions", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(other.PersistenceProvider)!;
             Assert.That(conversions, Does.Not.ContainKey(typeof(Guid)));
-            InvalidOperationException duplicate = Assert.Throws<InvalidOperationException>(() =>
-                RunScript(model, () => refactor.RegisterStorageConversion(new GuidToStringStorageConversion())))!;
-            Assert.That(duplicate.InnerException, Is.TypeOf<InvalidOperationException>());
+            Assert.DoesNotThrow(() =>
+                RunScript(model, () => refactor.RegisterStorageConversion(new GuidToStringStorageConversion())));
 
             var lateModel = new MockModel();
-            lateModel.Entities.New("Existing").AddProperty("Value", typeof(Guid));
-            InvalidOperationException late = Assert.Throws<InvalidOperationException>(() =>
-                RunScript(lateModel, () => ((IRefactorGlobal)lateModel).RegisterStorageConversion(new GuidToStringStorageConversion())))!;
-            Assert.That(late.InnerException!.Message, Does.Contain("data migration"));
+            Property existing = lateModel.Entities.New("Existing").AddProperty("Value", typeof(Guid)).Properties["Value"];
+            Assert.DoesNotThrow(() =>
+                RunScript(lateModel, () => ((IRefactorGlobal)lateModel).RegisterStorageConversion(new GuidToStringStorageConversion())));
+            Assert.That(lateModel.PersistenceProvider.GetStoredType(existing), Is.EqualTo(typeof(string)));
 
             var dataMigrationModel = new MockModel();
             InvalidOperationException dataMigration = Assert.Throws<InvalidOperationException>(() => RunScript(dataMigrationModel, () =>

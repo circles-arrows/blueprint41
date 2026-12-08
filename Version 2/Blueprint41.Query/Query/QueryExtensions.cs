@@ -210,7 +210,9 @@ namespace Blueprint41.Query
 
                         rightType = self.GetEnumeratedType(rightType);
                     }
-                    if (self.GetConversionGroup(leftType, state.TypeMappings) != self.GetConversionGroup(rightType, state.TypeMappings))
+                    Property? leftStorageProperty = (condition.Left as FieldResult)?.Property;
+                    Property? rightStorageProperty = (condition.Right as FieldResult)?.Property;
+                    if (self.GetConversionGroup(leftStorageProperty, leftType, state.TypeMappings) != self.GetConversionGroup(rightStorageProperty, rightType, state.TypeMappings))
                         state.Errors.Add($"The types of the fields {state.Preview(s => self.CompileOperand(s, condition.Left))} and {state.Preview(s => self.CompileOperand(s, condition.Right))} are not compatible.");
                 }
             }

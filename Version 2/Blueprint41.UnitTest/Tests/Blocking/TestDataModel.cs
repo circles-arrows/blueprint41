@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Blueprint41.Blocking;
+using Blueprint41.Core;
 
 namespace Blueprint41.UnitTest.Tests.Blocking
 {
@@ -839,6 +840,113 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(Transaction.Run("MATCH (n:MigrationTransactionTest) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(3));
                 Assert.That(Transaction.Run("MATCH (n:AccountType {Uid: '7654321'}) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(1));
                 Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
+            }
+        }
+
+        private sealed class LivePrefixStringStorageConversion : StorageConversion<string, string>
+        {
+            public override string ToStorage(string value) => "stored:" + value;
+            public override string FromStorage(string value)
+            {
+                if (!value.StartsWith("stored:", StringComparison.Ordinal))
+                    throw new FormatException("The stored value does not have the expected prefix.");
+                return value.Substring("stored:".Length);
+            }
+        }
+
+        private sealed class LiveReplacementPrefixStorageConversion : StorageConversion<string, string>
+        {
+            public override string ToStorage(string value) => "replacement:" + value;
+            public override string FromStorage(string value)
+            {
+                if (!value.StartsWith("replacement:", StringComparison.Ordinal))
+                    throw new FormatException("The stored value does not have the replacement prefix.");
+                return value.Substring("replacement:".Length);
+            }
+        }
+
+        private class LiveStorageMigrationModel : DatastoreModelEx<LiveStorageMigrationModel>
+        {
+            public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+
+            protected override void SubscribeEventHandlers() { }
+
+            [Version(0, 0, 0)]
+            public void CreateModel()
+            {
+                Entities.New("LiveStorageMigration")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid")
+                    .AddProperty("Secret", typeof(string));
+                Entities["LiveStorageMigration"].Refactor.CreateNode(new { Uid = "live", Secret = "value" });
+            }
+
+            [Version(0, 0, 1)]
+            public void AddStoragePolicy()
+            {
+                Entities["LiveStorageMigration"].Properties["Secret"]
+                    .Refactor.RegisterStorageConversion(new LivePrefixStringStorageConversion());
+            }
+        }
+
+        private class LiveStorageReplacementModel : DatastoreModelEx<LiveStorageReplacementModel>
+        {
+            public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+
+            protected override void SubscribeEventHandlers() { }
+
+            [Version(0, 0, 0)]
+            public void CreateModel()
+            {
+                Entities.New("LiveStorageReplacement")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid")
+                    .AddProperty("Secret", typeof(string), storageConversion: new LivePrefixStringStorageConversion())
+                    .AddProperty("Removed", typeof(string), storageConversion: new LivePrefixStringStorageConversion());
+                Entities["LiveStorageReplacement"].Refactor.CreateNode(new
+                {
+                    Uid = "replacement",
+                    Secret = "value",
+                    Removed = "value"
+                });
+            }
+
+            [Version(0, 0, 1)]
+            public void ReplaceAndRemoveStoragePolicies()
+            {
+                Entities["LiveStorageReplacement"].Properties["Secret"]
+                    .Refactor.RegisterStorageConversion(new LiveReplacementPrefixStorageConversion());
+                Entities["LiveStorageReplacement"].Properties["Removed"]
+                    .Refactor.RemoveStorageConversion();
+            }
+        }
+
+        [Test]
+        public void LivePropertyStorageConversionMigratesExistingNodeData()
+        {
+            LiveStorageMigrationModel model = Connect<LiveStorageMigrationModel>(true).ExecuteModel(true);
+
+            using (Transaction.Begin<LiveStorageMigrationModel>())
+            {
+                var record = Transaction.Run("MATCH (n:LiveStorageMigration {Uid: 'live'}) RETURN n.Secret AS secret").First();
+                Assert.That(record["secret"].As<string>(), Is.EqualTo("stored:value"));
+                Assert.That(model.PersistenceProvider.ConvertFromStoredType(model.Entities["LiveStorageMigration"].Properties["Secret"], "stored:value"), Is.EqualTo("value"));
+                Transaction.Commit();
+            }
+        }
+
+        [Test]
+        public void LivePropertyStorageReplacementAndRemovalMigrateExistingData()
+        {
+            LiveStorageReplacementModel model = Connect<LiveStorageReplacementModel>(true).ExecuteModel(true);
+
+            using (Transaction.Begin<LiveStorageReplacementModel>())
+            {
+                var record = Transaction.Run("MATCH (n:LiveStorageReplacement {Uid: 'replacement'}) RETURN n.Secret AS secret, n.Removed AS removed").First();
+                Assert.That(record["secret"].As<string>(), Is.EqualTo("replacement:value"));
+                Assert.That(record["removed"].As<string>(), Is.EqualTo("value"));
+                Assert.That(model.PersistenceProvider.ConvertFromStoredType(model.Entities["LiveStorageReplacement"].Properties["Secret"], "replacement:value"), Is.EqualTo("value"));
+                Transaction.Commit();
             }
         }
 

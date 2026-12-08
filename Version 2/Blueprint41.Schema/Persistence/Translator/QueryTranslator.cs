@@ -933,6 +933,29 @@ namespace Blueprint41.Persistence
 
             return mapping.ComparisonGroup;
         }
+
+        internal string GetConversionGroup(Property? property, Type type, IReadOnlyDictionary<Type, TypeMapping> mappings)
+        {
+            Type modelType = Nullable.GetUnderlyingType(type) ?? type;
+            if (property?.PropertyType == PropertyType.Attribute && property.SystemReturnType == modelType)
+            {
+                Type? storedType = PersistenceProvider.GetStoredType(property);
+                Type? storedScalarType = storedType is null ? null : Nullable.GetUnderlyingType(storedType) ?? storedType;
+                if (storedScalarType is not null)
+                {
+                    if (mappings.TryGetValue(type, out TypeMapping? modelMapping) &&
+                        (Nullable.GetUnderlyingType(modelMapping.PersistedType) ?? modelMapping.PersistedType) == storedScalarType)
+                        return modelMapping.ComparisonGroup;
+
+                    TypeMapping? storageMapping = mappings.Values.FirstOrDefault(item => item.ReturnType == storedScalarType) ??
+                        mappings.Values.FirstOrDefault(item => item.PersistedType == storedScalarType);
+                    if (storageMapping is not null)
+                        return storageMapping.ComparisonGroup;
+                }
+            }
+
+            return GetConversionGroup(type, mappings);
+        }
         internal Type GetEnumeratedType(Type? type)
         {
             if (type is null)

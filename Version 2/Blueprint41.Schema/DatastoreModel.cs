@@ -474,6 +474,28 @@ namespace Blueprint41
             PersistenceProvider.RegisterStorageConversion(conversion);
         }
 
+        void IRefactorGlobal.RemoveStorageConversion(Type modelType)
+        {
+            EnsureSchemaMigration();
+            if (!IsRunningUpgradeScript)
+                throw new InvalidOperationException("Storage conversions can only be removed inside an upgrade script.");
+            if (modelType is null)
+                throw new ArgumentNullException(nameof(modelType));
+
+            PersistenceProvider.RemoveStorageConversion(modelType);
+        }
+
+        void IRefactorGlobal.UseV1Conversions()
+        {
+            EnsureSchemaMigration();
+            if (!IsRunningUpgradeScript)
+                throw new InvalidOperationException("Storage conversions can only be registered inside an upgrade script.");
+
+            Refactor.RegisterStorageConversion(new TypeConversion.DateTimeToLongStorageConversion());
+            Refactor.RegisterStorageConversion(new TypeConversion.DecimalToLongStorageConversion());
+            Refactor.RegisterStorageConversion(new TypeConversion.GuidToStringStorageConversion());
+        }
+
         /// <summary>
         /// (Re-)Create FunctionalId definitions in the database and set the initial seed to the max value found in the database.
         /// </summary>

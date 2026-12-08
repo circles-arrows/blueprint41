@@ -37,6 +37,12 @@ namespace Blueprint41.Refactoring
         void RegisterStorageConversion(StorageConversion conversion);
 
         /// <summary>
+        /// Removes a property-specific storage conversion and restores the model-wide or native representation.
+        /// </summary>
+        [RestrictedTo(PropertyType.Attribute)]
+        void RemoveStorageConversion();
+
+        /// <summary>
         /// Converts the property to a different type
         /// </summary>
         /// <param name="target">The target type</param>

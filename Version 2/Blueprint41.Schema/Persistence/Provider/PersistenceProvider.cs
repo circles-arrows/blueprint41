@@ -337,17 +337,72 @@ After:
         internal void RegisterStorageConversion(StorageConversion conversion)
         {
             ValidateStorageConversion(conversion, nameof(conversion));
-            if (storageConversions.ContainsKey(conversion.ModelType))
-                throw new InvalidOperationException($"A storage conversion for '{conversion.ModelType}' is already registered for this model.");
+            StorageConversion? oldConversion;
+            storageConversions.TryGetValue(conversion.ModelType, out oldConversion);
+            if (oldConversion is null)
+                oldConversion = GetImplicitBuiltInStorageConversion(conversion.ModelType);
 
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
                 .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
-            Property? affected = properties.FirstOrDefault(property => property.PropertyType == PropertyType.Attribute &&
-                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType));
-            if (affected is not null)
-                throw new InvalidOperationException($"Cannot register a storage conversion for '{conversion.ModelType}' after property '{affected.Parent.Name}.{affected.Name}' has been defined; changing existing representations requires data migration.");
+            foreach (Property property in properties.Where(property => property.PropertyType == PropertyType.Attribute &&
+                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)))
+            {
+                MigratePropertyStorageConversion(property, oldConversion, conversion);
+            }
 
-            storageConversions.Add(conversion.ModelType, conversion);
+            storageConversions[conversion.ModelType] = conversion;
+        }
+
+        private static StorageConversion? GetImplicitBuiltInStorageConversion(Type modelType)
+        {
+            modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            if (modelType == typeof(DateTime))
+                return new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
+            if (modelType == typeof(decimal))
+                return new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
+            if (modelType == typeof(Guid))
+                return new Blueprint41.TypeConversion.GuidToStringStorageConversion();
+            return null;
+        }
+
+        internal void RemoveStorageConversion(Type modelType)
+        {
+            if (modelType is null)
+                throw new ArgumentNullException(nameof(modelType));
+            modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            if (!storageConversions.TryGetValue(modelType, out StorageConversion? oldConversion))
+                throw new InvalidOperationException($"No model-wide storage conversion is registered for '{modelType}'.");
+            if (!IsNativeStorageType(modelType))
+                throw new NotSupportedException($"The CLR type '{modelType}' has no supported native storage representation and cannot be migrated to an identity mapping.");
+
+            IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
+                .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
+            foreach (Property property in properties.Where(property => property.PropertyType == PropertyType.Attribute &&
+                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, modelType)))
+            {
+                MigratePropertyStorageConversion(property, oldConversion, null);
+            }
+
+            storageConversions.Remove(modelType);
+        }
+
+        internal StorageConversion? GetModelStorageConversion(Type? modelType)
+        {
+            if (modelType is null)
+                return null;
+            modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            storageConversions.TryGetValue(modelType, out StorageConversion? conversion);
+            return conversion;
+        }
+
+        internal bool IsNativeStorageType(Type? modelType)
+        {
+            if (modelType is null)
+                return false;
+            modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            return modelType == typeof(bool) || modelType == typeof(long) ||
+                modelType == typeof(double) || modelType == typeof(string) ||
+                modelType == typeof(byte[]);
         }
 
         private static void ValidateStorageConversion(StorageConversion conversion, string parameterName)
@@ -419,6 +474,138 @@ After:
             return (leftConversion is not null || rightConversion is not null) && !ReferenceEquals(leftConversion, rightConversion);
         }
 
+        private object? MigrateStoredValue(Type modelType, object? stored, StorageConversion? oldConversion, StorageConversion? newConversion)
+        {
+            if (stored is null)
+                return null;
+            object? model = DecodeStoredValue(modelType, stored, oldConversion);
+            return EncodeModelValue(modelType, model, newConversion);
+        }
+
+        private object? DecodeStoredValue(Type modelType, object? stored, StorageConversion? conversion)
+        {
+            if (stored is null)
+                return null;
+            Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            StorageConversion? effective = ResolveConversion(underlying, conversion);
+            if (effective is not null)
+                return effective.FromStorageObject(stored);
+
+            if (underlying.IsGenericType)
+            {
+                Type definition = underlying.GetGenericTypeDefinition();
+                if (definition == typeof(List<>))
+                {
+                    Type elementType = underlying.GetGenericArguments()[0];
+                    StorageConversion? elementConversion = ResolveConversion(elementType, conversion);
+                    var result = (IList)Activator.CreateInstance(underlying)!;
+                    foreach (object? item in (IEnumerable)stored)
+                        result.Add(DecodeStoredValue(elementType, item, elementConversion));
+                    return result;
+                }
+                if (definition == typeof(Dictionary<,>) && stored is string json)
+                {
+                    Type[] types = underlying.GetGenericArguments();
+                    StorageConversion? keyConversion = ResolveConversion(types[0], conversion);
+                    StorageConversion? valueConversion = ResolveConversion(types[1], conversion);
+                    Type keyStorage = GetDirectionalStoredType(types[0], keyConversion);
+                    Type valueStorage = GetDirectionalStoredType(types[1], valueConversion);
+                    Type storedDictionaryType = typeof(Dictionary<,>).MakeGenericType(keyStorage, valueStorage);
+                    IDictionary? storedDictionary = (IDictionary?)Serializer.Deserialize(json, storedDictionaryType);
+                    if (storedDictionary is null)
+                        return null;
+
+                    var result = (IDictionary)Activator.CreateInstance(underlying)!;
+                    foreach (DictionaryEntry item in storedDictionary)
+                    {
+                        object? key = DecodeStoredValue(types[0], item.Key, keyConversion);
+                        object? value = DecodeStoredValue(types[1], item.Value, valueConversion);
+                        result.Add(key!, value);
+                    }
+                    return result;
+                }
+            }
+
+            Conversion? converter;
+            if (!ConvertFromStoredTypeCache.TryGetValue(underlying, out converter) || converter is null)
+                return stored;
+            return converter.Convert(stored);
+        }
+
+        private object? EncodeModelValue(Type modelType, object? modelValue, StorageConversion? conversion)
+        {
+            if (modelValue is null)
+                return null;
+            Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            StorageConversion? effective = ResolveEncodeConversion(underlying, conversion);
+            if (effective is not null)
+                return effective.ToStorageObject(modelValue);
+
+            if (underlying.IsGenericType)
+            {
+                Type definition = underlying.GetGenericTypeDefinition();
+                if (definition == typeof(List<>))
+                {
+                    Type elementType = underlying.GetGenericArguments()[0];
+                    StorageConversion? elementConversion = ResolveEncodeConversion(elementType, conversion);
+                    var result = new List<object?>();
+                    foreach (object? item in (IEnumerable)modelValue)
+                        result.Add(EncodeModelValue(elementType, item, elementConversion));
+                    return result;
+                }
+                if (definition == typeof(Dictionary<,>) && modelValue is IDictionary modelDictionary)
+                {
+                    Type[] types = underlying.GetGenericArguments();
+                    StorageConversion? keyConversion = ResolveEncodeConversion(types[0], conversion);
+                    StorageConversion? valueConversion = ResolveEncodeConversion(types[1], conversion);
+                    var result = new Dictionary<object, object?>();
+                    foreach (DictionaryEntry item in modelDictionary)
+                        result.Add(EncodeModelValue(types[0], item.Key, keyConversion)!, EncodeModelValue(types[1], item.Value, valueConversion));
+                    return result.ToJson();
+                }
+            }
+
+            Conversion? converter;
+            if (!ConvertToStoredTypeCache.TryGetValue(underlying, out converter) || converter is null)
+                return modelValue;
+            return converter.Convert(modelValue);
+        }
+
+        private StorageConversion? ResolveConversion(Type modelType, StorageConversion? overrideConversion)
+        {
+            Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            if (overrideConversion is not null && overrideConversion.ModelType == underlying)
+                return overrideConversion;
+            storageConversions.TryGetValue(underlying, out StorageConversion? registered);
+            return registered;
+        }
+
+        private StorageConversion? ResolveEncodeConversion(Type modelType, StorageConversion? overrideConversion)
+        {
+            Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            return overrideConversion is not null && overrideConversion.ModelType == underlying
+                ? overrideConversion
+                : null;
+        }
+
+        private Type GetDirectionalStoredType(Type modelType, StorageConversion? conversion)
+{
+            Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            if (conversion is not null)
+            {
+                Type storageType = conversion.StorageType;
+                return Nullable.GetUnderlyingType(modelType) is not null && storageType.IsValueType
+                    ? typeof(Nullable<>).MakeGenericType(storageType)
+                    : storageType;
+            }
+            Conversion? converter;
+            if (ConvertFromStoredTypeCache.TryGetValue(underlying, out converter) && converter is not null)
+                return Nullable.GetUnderlyingType(modelType) is not null && converter.FromType.IsValueType
+                    ? typeof(Nullable<>).MakeGenericType(converter.FromType)
+                    : converter.FromType;
+            return modelType;
+        }
+
         private static bool UsesModelType(Type? type, Type modelType)
         {
             if (type is null)
@@ -431,6 +618,65 @@ After:
             Type definition = type.GetGenericTypeDefinition();
             return (definition == typeof(List<>) || definition == typeof(Dictionary<,>)) &&
                 type.GetGenericArguments().Any(argument => UsesModelType(argument, modelType));
+        }
+
+        internal void MigratePropertyStorageConversion(Property property, StorageConversion? oldConversion, StorageConversion? newConversion, int batchSize = 100)
+        {
+            if (property is null)
+                throw new ArgumentNullException(nameof(property));
+            if (IsFrameworkTimestamp(property) || !DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
+                return;
+
+            Type modelType = property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Parent.Name}.{property.Name}' has no CLR type.");
+            if (oldConversion is null && newConversion is null)
+                return;
+
+            string readCypher;
+            string writeCypher;
+            if (property.Parent is Entity entity)
+            {
+                readCypher = $"MATCH (node:{entity.Label.Name}) WHERE node.`{property.Name}` IS NOT NULL RETURN DISTINCT node.`{property.Name}` AS Value LIMIT {batchSize}";
+                writeCypher = $"UNWIND $Batch AS map MATCH (node:{entity.Label.Name}) WHERE node.`{property.Name}` = map['Old'] SET node.`{property.Name}` = map['New']";
+            }
+            else if (property.Parent is Relationship relationship)
+            {
+                readCypher = $"MATCH (:{relationship.InEntity.Label.Name})-[rel:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name}) WHERE rel.`{property.Name}` IS NOT NULL RETURN DISTINCT rel.`{property.Name}` AS Value LIMIT {batchSize}";
+                writeCypher = "UNWIND $Batch AS map MATCH (:" + relationship.InEntity.Label.Name + ")-[rel:" + relationship.Neo4JRelationshipType + "]->(:" + relationship.OutEntity.Label.Name + ") WHERE rel.`" + property.Name + "` = map['Old'] SET rel.`" + property.Name + "` = map['New']";
+            }
+            else
+            {
+                throw new NotSupportedException($"Property '{property.Name}' cannot participate in a storage migration.");
+            }
+
+            var writtenValues = new HashSet<object?>();
+            do
+            {
+                var batch = new List<Dictionary<string, object?>>();
+                DatastoreModel.Parser.Execute(readCypher, null, true, result =>
+                {
+                    foreach (Record item in result.ToList())
+                    {
+                        object? stored = item["Value"]?.As<object>();
+                        if (stored is null || writtenValues.Contains(stored))
+                            continue;
+                        object? migrated = MigrateStoredValue(modelType, stored, oldConversion, newConversion);
+                        if (object.Equals(stored, migrated))
+                            continue;
+                        writtenValues.Add(migrated);
+                        batch.Add(new Dictionary<string, object?>
+                        {
+                            ["Old"] = stored,
+                            ["New"] = migrated
+                        });
+                    }
+                });
+
+                if (batch.Count == 0)
+                    break;
+
+                DatastoreModel.Parser.Execute(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }, true);
+            }
+            while (true);
         }
 
         internal static bool IsFrameworkTimestamp(Property property)

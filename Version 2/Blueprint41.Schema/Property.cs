@@ -315,8 +315,6 @@ namespace Blueprint41
             if (conversion is null)
                 throw new ArgumentNullException(nameof(conversion));
             Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
-            if (ExplicitStorageConversion is not null)
-                throw new InvalidOperationException($"Property '{Parent.Name}.{Name}' already has a storage conversion.");
             ExplicitStorageConversion = conversion;
         }
         internal void SetReturnTypeEntity(Entity returnType)
@@ -591,10 +589,35 @@ namespace Blueprint41
         void IRefactorProperty.RegisterStorageConversion(StorageConversion conversion)
         {
             Parent.Parent.EnsureSchemaMigration();
-            if (!Parent.Parent.IsRunningUpgradeScript || !Parent.Parent.WasPropertyAddedInCurrentUpgradeScript(this))
-                throw new InvalidOperationException("Property storage conversions can only be registered for a property added in the current upgrade script. Changing an existing property's representation requires data migration.");
+            if (!Parent.Parent.IsRunningUpgradeScript)
+                throw new InvalidOperationException("Property storage conversions can only be registered inside an upgrade script.");
 
+            if (Parent.Parent.WasPropertyAddedInCurrentUpgradeScript(this))
+            {
+                SetStorageConversion(conversion);
+                return;
+            }
+
+            StorageConversion? oldConversion = ExplicitStorageConversion ?? Parent.Parent.PersistenceProvider.GetStorageConversion(this);
+            Parent.Parent.PersistenceProvider.MigratePropertyStorageConversion(this, oldConversion, conversion);
             SetStorageConversion(conversion);
+        }
+
+        void IRefactorProperty.RemoveStorageConversion()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            if (!Parent.Parent.IsRunningUpgradeScript)
+                throw new InvalidOperationException("Property storage conversions can only be removed inside an upgrade script.");
+            if (ExplicitStorageConversion is null)
+                throw new InvalidOperationException($"Property '{Parent.Name}.{Name}' does not have a property-specific storage conversion.");
+
+            StorageConversion oldConversion = ExplicitStorageConversion;
+            StorageConversion? modelConversion = Parent.Parent.PersistenceProvider.GetModelStorageConversion(SystemReturnType);
+            if (modelConversion is null && !Parent.Parent.PersistenceProvider.IsNativeStorageType(SystemReturnType))
+                throw new NotSupportedException($"Removing the property-specific conversion from '{Parent.Name}.{Name}' would leave an unsupported CLR type without an explicit storage conversion.");
+
+            Parent.Parent.PersistenceProvider.MigratePropertyStorageConversion(this, oldConversion, modelConversion);
+            ExplicitStorageConversion = null;
         }
 
         void IRefactorProperty.ToCompressedString(int batchSize)
