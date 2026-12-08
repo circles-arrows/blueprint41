@@ -107,31 +107,25 @@ namespace Blueprint41.Core
 
         protected class PropertyDetail
         {
-            internal PropertyDetail(PersistenceProvider provider, PropertyInfo info)
+            internal PropertyDetail(PersistenceProvider provider, Property property, PropertyInfo info)
             {
                 PropertyName = info.Name;
-                Mapping = provider.SupportedTypeMappings.FirstOrDefault(item => item.ReturnType == info.PropertyType) ?? throw new InvalidOperationException();
+                if (!property.IsRowVersion && provider.GetStoredType(info.PropertyType) is null)
+                    throw new NotSupportedException($"The property type '{info.PropertyType.Name}' is not supported by the storage provider.");
 
                 Func<Data, object?> getValue = BuildGetAccessor(info);
                 Action<Data, object?> setValue = BuildSetAccessor(info);
-                GetValue = data => provider.ConvertToStoredType(info.PropertyType, getValue(data));
-                SetValue = (data, value) => setValue(data, provider.ConvertFromStoredType(info.PropertyType, value));
+                GetValue = data => provider.ConvertToStoredType(property, getValue(data));
+                SetValue = (data, value) => setValue(data, provider.ConvertFromStoredType(property, value));
             }
 
             public Func<Data, object?> GetValue;
             public Action<Data, object?> SetValue;
 
             public string PropertyName { get; private set; }
-            public TypeMapping Mapping { get; private set; }
 
             private Func<Data, object?> BuildGetAccessor(PropertyInfo propertyInfo)
             {
-                if (Mapping is null)
-                    return delegate (Data d)
-                    {
-                        throw new NotSupportedException(string.Format("The property type '{0}' is not supported by the storage provider.", propertyInfo.PropertyType.Name));
-                    };
-
                 var instance = Expression.Parameter(typeof(Data), "i");
                 var cast = Expression.TypeAs(instance, propertyInfo.DeclaringType!);
                 var property = Expression.Property(cast, propertyInfo);
@@ -143,11 +137,13 @@ namespace Blueprint41.Core
             {
                 MethodInfo? method = propertyInfo.GetSetMethod(true);
 
-                if (Mapping is null || method is null)
+                if (method is null)
+                {
                     return delegate (Data d, object? o)
                     {
                         throw new NotSupportedException(string.Format("The property type '{0}' is not supported by the storage provider.", propertyInfo.PropertyType.Name));
                     };
+                }
 
                 var obj = Expression.Parameter(typeof(Data), "o");
                 var value = Expression.Parameter(typeof(object));

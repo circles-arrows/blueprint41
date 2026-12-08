@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.CodeAnalysis;
@@ -329,8 +330,139 @@ After:
         internal Dictionary<Type, Conversion?> ConvertFromStoredTypeCache
         { get { return convertFromStoredType.Value; } }
         private readonly Lazy<Dictionary<Type, Conversion?>> convertFromStoredType;
+        private readonly Dictionary<Type, StorageConversion> storageConversions = new Dictionary<Type, StorageConversion>();
 
         #region Conversion
+
+        internal void RegisterStorageConversion(StorageConversion conversion)
+        {
+            ValidateStorageConversion(conversion, nameof(conversion));
+            if (storageConversions.ContainsKey(conversion.ModelType))
+                throw new InvalidOperationException($"A storage conversion for '{conversion.ModelType}' is already registered for this model.");
+
+            IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
+                .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
+            Property? affected = properties.FirstOrDefault(property => property.PropertyType == PropertyType.Attribute &&
+                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType));
+            if (affected is not null)
+                throw new InvalidOperationException($"Cannot register a storage conversion for '{conversion.ModelType}' after property '{affected.Parent.Name}.{affected.Name}' has been defined; changing existing representations requires data migration.");
+
+            storageConversions.Add(conversion.ModelType, conversion);
+        }
+
+        private static void ValidateStorageConversion(StorageConversion conversion, string parameterName)
+        {
+            if (conversion is null)
+                throw new ArgumentNullException(parameterName);
+            if (Nullable.GetUnderlyingType(conversion.ModelType) is not null)
+                throw new ArgumentException("Register the non-nullable model type; nullable values use the same conversion.", parameterName);
+            if (conversion.StorageType != typeof(bool) && conversion.StorageType != typeof(long) && conversion.StorageType != typeof(double) && conversion.StorageType != typeof(string))
+                throw new NotSupportedException($"The storage type '{conversion.StorageType}' is not a supported scalar database type.");
+        }
+
+        internal void ValidatePropertyStorageConversion(Property property, StorageConversion conversion)
+        {
+            ValidatePropertyOwner(property);
+            if (!ReferenceEquals(property.Parent.Parent, DatastoreModel))
+                throw new InvalidOperationException("A property-specific storage conversion must be configured by its owning datastore model.");
+            ValidateStorageConversion(conversion, nameof(conversion));
+            if (property.PropertyType != PropertyType.Attribute || property.SystemReturnType is null)
+                throw new NotSupportedException("Storage conversions can only be assigned to scalar attribute properties.");
+            if (property.SystemReturnType != conversion.ModelType)
+                throw new ArgumentException($"The conversion model type '{conversion.ModelType}' does not match property '{property.Name}' type '{property.SystemReturnType}'.", nameof(conversion));
+            if (property.SystemReturnType.IsGenericType &&
+                (property.SystemReturnType.GetGenericTypeDefinition() == typeof(List<>) || property.SystemReturnType.GetGenericTypeDefinition() == typeof(Dictionary<,>)))
+                throw new NotSupportedException("Property-specific storage conversions apply to scalar properties, not collection elements or dictionaries.");
+            if (IsFrameworkTimestamp(property))
+                throw new InvalidOperationException($"Framework timestamp property '{property.Parent.Name}.{property.Name}' has a fixed storage representation.");
+        }
+
+        private void ValidatePropertyOwner(Property property)
+        {
+            if (property is null)
+                throw new ArgumentNullException(nameof(property));
+            if (!ReferenceEquals(property.Parent.Parent, DatastoreModel) && property.ExplicitStorageConversion is not null)
+                throw new InvalidOperationException("The property-specific storage conversion belongs to a different datastore model than this persistence provider.");
+        }
+
+        internal StorageConversion? GetStorageConversion(Property property)
+        {
+            ValidatePropertyOwner(property);
+            if (property.ExplicitStorageConversion is not null)
+                return property.ExplicitStorageConversion;
+            if (property.SystemReturnType is not null &&
+                storageConversions.TryGetValue(Nullable.GetUnderlyingType(property.SystemReturnType) ?? property.SystemReturnType, out StorageConversion? conversion))
+                return conversion;
+            return null;
+        }
+
+        internal bool HasStorageConversion(Property property)
+        {
+            return IsFrameworkTimestamp(property) || GetStorageConversion(property) is not null;
+        }
+
+        internal bool HasIncompatibleStorageConversions(Property left, Property right)
+        {
+            ValidatePropertyOwner(left);
+            ValidatePropertyOwner(right);
+            bool leftTimestamp = IsFrameworkTimestamp(left);
+            bool rightTimestamp = IsFrameworkTimestamp(right);
+            if (leftTimestamp != rightTimestamp)
+                return true;
+            if (leftTimestamp)
+                return false;
+
+            StorageConversion? leftConversion = GetStorageConversion(left);
+            StorageConversion? rightConversion = GetStorageConversion(right);
+            if (left.SystemReturnType != right.SystemReturnType)
+                return leftConversion is not null || rightConversion is not null;
+            return (leftConversion is not null || rightConversion is not null) && !ReferenceEquals(leftConversion, rightConversion);
+        }
+
+        private static bool UsesModelType(Type? type, Type modelType)
+        {
+            if (type is null)
+                return false;
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            if (type == modelType)
+                return true;
+            if (!type.IsGenericType)
+                return false;
+            Type definition = type.GetGenericTypeDefinition();
+            return (definition == typeof(List<>) || definition == typeof(Dictionary<,>)) &&
+                type.GetGenericArguments().Any(argument => UsesModelType(argument, modelType));
+        }
+
+        internal static bool IsFrameworkTimestamp(Property property)
+        {
+            if (property.IsRowVersion)
+                return true;
+            return property.Parent is Relationship relationship &&
+                (property.Name == relationship.CreationDate ||
+                 (relationship.IsTimeDependent && (property.Name == relationship.StartDate || property.Name == relationship.EndDate)));
+        }
+
+        public object? ConvertToStoredType(Property property, object? value)
+        {
+            ValidatePropertyOwner(property);
+            if (IsFrameworkTimestamp(property))
+                return value is null ? null : Conversion<DateTime, long>.Convert((DateTime)value);
+            StorageConversion? conversion = GetStorageConversion(property);
+            if (conversion is not null)
+                return conversion.ToStorageObject(value);
+            return ConvertToStoredType(property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Name}' has no CLR type."), value);
+        }
+
+        public object? ConvertFromStoredType(Property property, object? value)
+        {
+            ValidatePropertyOwner(property);
+            if (IsFrameworkTimestamp(property))
+                return value is null ? null : Conversion<long, DateTime>.Convert((long)value);
+            StorageConversion? conversion = GetStorageConversion(property);
+            if (conversion is not null)
+                return conversion.FromStorageObject(value);
+            return ConvertFromStoredType(property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Name}' has no CLR type."), value);
+        }
 
         public object? ConvertToStoredType<TValue>(TValue value)
         {
@@ -342,14 +474,36 @@ After:
             if (returnType is null)
                 return value;
 
+            if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(returnType) ?? returnType, out StorageConversion? storageConversion))
+                return storageConversion.ToStorageObject(value);
+
             Conversion? converter;
-            if (!ConvertToStoredTypeCache.TryGetValue(returnType, out converter))
+            bool mapped = ConvertToStoredTypeCache.TryGetValue(returnType, out converter);
+            Type? collectionStorage = mapped ? converter?.ToType : GetRegisteredCollectionStorageType(returnType);
+            if (value is null)
+                return converter is null ? null : converter.Convert(value);
+            if (converter is null && collectionStorage is null)
                 return value;
 
-            if (converter is null)
-                return value;
+            if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(List<>) && collectionStorage == typeof(List<object>))
+            {
+                Type elementType = returnType.GetGenericArguments()[0];
+                var result = new List<object?>();
+                foreach (object? item in (IList)value)
+                    result.Add(ConvertToStoredType(elementType, item));
+                return result;
+            }
 
-            return converter.Convert(value);
+            if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Dictionary<,>) && collectionStorage == typeof(string))
+            {
+                Type[] types = returnType.GetGenericArguments();
+                var result = new Dictionary<object, object?>();
+                foreach (DictionaryEntry item in (IDictionary)value)
+                    result.Add(ConvertToStoredType(types[0], item.Key)!, ConvertToStoredType(types[1], item.Value));
+                return result.ToJson();
+            }
+
+            return converter!.Convert(value);
         }
 
         public TReturnType ConvertFromStoredType<TReturnType>(object? value)
@@ -362,14 +516,63 @@ After:
             if (returnType is null)
                 return value;
 
+            if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(returnType) ?? returnType, out StorageConversion? storageConversion))
+                return storageConversion.FromStorageObject(value);
+
             Conversion? converter;
-            if (!ConvertFromStoredTypeCache.TryGetValue(returnType, out converter))
+            bool mapped = ConvertFromStoredTypeCache.TryGetValue(returnType, out converter);
+            Type? collectionStorage = mapped ? converter?.FromType : GetRegisteredCollectionStorageType(returnType);
+            if (value is null)
+                return converter is null ? null : converter.Convert(value);
+            if (converter is null && collectionStorage is null)
                 return value;
 
-            if (converter is null)
-                return value;
+            if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(List<>) && collectionStorage == typeof(List<object>))
+            {
+                Type elementType = returnType.GetGenericArguments()[0];
+                var result = (IList)Activator.CreateInstance(returnType)!;
+                foreach (object? item in (List<object?>)value)
+                    result.Add(ConvertFromStoredType(elementType, item));
+                return result;
+            }
 
-            return converter.Convert(value);
+            if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Dictionary<,>) && collectionStorage == typeof(string))
+            {
+                Type[] types = returnType.GetGenericArguments();
+                Type keyStorageType = GetStoredType(types[0]) ?? throw new NotSupportedException($"The dictionary key type '{types[0]}' is not supported by the storage provider.");
+                Type valueStorageType = GetStoredType(types[1]) ?? throw new NotSupportedException($"The dictionary value type '{types[1]}' is not supported by the storage provider.");
+                Type storedDictionaryType = typeof(Dictionary<,>).MakeGenericType(keyStorageType, valueStorageType);
+                var stored = (IDictionary?)Serializer.Deserialize((string)value, storedDictionaryType);
+                if (stored is null)
+                    return null;
+
+                var result = (IDictionary)Activator.CreateInstance(returnType)!;
+                foreach (DictionaryEntry item in stored)
+                    result.Add(ConvertFromStoredType(types[0], item.Key)!, ConvertFromStoredType(types[1], item.Value));
+                return result;
+            }
+
+            return converter!.Convert(value);
+        }
+
+        internal bool HasRegisteredStorageConversion(Type returnType)
+        {
+            return storageConversions.ContainsKey(Nullable.GetUnderlyingType(returnType) ?? returnType);
+        }
+
+        internal bool RequiresStorageConversion(Type returnType)
+        {
+            if (HasRegisteredStorageConversion(returnType))
+                return true;
+            if (GetRegisteredCollectionStorageType(returnType) is not null)
+                return true;
+            return (ConvertToStoredTypeCache.TryGetValue(returnType, out Conversion? toStored) && toStored is not null) ||
+                (ConvertFromStoredTypeCache.TryGetValue(returnType, out Conversion? fromStored) && fromStored is not null);
+        }
+
+        internal bool RequiresStorageConversion(Property property)
+        {
+            return HasStorageConversion(property) || RequiresStorageConversion(property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Name}' has no CLR type."));
         }
 
         public Conversion? GetConverterToStoredType(Type returnType)
@@ -399,13 +602,57 @@ After:
             return GetStoredType(typeof(TReturnType)) ?? typeof(TReturnType);
         }
 
+        public Type? GetStoredType(Property property)
+        {
+            ValidatePropertyOwner(property);
+            Type modelType = property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Name}' has no CLR type.");
+            if (IsFrameworkTimestamp(property))
+                return property.Nullable ? typeof(long?) : typeof(long);
+
+            StorageConversion? conversion = GetStorageConversion(property);
+            if (conversion is null)
+                return GetStoredType(modelType);
+
+            Type storageType = conversion.StorageType;
+            if (property.Nullable && property.SystemReturnType!.IsValueType && storageType.IsValueType)
+                return typeof(Nullable<>).MakeGenericType(storageType);
+            return storageType;
+        }
+
         public Type? GetStoredType(Type returnType)
         {
+            Type? underlyingType = Nullable.GetUnderlyingType(returnType);
+            if (storageConversions.TryGetValue(underlyingType ?? returnType, out StorageConversion? storageConversion))
+            {
+                Type storageType = storageConversion.StorageType;
+                return underlyingType is not null && storageType.IsValueType ? typeof(Nullable<>).MakeGenericType(storageType) : storageType;
+            }
+
             Conversion? converter;
             if (!ConvertFromStoredTypeCache.TryGetValue(returnType, out converter))
-                return null;
+                return GetRegisteredCollectionStorageType(returnType);
 
             return converter?.FromType ?? returnType;
+        }
+
+        private Type? GetRegisteredCollectionStorageType(Type type)
+        {
+            if (!type.IsGenericType)
+                return null;
+            Type definition = type.GetGenericTypeDefinition();
+            if (definition != typeof(List<>) && definition != typeof(Dictionary<,>))
+                return null;
+            Type[] arguments = type.GetGenericArguments();
+            if (!arguments.Any(argument => storageConversions.ContainsKey(Nullable.GetUnderlyingType(argument) ?? argument)))
+                return null;
+            foreach (Type argument in arguments)
+            {
+                Type? stored = GetStoredType(argument);
+                Type? scalar = stored is null ? null : Nullable.GetUnderlyingType(stored) ?? stored;
+                if (scalar != typeof(bool) && scalar != typeof(long) && scalar != typeof(double) && scalar != typeof(string))
+                    return null;
+            }
+            return definition == typeof(List<>) ? typeof(List<object>) : typeof(string);
         }
 
         #endregion Conversion

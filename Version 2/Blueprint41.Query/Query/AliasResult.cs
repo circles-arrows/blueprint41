@@ -18,18 +18,26 @@ namespace Blueprint41.Query
         }
 
         protected internal AliasResult(Func<QueryTranslator, string?>? function, object[]? arguments, Type? type) : this((AliasResult)null!, function, arguments, type) { }
-        protected internal AliasResult(FieldResult? parent, Func<QueryTranslator, string?>? function, object[]? arguments = null, Type? type = null) : this(parent?.Alias!, function, arguments, type ?? parent?.GetResultType()) { }
+        protected internal AliasResult(FieldResult? parent, Func<QueryTranslator, string?>? function, object[]? arguments = null, Type? type = null) : this(parent?.Alias!, function, arguments, type ?? parent?.GetResultType())
+        {
+            SourceProperty = parent?.Property;
+            IsComputed = function is not null || parent?.IsComputed == true;
+        }
         //protected internal AliasResult(FieldResult? parent, Func<QueryTranslator, string?>? function, object[]? arguments = null, Type? type = null) : this(parent?.Alias!, function, arguments, type) { }
         protected internal AliasResult(AliasResult alias, Func<QueryTranslator, string?>? function, object[]? arguments = null, Type? type = null)
         {
             Alias = alias;
             AliasName = alias?.AliasName;
             Node = alias?.Node;
+            SourceProperty = alias?.SourceProperty;
+            IsComputed = function is not null || alias?.IsComputed == true;
             FunctionText = function ?? delegate (QueryTranslator t) { return null; };
             FunctionArgs = arguments ?? emptyArguments;
             OverridenReturnType = type;
         }
 
+        internal Property? SourceProperty { get; private set; }
+        internal bool IsComputed { get; private set; }
         public AliasResult? Alias { get; private set; }
         internal Func<QueryTranslator, string?> FunctionText { get; private set; }
         internal object[]? FunctionArgs { get; private set; }

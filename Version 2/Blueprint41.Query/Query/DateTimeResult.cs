@@ -180,11 +180,11 @@ namespace Blueprint41.Query
 
         private Lazy<Parameter> MinDateTime = new Lazy<Parameter>(delegate()
         {
-            return Parameter.Constant(Conversion<DateTime, long>.Convert(DateTime.MinValue));
+            return Parameter.Constant(DateTime.MinValue);
         }, true);
         private Lazy<Parameter> MaxDateTime = new Lazy<Parameter>(delegate ()
         {
-            return Parameter.Constant(Conversion<DateTime, long>.Convert(DateTime.MaxValue));
+            return Parameter.Constant(DateTime.MaxValue);
         }, true);
     }
 }

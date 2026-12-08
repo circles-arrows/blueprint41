@@ -24,6 +24,53 @@ namespace Blueprint41.Query
             ConstantValues = state.Values.Where(item => item.IsConstant).ToList();
             ResultColumns = resultColumns;
             ResultColumnTypeByName = resultColumns.ToDictionary(key => key.GetFieldName()!, item => item.GetResultType());
+            var timestampBindings = new Dictionary<string, bool>();
+            foreach (var binding in state.TimestampParameterBindings)
+            {
+                string name = binding.Key.Name;
+                if (name is null)
+                    continue;
+                if (timestampBindings.TryGetValue(name, out bool existing) && existing != binding.Value)
+                    state.Errors.Add($"Parameter '{name}' is used for both framework and model timestamps; use separate parameters.");
+                else
+                    timestampBindings[name] = binding.Value;
+            }
+            FrameworkTimestampParameters = new HashSet<string>(timestampBindings.Where(item => item.Value).Select(item => item.Key));
+            var rawBindings = new Dictionary<string, bool>();
+            foreach (var binding in state.RawParameterBindings)
+            {
+                string name = binding.Key.Name;
+                if (name is null)
+                    continue;
+                if (rawBindings.TryGetValue(name, out bool raw) && raw != binding.Value)
+                    state.Errors.Add($"Parameter '{name}' is used for both a computed expression and a property; use separate parameters.");
+                else
+                    rawBindings[name] = binding.Value;
+            }
+            RawParameters = new HashSet<string>(rawBindings.Where(item => item.Value).Select(item => item.Key));
+            var collectionBindings = new Dictionary<string, bool>();
+            foreach (var binding in state.CollectionParameterBindings)
+            {
+                string name = binding.Key.Name;
+                if (name is null)
+                    continue;
+                if (collectionBindings.TryGetValue(name, out bool collection) && collection != binding.Value)
+                    state.Errors.Add($"Parameter '{name}' is used for both a collection and a scalar; use separate parameters.");
+                else
+                    collectionBindings[name] = binding.Value;
+            }
+            CollectionParameters = new HashSet<string>(collectionBindings.Where(item => item.Value).Select(item => item.Key));
+            PropertyParameters = new Dictionary<string, Property>();
+            foreach (var binding in state.PropertyParameterBindings)
+            {
+                string name = binding.Key.Name;
+                if (name is null)
+                    continue;
+                if (PropertyParameters.TryGetValue(name, out Property? existing) && state.HasIncompatiblePropertyConversions(existing, binding.Value))
+                    state.Errors.Add($"Parameter '{name}' is used for properties with different storage conversions; use separate parameters.");
+                else
+                    PropertyParameters[name] = binding.Value;
+            }
             CompiledResultColumns = resultColumns
                 .Where(item => item.GetFieldName() is not null)
                 .Select(item => new FieldInfo(TransactionBase.RunningTransaction, item))
@@ -43,9 +90,47 @@ namespace Blueprint41.Query
         IReadOnlyList<IParameter> ICompiledQueryInfo.ConstantValues => ConstantValues;
         public IReadOnlyList<AsResult> ResultColumns { get; private set; }
         internal IReadOnlyList<FieldInfo> CompiledResultColumns { get; private set; }
+        internal HashSet<string> FrameworkTimestampParameters { get; private set; }
+        internal HashSet<string> RawParameters { get; private set; }
+        internal HashSet<string> CollectionParameters { get; private set; }
+        internal Dictionary<string, Property> PropertyParameters { get; private set; }
         public IReadOnlyDictionary<string, Type?> ResultColumnTypeByName { get; private set; }
 
         public IReadOnlyList<string> Errors { get; private set; }
+
+        internal object? ConvertParameter(PersistenceProvider provider, string name, Type? type, object? value)
+        {
+            if (value is null || RawParameters.Contains(name))
+                return value;
+            bool frameworkTimestamp = FrameworkTimestampParameters.Contains(name);
+            if (CollectionParameters.Contains(name))
+            {
+                if (value is not IEnumerable values || value is string)
+                    throw new ArgumentException($"Parameter '{name}' must be a collection.", nameof(value));
+                var converted = new List<object?>();
+                foreach (object? item in values)
+                    converted.Add(ConvertValue(item, item?.GetType()));
+                return converted;
+            }
+            return ConvertValue(value, type);
+
+            object? ConvertValue(object? item, Type? itemType)
+            {
+                if (item is null)
+                    return null;
+                if (frameworkTimestamp)
+                    return Conversion<DateTime, long>.Convert((DateTime)item);
+                if (PropertyParameters.TryGetValue(name, out Property? property))
+                {
+                    if (property.SystemReturnType!.IsInstanceOfType(item))
+                        return provider.ConvertToStoredType(property, item);
+                    if (provider.HasStorageConversion(property))
+                        throw new ArgumentException($"Parameter '{name}' must contain values of type '{property.SystemReturnType}'.", nameof(value));
+                }
+                return provider.ConvertToStoredType(itemType ?? item.GetType(), item);
+            }
+        }
+
         public override string ToString()
         {
             TransactionBase transaction = TransactionBase.RunningTransaction;
@@ -54,10 +139,8 @@ namespace Blueprint41.Query
 
             foreach (var queryParameter in this.ConstantValues)
             {
-                if (queryParameter.Value is null)
-                    parameterValues.Add(string.Format("{{{0}}}", queryParameter.Name), null);
-                else
-                    parameterValues.Add(string.Format("{{{0}}}", queryParameter.Name), transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value));
+                parameterValues.Add(string.Format("{{{0}}}", queryParameter.Name),
+                    ConvertParameter(transaction.PersistenceProvider, queryParameter.Name, queryParameter.Type, queryParameter.Value));
             }
 
             foreach (var queryParam in parameterValues)
@@ -79,8 +162,12 @@ namespace Blueprint41.Query
                 ResultType = field.Result.GetType();
                 Info       = ResultHelper.Of(ResultType);
 
-                Conversion? converter       = (TargetType is null) ? null : transaction.PersistenceProvider.GetConverterFromStoredType(TargetType);
-                ConvertMethod               = (converter is null) ? null : (Func<object?, object?>)converter.Convert;
+                PersistenceProvider provider = transaction.PersistenceProvider;
+                Type? targetType             = TargetType;
+                if (field.Result is FieldResult result)
+                    ConvertMethod = result.GetResultConverter(provider, targetType);
+                else
+                    ConvertMethod = targetType is null ? null : value => provider.ConvertFromStoredType(targetType, value);
                 Entity? entity              = null;
                 MethodInfo? getEntityMethod = ResultType.GetProperty("Entity")?.GetGetMethod();
                 if (getEntityMethod is not null)

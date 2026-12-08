@@ -27,7 +27,7 @@ namespace Blueprint41.Core
                 if (info is null)
                     throw new MissingFieldException("The field {0} does not exist, please regenerate the data access classes.");
 
-                details.Add(info.Name, new PropertyDetail(provider, info));
+                details.Add(info.Name, new PropertyDetail(provider, property, info));
             }
 
             return details;

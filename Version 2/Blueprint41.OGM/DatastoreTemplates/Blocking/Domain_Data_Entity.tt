@@ -477,8 +477,8 @@ if (!DALModel.IsAbstract)
 <#
     }
 #>
-            sealed public override <#= DALModel.Key.SystemReturnType #> GetKey() { return Entity.Parent.PersistenceProvider.ConvertFromStoredType<<#= DALModel.Key.SystemReturnType #>>(<#= DALModel.Key.Name #>); }
-            sealed protected override void SetKey(<#= DALModel.Key.SystemReturnType #> key) { <#= DALModel.Key.Name #> = (<#= DALModel.Key.InnerReturnType #>)Entity.Parent.PersistenceProvider.ConvertToStoredType<<#= DALModel.Key.SystemReturnType #>>(key); base.SetKey(<#= DALModel.Key.Name #>); }
+            sealed public override <#= DALModel.Key.SystemReturnType #> GetKey() { return <#= DALModel.Key.Name #>; }
+            sealed protected override void SetKey(<#= DALModel.Key.SystemReturnType #> key) { <#= DALModel.Key.Name #> = key; base.SetKey(key); }
 
             #endregion
 <#
@@ -500,16 +500,23 @@ if (!DALModel.IsAbstract)
                 if (attr.PropertyType == PropertyType.Attribute)
                 {
                     string value = null; 
-                    Core.TypeMapping mapping = SupportedTypeMappings.FirstOrDefault(item => item.ReturnType == attr.SystemReturnType);
-                    if (mapping is null)
+                    Type storedType = attr.IsRowVersion ? typeof(long) : Datastore.PersistenceProvider.GetStoredType(attr);
+                    if (storedType is null)
                     {
                         value = "null";
                         issues.Add(attr.Name, new MappingIssue(attr.Name) { ReturnType = attr.SystemReturnType, IsNullable = attr.Nullable });
                     }
+                    else if (attr.IsRowVersion)
+                    {
+                        value = string.Concat("Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.RowVersion, ", attr.Name, ")");
+                    }
+                    else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
+                    {
+                        value = attr.Name;
+                    }
                     else
                     {
-                        string type = mapping.ReturnType.ToCSharp(attr.Nullable && attr.SystemReturnType.IsValueType);
-                        value = string.Concat("Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(", type, "), ", attr.Name, ")");
+                        value = string.Concat("Entity.Parent.PersistenceProvider.ConvertToStoredType(", DALModel.ClassName, ".Members.", attr.Name, ", ", attr.Name, ")");
                     }
 
 #>
@@ -533,16 +540,20 @@ if (!DALModel.IsAbstract)
                 if (attr.PropertyType == PropertyType.Attribute)
                 {
                     string value = null; 
-                    Core.TypeMapping mapping = SupportedTypeMappings.FirstOrDefault(item => item.ReturnType == attr.SystemReturnType);
-                    if (mapping is null)
+                    Type storedType = attr.IsRowVersion ? typeof(long) : Datastore.PersistenceProvider.GetStoredType(attr);
+                    if (storedType is null)
                     {
                         value = "null; // NotSupportedMapping";
 
                         if (!issues.ContainsKey(attr.Name))
                             issues.Add(attr.Name, new MappingIssue(attr.Name) { ReturnType = attr.SystemReturnType, IsNullable = attr.Nullable });
                     }
+                    else if (attr.IsRowVersion)
+                        value = string.Concat("(", attr.InnerReturnType, ")Entity.Parent.PersistenceProvider.ConvertFromStoredType(Entity.RowVersion, value);");
+                    else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
+                        value = string.Concat("(", attr.InnerReturnType, ")value;");
                     else
-                        value = string.Concat("(", attr.InnerReturnType, ")Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(", attr.InnerReturnType, "), value);");
+                        value = string.Concat("(", attr.InnerReturnType, ")Entity.Parent.PersistenceProvider.ConvertFromStoredType(", DALModel.ClassName, ".Members.", attr.Name, ", value);");
 #>
                 if (properties.TryGetValue("<#= attr.Name #>", out value))
                     <#= attr.Name #> = <#= value #>

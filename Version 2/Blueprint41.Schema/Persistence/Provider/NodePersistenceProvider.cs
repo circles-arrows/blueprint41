@@ -341,12 +341,7 @@ namespace Blueprint41.Persistence
 
             IQueryExecutionContext context = query.GetExecutionContext();
             foreach (IParameter queryParameter in parameters)
-            {
-                if (queryParameter.Value is null)
-                    context.SetParameter(queryParameter.Name, null);
-                else
-                    context.SetParameter(queryParameter.Name, entity.Parent.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value));
-            }
+                context.SetParameter(queryParameter.Name, queryParameter.Value);
 
             StringBuilder sb = new StringBuilder();
             sb.Append(context.CompiledQuery.QueryText);
@@ -820,12 +815,7 @@ namespace Blueprint41.Persistence
 
             IQueryExecutionContext context = query.GetExecutionContext();
             foreach (IParameter queryParameter in parameters)
-            {
-                if (queryParameter.Value is null)
-                    context.SetParameter(queryParameter.Name, null);
-                else
-                    context.SetParameter(queryParameter.Name, entity.Parent.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value));
-            }
+                context.SetParameter(queryParameter.Name, queryParameter.Value);
 
             StringBuilder sb = new StringBuilder();
             sb.Append(context.CompiledQuery.QueryText);

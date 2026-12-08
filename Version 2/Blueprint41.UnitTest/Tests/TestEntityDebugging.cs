@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.Serialization;
 using Blueprint41.Core;
 using Blueprint41.DatastoreTemplates;
+using Blueprint41.TypeConversion;
 using Blueprint41.UnitTest.DataStore;
 using NUnit.Framework;
 using AsyncPerson = Datastore.Manipulation.Async.Person;
@@ -32,6 +33,7 @@ namespace Blueprint41.UnitTest.Tests
             [Version(0, 0, 0)]
             public void CreateModel()
             {
+                Refactor.RegisterStorageConversion(new GuidToStringStorageConversion());
                 Entity parent = Entities.New("DisplayBase")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique)
                     .SetKey("Uid")
@@ -67,6 +69,10 @@ namespace Blueprint41.UnitTest.Tests
                     .SetKey("Id")
                     .AddProperty("Code", typeof(string), false, IndexType.Unique);
                 Entities["DecimalLookup"].Refactor.CreateNode(new { Id = 1.25m, Code = "fraction" });
+                Entities.New("UrlLookup")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid")
+                    .AddProperty("Address", typeof(Uri), storageConversion: new TestStorageConversion.UriToStringStorageConversion());
 
                 Entity mixedBase = Entities.New("MixedKeyBase")
                     .Abstract(true)
@@ -100,6 +106,77 @@ namespace Blueprint41.UnitTest.Tests
                 Assert.That(sources["ManualKeyChild"], Does.Contain("KeySet(() => InnerData.Uid = value)"));
                 Assert.That(sources["ManualKeyBase"], Does.Contain("string Uid { get; set; }"));
                 Assert.That(sources["ManualOnlyChild"], Does.Contain("KeySet(() => InnerData.Uid = value)"));
+                Assert.That(sources["GuidLookup"], Does.Contain("GetKey() { return Id; }").And.Contain("Id = key; base.SetKey(key);"));
+                Assert.That(sources["NumericLookup"], Does.Contain("GetKey() { return Id; }").And.Contain("Id = key; base.SetKey(key);"));
+            }
+        }
+
+        [Test]
+        public void GeneratedMappingsUseRegisteredStorageConversion()
+        {
+            DisplayModel model = DisplayModel.Model;
+            var mappings = (List<TypeMapping>)model.PersistenceProvider.SupportedTypeMappings;
+            _ = model.PersistenceProvider.GetStoredType(typeof(int));
+            int index = mappings.FindIndex(item => item.ReturnType == typeof(Guid));
+            TypeMapping mapping = mappings[index];
+            mappings.RemoveAt(index);
+            try
+            {
+                GeneratorResult result = Generator.Execute<DisplayModel>(new GeneratorSettings(string.Empty));
+                foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
+                {
+                    string source = result.EntityResult.Items(flavor)["GuidLookup"];
+                    Assert.That(source, Does.Contain("ConvertToStoredType(GuidLookup.Members.Id, Id)"));
+                    Assert.That(source, Does.Contain("ConvertFromStoredType(GuidLookup.Members.Id, value)"));
+                    Assert.That(source, Does.Contain("dictionary.Add(\"Code\",  Code);").And.Contain("Code = (string)value;"));
+                    Assert.That(source, Does.Not.Contain("NotSupportedMapping"));
+                    string numericSource = result.EntityResult.Items(flavor)["NumericLookup"];
+                    Assert.That(numericSource, Does.Contain("ConvertToStoredType(NumericLookup.Members.Id, Id)"));
+                    Assert.That(numericSource, Does.Contain("ConvertFromStoredType(NumericLookup.Members.Id, value)"));
+                    string urlSource = result.EntityResult.Items(flavor)["UrlLookup"];
+                    Assert.That(urlSource, Does.Contain("ConvertToStoredType(UrlLookup.Members.Address, Address)"));
+                    Assert.That(urlSource, Does.Contain("ConvertFromStoredType(UrlLookup.Members.Address, value)"));
+                }
+            }
+            finally
+            {
+                mappings.Insert(index, mapping);
+            }
+        }
+
+        [Test]
+        public void GeneratedMappingsDoNotElideSameTypeConversions()
+        {
+            DisplayModel model = DisplayModel.Model;
+            var conversions = (Dictionary<Type, StorageConversion>)typeof(Blueprint41.Persistence.PersistenceProvider)
+                .GetField("storageConversions", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
+            conversions.Add(typeof(string), new TestStorageConversion.PrefixStringStorageConversion());
+            try
+            {
+                GeneratorResult result = Generator.Execute<DisplayModel>(new GeneratorSettings(string.Empty));
+                foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
+                {
+                    string source = result.EntityResult.Items(flavor)["GuidLookup"];
+                    Assert.That(source, Does.Contain("ConvertToStoredType(GuidLookup.Members.Code, Code)"));
+                    Assert.That(source, Does.Contain("ConvertFromStoredType(GuidLookup.Members.Code, value)"));
+                    Assert.That(source, Does.Not.Contain("dictionary.Add(\"Code\",  Code);"));
+                }
+            }
+            finally
+            {
+                conversions.Remove(typeof(string));
+            }
+        }
+
+        [Test]
+        public void GeneratedRelationshipMappingsUsePropertyMetadata()
+        {
+            GeneratorResult result = Generator.Execute<MockModel>(new GeneratorSettings(string.Empty));
+            foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
+            {
+                string source = result.EntityResult.Items(flavor)["PERSON_LIVES_IN"];
+                Assert.That(source, Does.Contain("ConvertFromStoredType(Relationship.Properties[\"StartDate\"], properties.GetValue(\"StartDate\"))"));
+                Assert.That(source, Does.Contain("ConvertFromStoredType(Relationship.Properties[\"AddressLine1\"], properties.GetValue(\"AddressLine1\"))"));
             }
         }
 

@@ -244,6 +244,7 @@ namespace Blueprint41
         /// </summary>
         public bool IsRowVersion { get; internal set; }
         internal bool HideSetter { get; set; }
+        internal StorageConversion? ExplicitStorageConversion { get; private set; }
 
         public Property? Reference { get; private set; }
 
@@ -307,6 +308,16 @@ namespace Blueprint41
         internal void SetParentEntity(Entity parent)
         {
             Parent = parent;
+        }
+        internal void SetStorageConversion(StorageConversion conversion)
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            if (conversion is null)
+                throw new ArgumentNullException(nameof(conversion));
+            Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
+            if (ExplicitStorageConversion is not null)
+                throw new InvalidOperationException($"Property '{Parent.Name}.{Name}' already has a storage conversion.");
+            ExplicitStorageConversion = conversion;
         }
         internal void SetReturnTypeEntity(Entity returnType)
         {
@@ -420,6 +431,8 @@ namespace Blueprint41
 
             if (PropertyType != PropertyType.Attribute)
                 throw new NotImplementedException();
+            if (Parent.Parent.PersistenceProvider.HasIncompatibleStorageConversions(this, target))
+                throw new NotSupportedException("Properties with different storage conversions cannot be merged without migrating their stored values.");
 
             if (!Parent.IsSelfOrSubclassOf(target.Parent))
                 throw new ArgumentException(string.Format("Target entity {0} is not a base type of {1}", target.Parent.Name, Parent.Name), "baseType");
@@ -575,10 +588,21 @@ namespace Blueprint41
         /// Converts the string property to a compressed-string property
         /// </summary>
         /// <param name="batchSize">The batch size for applying the conversion to the data-store</param>
+        void IRefactorProperty.RegisterStorageConversion(StorageConversion conversion)
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            if (!Parent.Parent.IsRunningUpgradeScript || !Parent.Parent.WasPropertyAddedInCurrentUpgradeScript(this))
+                throw new InvalidOperationException("Property storage conversions can only be registered for a property added in the current upgrade script. Changing an existing property's representation requires data migration.");
+
+            SetStorageConversion(conversion);
+        }
+
         void IRefactorProperty.ToCompressedString(int batchSize)
         {
             Parent.Parent.EnsureSchemaMigration();
 
+            if (ExplicitStorageConversion is not null)
+                throw new InvalidOperationException("A property-specific storage conversion cannot be combined with a CLR type conversion until the stored values are migrated.");
             if (PropertyType != PropertyType.Attribute || SystemReturnType != typeof(string))
                 throw new NotSupportedException("Only string properties can be converted to compressed string.");
 
@@ -673,6 +697,8 @@ namespace Blueprint41
 
             if (PropertyType != PropertyType.Attribute || SystemReturnType is null)
                 throw new NotSupportedException("Only primitive properties can have their return type converted.");
+            if (ExplicitStorageConversion is not null)
+                throw new InvalidOperationException("A property-specific storage conversion cannot be combined with a CLR type conversion until the stored values are migrated.");
 
             Type from = SystemReturnType;
             Type to = target;
@@ -881,7 +907,7 @@ namespace Blueprint41
                     {
                         template.Caller = entity;
                         template.Property = this;
-                        template.Value = Parent.Parent.PersistenceProvider.ConvertToStoredType(SystemReturnType, defaultValue);
+                        template.Value = Parent.Parent.PersistenceProvider.ConvertToStoredType(this, defaultValue);
                     }).RunBatched();
 
                     MandatoryDefaultValue = defaultValue;
@@ -924,7 +950,7 @@ namespace Blueprint41
                     {
                         template.Caller = entity;
                         template.Property = this;
-                        template.Value = Parent.Parent.PersistenceProvider.ConvertToStoredType(SystemReturnType, defaultValue);
+                        template.Value = Parent.Parent.PersistenceProvider.ConvertToStoredType(this, defaultValue);
                     }).RunBatched();
                 }
             }

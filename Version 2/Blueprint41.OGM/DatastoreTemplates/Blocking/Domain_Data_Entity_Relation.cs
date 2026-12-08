@@ -155,14 +155,14 @@ using q = ");
             
             #line default
             #line hidden
-            this.Write(")Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(");
-            
+            this.Write(")Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties[\"");
+
             #line 46 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnType));
-            
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+
             #line default
             #line hidden
-            this.Write("), properties.GetValue(\"");
+            this.Write("\"], properties.GetValue(\"");
             
             #line 46 "C:\_CirclesArrows\blueprint41\Version 2\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Relation.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));

@@ -30,6 +30,13 @@ namespace Blueprint41.Refactoring
         void ToCompressedString(int batchSize = 100);
 
         /// <summary>
+        /// Registers the storage conversion for a newly defined scalar property in the current upgrade script.
+        /// </summary>
+        /// <param name="conversion">The paired model-to-storage conversion</param>
+        [RestrictedTo(PropertyType.Attribute)]
+        void RegisterStorageConversion(StorageConversion conversion);
+
+        /// <summary>
         /// Converts the property to a different type
         /// </summary>
         /// <param name="target">The target type</param>

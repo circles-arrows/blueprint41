@@ -133,7 +133,7 @@ namespace <#= Settings.FullQueryNamespace #>
         }
 
 <#
-    var properties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.SystemReturnType is not null && p.PropertyType == PropertyType.Attribute && p.SystemReturnType.Namespace == "System").OrderBy(p => p.Name).ToList();
+    var properties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.SystemReturnType is not null && p.PropertyType == PropertyType.Attribute && (p.SystemReturnType.Namespace == "System" || Datastore.PersistenceProvider.GetStoredType(p) is not null)).OrderBy(p => p.Name).ToList();
 #>
         public <#= DALModel.Name #>Node Where(<#= properties.ToJsonNotation() #>)
         {

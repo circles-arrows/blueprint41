@@ -173,6 +173,10 @@ namespace Blueprint41
         {
             return AddProperty(name, type, true, IndexType.None);
         }
+        public Entity AddProperty(string name, Type type, StorageConversion storageConversion)
+        {
+            return AddProperty(name, type, true, IndexType.None, storageConversion);
+        }
         /// <summary>
         /// Add an enumeration property to the entity
         /// </summary>
@@ -180,12 +184,17 @@ namespace Blueprint41
         /// <param name="enumeration">The possible enumeration values the property can hold</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type, defaults to 'None'</param>
-        public Entity AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None)
+        /// <param name="storageConversion">The optional property-specific storage conversion</param>
+        public Entity AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
+            if (storageConversion is not null)
+                value.SetStorageConversion(storageConversion);
+
             Properties.Add(name, value);
+            Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
             // StaticData
             DynamicEntityPropertyAdded(value);
@@ -199,12 +208,17 @@ namespace Blueprint41
         /// <param name="enumeration">The possible enumeration values the property can hold</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type, defaults to 'None'</param>
-        public Entity AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None)
+        /// <param name="storageConversion">The optional property-specific storage conversion</param>
+        public Entity AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
+            if (storageConversion is not null)
+                value.SetStorageConversion(storageConversion);
+
             Properties.Add(name, value);
+            Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
             // StaticData
             DynamicEntityPropertyAdded(value);
@@ -217,14 +231,15 @@ namespace Blueprint41
         /// <param name="name">The property name</param>
         /// <param name="type">The property type</param>
         /// <param name="indexType">The index type</param>
-        public Entity AddProperty(string name, Type type, IndexType indexType)
+        /// <param name="storageConversion">The optional property-specific storage conversion</param>
+        public Entity AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null)
         {
-            return AddProperty(name, type, true, indexType);
+            return AddProperty(name, type, true, indexType, storageConversion);
         }
         /// <summary>
         /// Add a property to the entity
         /// </summary>
-        public Entity AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None)
+        public Entity AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
                 throw new ArgumentException(string.Format("The type argument does not support the 'Nullable<{0}>' type. All types are considered nullable by default, but you can also set the 'nullable' argument explicitly.", type.GenericTypeArguments[0].Name));
@@ -232,7 +247,9 @@ namespace Blueprint41
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, type, nullable, indexType);
+            if (storageConversion is not null) value.SetStorageConversion(storageConversion);
             Properties.Add(name, value);
+            Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
             // StaticData
             DynamicEntityPropertyAdded(value);
@@ -452,6 +469,9 @@ namespace Blueprint41
             if (Properties[property].SystemReturnType != typeof(DateTime))
                 throw new NotSupportedException("You cannot make a non-datetime field the row version.");
 
+            if (Properties[property].ExplicitStorageConversion is not null)
+                throw new InvalidOperationException("A framework row-version property cannot have a property-specific storage conversion.");
+
             if (Properties[property].Nullable)
                 Properties[property].Refactor.MakeMandatory(DateTime.MinValue);
 
@@ -648,7 +668,7 @@ namespace Blueprint41
                 {
                     template.Caller = this;
                     template.Property = property;
-                    template.Value = fields[key];
+                    template.Value = Parent.PersistenceProvider.ConvertToStoredType(property, fields[key]);
                 }).RunBatched();
             }
         }

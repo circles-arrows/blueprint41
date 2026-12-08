@@ -26,18 +26,15 @@ namespace Blueprint41
             Errors = query.Errors;
             QueryParameters = new Dictionary<string, (object?, bool)>();
             foreach (Parameter item in query.ConstantValues)
-                QueryParameters.Add(item.Name, (transaction.PersistenceProvider.ConvertToStoredType(item.Type!, item.Value), true));
+                QueryParameters.Add(item.Name, (query.ConvertParameter(transaction.PersistenceProvider, item.Name, item.Type, item.Value), true));
             foreach (Parameter item in query.DefaultValues)
-                QueryParameters.Add(item.Name, (transaction.PersistenceProvider.ConvertToStoredType(item.Type!, item.Value), false));
+                QueryParameters.Add(item.Name, (query.ConvertParameter(transaction.PersistenceProvider, item.Name, item.Type, item.Value), false));
         }
 
         public void SetParameter(string parameterName, object? value)
         {
             TransactionBase transaction = TransactionBase.RunningTransaction;
-            if (value is null)
-                AddOrSet(null);
-            else
-                AddOrSet(transaction.PersistenceProvider.ConvertToStoredType(value.GetType(), value));
+            AddOrSet(CompiledQuery.ConvertParameter(transaction.PersistenceProvider, parameterName, value?.GetType(), value));
 
             void AddOrSet(object? value)
             {

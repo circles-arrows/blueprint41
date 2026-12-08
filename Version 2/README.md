@@ -29,12 +29,12 @@ You describe the data model (entities, properties, relationships, interfaces, en
 [Version(0, 0, 0)]
 public void Script_0_0_0()
 {
-	Entities.New("Person", Entities["BaseEntity"])
-		.AddProperty("Name", typeof(string), false);
+    Entities.New("Person", Entities["BaseEntity"])
+        .AddProperty("Name", typeof(string), false);
 
-	Relations.New(Entities["Person"], Entities["Movie"], "ACTED_IN", "ACTORS")
-		.SetInProperty("ActedInMovies", PropertyType.Collection)
-		.SetOutProperty("Actors", PropertyType.Collection);
+    Relations.New(Entities["Person"], Entities["Movie"], "ACTED_IN", "ACTORS")
+        .SetInProperty("ActedInMovies", PropertyType.Collection)
+        .SetOutProperty("Actors", PropertyType.Collection);
 }
 ```
 
@@ -42,7 +42,19 @@ public void Script_0_0_0()
 
 When the application starts and calls `MyModel.Connect(...)`, Blueprint41 compares the scripts with the scripts already applied to the database. Scripts that were not applied yet are executed, including their refactoring actions (rename/merge/convert/remove properties, rename entities or relationships, set default values, ...). Afterwards the indexes, constraints and functional id generators in the database are brought in line with the model. A database of any older version is thereby upgraded to the latest model without hand-written migration Cypher.
 
-Type conversions currently remain process-wide. Built-in conversions, including `DateTime` to `long`, `decimal` to `long` and `Guid` to `string`, are registered automatically. For a custom class derived from `Conversion<TFrom, TTo>`, call `Conversion.Register(new MyConversion())` at application startup **before any conversion is used**, including during model setup. Register each direction separately. Duplicate type pairs, including built-ins, and late registration throw. The old `[assembly: Conversion(...)]` attribute and assembly scanning have been removed; replace those attributes with explicit calls. Model-scoped, opt-in storage conversions are planned in [ROADMAP.md](ROADMAP.md).
+General directional `Conversion<TFrom, TTo>` conversions remain process-wide. Built-in directional converters, including `DateTime` to `long`, `decimal` to `long` and `Guid` to `string`, are registered automatically. For a custom class derived from `Conversion<TFrom, TTo>`, call `Conversion.Register(new MyConversion())` at application startup **before any conversion is used**, including during model setup. Register each direction separately. Duplicate type pairs, including built-ins, and late registration throw. The old `[assembly: Conversion(...)]` attribute and assembly scanning have been removed; replace those attributes with explicit calls. Paired storage conversions are model-scoped and registered in upgrade scripts, as described below.
+
+A property can opt into a paired storage conversion directly when it is defined, or immediately afterward in the same upgrade script:
+
+```csharp
+Entities.New("Person")
+    .AddProperty("Secret", typeof(string), nullable: true, storageConversion: new SecretStringConversion());
+
+// Or, for a property created earlier in this same script:
+Entities["Person"].Properties["Secret"].Refactor.RegisterStorageConversion(new SecretStringConversion());
+```
+
+A model-wide `Refactor.RegisterStorageConversion(...)` registers a paired converter such as `StorageConversion<Uri, string>` for all properties of that model type. Register it in an upgrade script before defining any matching properties; the registry rejects late or duplicate registrations because changing an existing representation requires data migration. Converters must target a supported scalar database type. A property-specific conversion overrides the model-wide conversion for that property, including same-type representations such as `string` to `string`. The property refactor form is limited to properties created in the current script, and framework-managed timestamp properties keep their fixed representation. Built-in `DateTime`/`long`, `decimal`/`long` and `Guid`/`string` conversions remain automatic for now; making those genuinely opt-in and migrating existing data when representations change remain pending. See [ROADMAP.md](ROADMAP.md) for the remaining work.
 
 An upgrade script combines two kinds of changes:
 
@@ -80,7 +92,7 @@ A code generator turns the model into C# source code:
   - **Async** (asynchronous API, e.g. `await Person.LoadAsync(uid)`, `await person.AddActedInMovieAsync(movie)`).
 - **Query classes** (nodes, aliases and relationships) used by the type-safe Cypher query builder.
 
-Because the code is generated from the model, the compiler tells you which code is affected when the model changes. Each flavor exposes only its own static loading and query methods. For an abstract entity such as `Document`, the separate generated `Document` class provides those static methods; concrete entities implement `IDocument` and the loaders return that interface. Regenerate entity classes when updating to the self-typed `Data<TSelf, TKey>` base class.
+Because the code is generated from the model, the compiler tells you which code is affected when the model changes. Each flavor exposes only its own static loading and query methods. For an abstract entity such as `Document`, the separate generated `Document` class provides those static methods; concrete entities implement `IDocument` and the loaders return that interface. Regenerate entity classes when updating to the self-typed `Data<TSelf, TKey>` base class or the updated key and row-version mapping.
 
 Generated entities have a concise `ToString()` showing their type, key and selected display property without loading data. The expanded debugger view shows persistence state, in-memory properties and relationship snapshots; an unloaded relationship is not an empty one. Entities are transaction-bound and are not supported serialization targets; use explicit DTOs when serializing data.
 
@@ -111,15 +123,15 @@ Complex read queries are written with a fluent C# API that mirrors Cypher:
 
 ```csharp
 var query = Cypher
-	.Match(node.Movie.Alias(out var m).Out.PERSON_DIRECTED.In.Person.Alias(out var p))
-	.Where(m.Title == "Wall Street")
-	.Return(m.Title, p.Name)
-	.Compile();
+    .Match(node.Movie.Alias(out var m).Out.PERSON_DIRECTED.In.Person.Alias(out var p))
+    .Where(m.Title == "Wall Street")
+    .Return(m.Title, p.Name)
+    .Compile();
 
 var result = query.GetExecutionContext().Execute();
 ```
 
-The builder produces Cypher text for the connected database (Neo4j v4, Neo4j v5 or Memgraph), handles parameters and maps the results back to entities or plain values. It currently requires a transaction, even for plain-value or raw-node results; standalone sessions support raw Cypher. Type-safe queries in sessions and query-execution hooks are planned in [ROADMAP.md](ROADMAP.md).
+The builder produces Cypher text for the connected database (Neo4j v4, Neo4j v5 or Memgraph), handles parameters and maps the results back to entities or plain values. Direct property results and their aliases use the property's storage conversion. Matching model values in direct-property parameters use the property's conversion; values of other compatible CLR types retain type-based conversion. Values in an `IN` parameter for a direct property are converted individually; a parameter cannot be reused as both a scalar and an `IN` collection. Reusing a parameter across distinct model types is rejected when a model-scoped conversion is registered for either type. For a manually constructed `RelationFieldResult`, pass the `RelationshipProperty` and relationship alias to its metadata-aware constructor to use that property's conversion; the name-only constructor does not infer a storage policy. Computed results, including arithmetic, aggregation and `Coalesce`, are returned in the database representation: the query author must interpret them and supply compatible comparison values and expression operands. Timestamp-valued function inputs based directly on a timestamp property still use that property's conversion (including the built-in min/max sentinel functions). Reusing a parameter for a computed expression and a direct property is rejected. It currently requires a transaction, even for plain-value or raw-node results; standalone sessions support raw Cypher. Type-safe queries in sessions and query-execution hooks are planned in [ROADMAP.md](ROADMAP.md).
 
 ### 8. Driver-version independent
 
@@ -137,9 +149,9 @@ MyModel.Connect(new Uri("bolt://localhost:7687"), AuthToken.Basic("neo4j", "pass
 // 3. Work with generated entities inside a transaction (using Blueprint41.Blocking;).
 using (Transaction.Begin<MyModel>())
 {
-	Person person = new Person() { Name = "Keanu Reeves" };
-	person.ActedInMovies.Add(Movie.Load(matrixUid));
-	Transaction.Commit();
+    Person person = new Person() { Name = "Keanu Reeves" };
+    person.ActedInMovies.Add(Movie.Load(matrixUid));
+    Transaction.Commit();
 }
 ```
 

@@ -39,6 +39,18 @@ namespace Blueprint41.Query
             }
             else
             {
+                if (field.FunctionArgs is not null)
+                {
+                    foreach (object arg in field.FunctionArgs)
+                    {
+                        if (arg is Parameter parameter)
+                        {
+                            FieldResult source = field.Field is not null && (parameter.Type == typeof(DateTime) || parameter.Type == typeof(DateTime?))
+                                ? field.Field : field;
+                            state.BindParameter(source, parameter);
+                        }
+                    }
+                }
                 string[]? compiledArgs = field.FunctionArgs?.Select(arg => state.Preview(self.GetCompile(arg), state)).ToArray();
                 string compiledText = string.Format(functionText.Replace("{base}", "{{base}}"), compiledArgs ?? EMPTY_COMPILED_ARGS);
 
@@ -133,7 +145,8 @@ namespace Blueprint41.Query
             if (field.Alias is not null)
             {
                 field.Alias.Compile(state);
-                state.Text.Append(".");
+                if (!string.IsNullOrEmpty(field.FieldName))
+                    state.Text.Append(".");
             }
             state.Text.Append(field.FieldName);
         }
@@ -158,6 +171,14 @@ namespace Blueprint41.Query
         {
             condition.Left = self.Substitute(state, condition.Left);
             condition.Right = self.Substitute(state, condition.Right);
+            if (condition.Left is FieldResult leftField)
+                state.BindParameter(leftField, condition.Right, condition.Operator == Operator.In);
+            if (condition.Right is FieldResult rightField)
+                state.BindParameter(rightField, condition.Left);
+            if (condition.Left is FieldResult leftProperty && !leftProperty.IsComputed && leftProperty.Property is not null &&
+                condition.Right is FieldResult rightProperty && !rightProperty.IsComputed && rightProperty.Property is not null &&
+                state.HasIncompatiblePropertyConversions(leftProperty.Property, rightProperty.Property))
+                state.Errors.Add("The fields use different storage conversions and cannot be compared.");
 
             if (condition.Operator == Operator.Boolean)
             {
@@ -324,6 +345,7 @@ namespace Blueprint41.Query
                             continue;
 
                         object? value = self.Substitute(state, condition.Right);
+                        state.BindParameter(field, value);
 
                         state.Text.Append(field.FieldName);
                         state.Text.Append(": ");
@@ -349,7 +371,9 @@ namespace Blueprint41.Query
             else
                 state.Text.Append(" = ");
 
-            self.CompileOperand(state, assignment.Value.GetValue());
+            object value = assignment.Value.GetValue();
+            state.BindParameter(assignment.Field, value);
+            self.CompileOperand(state, value);
         }
         internal static void Compile(this QueryTranslator self, q.Query query, CompileState state)
         {

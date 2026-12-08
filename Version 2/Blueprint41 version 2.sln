@@ -6,6 +6,7 @@ MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentation", "{9EEBF9E1-477C-4C27-84BC-72BF814287E2}"
 	ProjectSection(SolutionItems) = preProject
 		ARCHITECTURE.md = ARCHITECTURE.md
+		..\.github\copilot-instructions.md = ..\.github\copilot-instructions.md
 		README.md = README.md
 		ROADMAP.md = ROADMAP.md
 		Todo v2.txt = Todo v2.txt

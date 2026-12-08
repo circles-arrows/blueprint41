@@ -28,7 +28,8 @@ namespace Blueprint41.Core
             if (key is null)
                 return null;
 
-            TWrapper? instance = (TWrapper?)TransactionBase.RunningTransaction.GetEntityByKey(Entity.Name, key, EntityFlavor.Blocking);
+            object storedKey = Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity."), key)!;
+            TWrapper? instance = (TWrapper?)TransactionBase.RunningTransaction.GetEntityByKey(Entity.Name, storedKey, EntityFlavor.Blocking);
             if (instance is not null)
                 return instance;
 
@@ -53,7 +54,8 @@ namespace Blueprint41.Core
             if (key is null)
                 return null;
 
-            TWrapper? instance = (TWrapper?)TransactionBase.RunningTransaction.GetEntityByKey(Entity.Name, key, EntityFlavor.Async);
+            object storedKey = Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity."), key)!;
+            TWrapper? instance = (TWrapper?)TransactionBase.RunningTransaction.GetEntityByKey(Entity.Name, storedKey, EntityFlavor.Async);
             if (instance is not null)
                 return instance;
 
@@ -90,8 +92,8 @@ namespace Blueprint41.Core
                 return instance;
 
             instance = TransactionBase.Execute(() => new TWrapper(), EventOptions.GraphEvents);
-            instance.SetKey((TKey)key);
             OGM ogm = instance as OGM;
+            ogm.SetKey(key);
 
             Dictionary<string, object?> properties = (Dictionary<string, object?>)node.Properties;
             if (instance.PersistenceState == PersistenceState.HasUid || instance.PersistenceState == PersistenceState.Loaded)
@@ -553,11 +555,11 @@ namespace Blueprint41.Core
             if (data is null)
                 return null;
 
-            return data.GetKey();
+            return PersistenceProvider.ConvertToStoredType(Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity."), data.GetKey());
         }
         protected internal override void SetKey(object key)
         {
-            InnerData.SetKey(key);
+            InnerData.SetKey(PersistenceProvider.ConvertFromStoredType(Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity."), key)!);
         }
 
         protected override IDictionary<string, object?> GetData()

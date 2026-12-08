@@ -448,19 +448,7 @@ namespace Blueprint41.Dynamic
 
             DynamicEntityValues.TryGetValue(DynamicEntityType.Key.Name, out object? key);
 
-            if (Transaction is null)
-            {
-                Conversion? converter;
-                if (!PersistenceProvider.ConvertToStoredTypeCache.TryGetValue(DynamicEntityType.Key.SystemReturnType!, out converter))
-                    return key;
-
-                if (converter is null)
-                    return key;
-
-                return converter.Convert(key);
-            }
-
-            return PersistenceProvider.ConvertToStoredType(DynamicEntityType.Key.SystemReturnType!, key);
+            return PersistenceProvider.ConvertToStoredType(DynamicEntityType.Key, key);
         }
 
         void OGM.SetKey(object key)
@@ -468,7 +456,7 @@ namespace Blueprint41.Dynamic
             if (DynamicEntityType.Key is null)
                 throw new NotSupportedException("No key has been defined for this entity.");
 
-            object? convertedKey = PersistenceProvider.ConvertFromStoredType(DynamicEntityType.Key.SystemReturnType!, key);
+            object? convertedKey = PersistenceProvider.ConvertFromStoredType(DynamicEntityType.Key, key);
             if (DynamicEntityValues.ContainsKey(DynamicEntityType.Key.Name))
                 DynamicEntityValues[DynamicEntityType.Key.Name] = convertedKey;
             else
@@ -564,7 +552,7 @@ namespace Blueprint41.Dynamic
 
         IDictionary<string, object?> OGM.GetData()
         {
-            return DynamicEntityValues.ToDictionary(item => item.Key, item => PersistenceProvider.ConvertToStoredType(DynamicEntityType.Search(item.Key)!.SystemReturnType!, item.Value));
+            return DynamicEntityValues.ToDictionary(item => item.Key, item => PersistenceProvider.ConvertToStoredType(DynamicEntityType.Search(item.Key)!, item.Value));
         }
 
         void OGM.SetData(IReadOnlyDictionary<string, object?> data)
@@ -572,7 +560,7 @@ namespace Blueprint41.Dynamic
             DynamicEntityValues.Clear();
             foreach (KeyValuePair<string, object?> item in data)
             {
-                DynamicEntityValues.Add(item.Key, PersistenceProvider.ConvertFromStoredType(DynamicEntityType.Search(item.Key)!.SystemReturnType!, item.Value));
+                DynamicEntityValues.Add(item.Key, PersistenceProvider.ConvertFromStoredType(DynamicEntityType.Search(item.Key)!, item.Value));
             }
         }
 

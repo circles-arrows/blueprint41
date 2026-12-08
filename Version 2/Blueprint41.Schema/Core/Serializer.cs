@@ -30,7 +30,11 @@ namespace Blueprint41
         }
         public static T Deserialize<T>(string value)
         {
-            return (T)GetSerializer(typeof(T)).DeserializeInternal(value)!;
+            return (T)Deserialize(value, typeof(T))!;
+        }
+        internal static object? Deserialize(string value, Type type)
+        {
+            return GetSerializer(type).DeserializeInternal(value);
         }
 
         private static Serializer GetSerializer(Type? type)

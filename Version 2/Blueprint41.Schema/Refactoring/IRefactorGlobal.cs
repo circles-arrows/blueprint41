@@ -1,10 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
 
+using Blueprint41.Core;
+
 namespace Blueprint41.Refactoring
 {
     public interface IRefactorGlobal
     {
+        /// <summary>
+        /// Register a paired storage conversion in an upgrade script before defining properties of its model type.
+        /// Built-in DateTime, decimal and Guid conversions remain automatic without registration.
+        /// </summary>
+        void RegisterStorageConversion(StorageConversion conversion);
+
         /// <summary>
         /// (Re-)Create FunctionalId definitions in the database and set the initial seed to the max value found in the database.
         /// </summary>

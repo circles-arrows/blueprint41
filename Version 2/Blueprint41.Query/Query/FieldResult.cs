@@ -107,8 +107,9 @@ namespace Blueprint41.Query
             Alias = alias;
             FieldName = fieldName;
             Entity = entity;
-            Property = property;
+            Property = property ?? (fieldName is null ? alias?.SourceProperty : null);
             Field = field;
+            IsComputed = function is not null || (fieldName is null && alias?.IsComputed == true);
             FunctionText = function ?? delegate(QueryTranslator t) { return null; } ;
             FunctionArgs = arguments ?? emptyArguments;
             OverridenReturnType = type;
@@ -124,6 +125,7 @@ namespace Blueprint41.Query
             Entity = field.Entity;
             Property = field.Property;
             Field = field.Field;
+            IsComputed = field.IsComputed;
             FunctionText = field.FunctionText;
             FunctionArgs = field.FunctionArgs;
             OverridenReturnType = field.OverridenReturnType;
@@ -133,10 +135,20 @@ namespace Blueprint41.Query
         public string? FieldName { get; private set; }
         internal IEntity? Entity { get; private set; }
         internal Property? Property { get; private set; }
+        internal bool IsComputed { get; private set; }
         public FieldResult? Field { get; private set; }
         internal Func<QueryTranslator, string?> FunctionText { get; private set; }
         internal object[]? FunctionArgs { get; private set; }
         private Type? OverridenReturnType { get; set; }
+
+        internal Func<object?, object?>? GetResultConverter(PersistenceProvider provider, Type? targetType)
+        {
+            if (IsComputed || targetType is null)
+                return null;
+            if (Property is not null && (Nullable.GetUnderlyingType(targetType) ?? targetType) == Property.SystemReturnType)
+                return value => provider.ConvertFromStoredType(Property, value);
+            return value => provider.ConvertFromStoredType(targetType, value);
+        }
 
         public virtual NumericResult Count()
         {

@@ -198,8 +198,8 @@ namespace Datastore.Manipulation.Sync
 
             }
             public string NodeType { get; private set; }
-            sealed public override System.String GetKey() { return Entity.Parent.PersistenceProvider.ConvertFromStoredType<System.String>(Uid); }
-            sealed protected override void SetKey(System.String key) { Uid = (string)Entity.Parent.PersistenceProvider.ConvertToStoredType<System.String>(key); base.SetKey(Uid); }
+            sealed public override System.String GetKey() { return Uid; }
+            sealed protected override void SetKey(System.String key) { Uid = key; base.SetKey(key); }
 
             #endregion
             #region Map Data
@@ -210,7 +210,7 @@ namespace Datastore.Manipulation.Sync
                 dictionary.Add("Code",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Code));
                 dictionary.Add("Name",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Name));
                 dictionary.Add("Uid",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Uid));
-                dictionary.Add("LastModifiedOn",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(System.DateTime), LastModifiedOn));
+                dictionary.Add("LastModifiedOn",  Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.RowVersion, LastModifiedOn));
                 return dictionary;
             }
 
@@ -224,7 +224,7 @@ namespace Datastore.Manipulation.Sync
                 if (properties.TryGetValue("Uid", out value))
                     Uid = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
                 if (properties.TryGetValue("LastModifiedOn", out value))
-                    LastModifiedOn = (System.DateTime)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime), value);
+                    LastModifiedOn = (System.DateTime)Entity.Parent.PersistenceProvider.ConvertFromStoredType(Entity.RowVersion, value);
             }
 
             #endregion

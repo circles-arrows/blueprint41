@@ -33,7 +33,8 @@ namespace Blueprint41.Core
             if (key is null)
                 return default;
 
-            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key!.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).FirstOrDefault();
+            object? storedKey = Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.Key!, key);
+            return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key!.Name), new IParameter[] { new KeyParameter(storedKey) }, 0, -1, true).FirstOrDefault();
         }
 
         protected static async Task<TInterface?> LoadAsync(TKey key)
@@ -44,7 +45,8 @@ namespace Blueprint41.Core
             if (key is null)
                 return default;
 
-            var items = await TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key!.Name), new IParameter[] { new KeyParameter(key) }, 0, -1, true).ConfigureAwait(false);
+            object? storedKey = Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.Key!, key);
+            var items = await TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TInterface>(Entity, string.Format("{{0}}.{0} = $key", Entity.Key!.Name), new IParameter[] { new KeyParameter(storedKey) }, 0, -1, true).ConfigureAwait(false);
             return items.FirstOrDefault();
         }
 
@@ -60,14 +62,14 @@ namespace Blueprint41.Core
         protected static TInterface? LoadByProperty(Property property, object? value)
         {
             EnsureStaticFlavor(false);
-            object? storedValue = value is null ? null : Entity.Parent.PersistenceProvider.ConvertToStoredType(value.GetType(), value);
+            object? storedValue = Entity.Parent.PersistenceProvider.ConvertToStoredType(property, value);
             return TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhere<TInterface>(Entity, string.Format("{{0}}.{0} = $key", property.Name), new IParameter[] { new KeyParameter(storedValue) }, 0, -1, true).FirstOrDefault();
         }
 
         protected static async Task<TInterface?> LoadByPropertyAsync(Property property, object? value)
         {
             EnsureStaticFlavor(true);
-            object? storedValue = value is null ? null : Entity.Parent.PersistenceProvider.ConvertToStoredType(value.GetType(), value);
+            object? storedValue = Entity.Parent.PersistenceProvider.ConvertToStoredType(property, value);
             var items = await TransactionBase.RunningTransaction.NodePersistenceProvider.LoadWhereAsync<TInterface>(Entity, string.Format("{{0}}.{0} = $key", property.Name), new IParameter[] { new KeyParameter(storedValue) }, 0, -1, true).ConfigureAwait(false);
             return items.FirstOrDefault();
         }
@@ -95,7 +97,7 @@ namespace Blueprint41.Core
                 return instance;
 
             instance = (TInterface)entity.Activator(flavor);
-            instance.SetKey((TKey)key);
+            instance.SetKey(key);
             OGM ogm = instance as OGM;
 
             Dictionary<string, object?> properties = (Dictionary<string, object?>)node.Properties;

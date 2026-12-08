@@ -43,7 +43,7 @@ namespace <#= Settings.FullCRUDNamespace #>
     foreach (var attr in DALRelation.Properties)
     {
 #>
-            <#= attr.Name #> = (<#= attr.OuterReturnType #>)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(<#= attr.OuterReturnType #>), properties.GetValue("<#= attr.Name #>"));
+            <#= attr.Name #> = (<#= attr.OuterReturnType #>)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["<#= attr.Name #>"], properties.GetValue("<#= attr.Name #>"));
 <#
     }
 #>

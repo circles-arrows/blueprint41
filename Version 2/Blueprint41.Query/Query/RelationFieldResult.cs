@@ -65,6 +65,13 @@ namespace Blueprint41.Query
         internal RelationFieldResult(FieldResult field) : base(field) { }
         public RelationFieldResult(Func<QueryTranslator, string?>? function, object[] arguments, Type type) : base(function, arguments, type) { }
         public RelationFieldResult(AliasResult alias, string? fieldName) : base(alias, fieldName, null, null, typeof(DateTime)) { }
+        public RelationFieldResult(RelationshipProperty property, AliasResult alias) : base(alias, property?.Name, property?.Parent, property, typeof(DateTime))
+        {
+            if (property is null)
+                throw new ArgumentNullException(nameof(property));
+            if (property.SystemReturnType != typeof(DateTime) || property.PropertyType != PropertyType.Attribute)
+                throw new ArgumentException("The relationship property must be a DateTime attribute.", nameof(property));
+        }
         public RelationFieldResult(FieldResult field, Func<QueryTranslator, string?>? function, object[]? arguments = null, Type? type = null) : base(field, function, arguments, type) { }
 
         protected internal override void Compile(CompileState state)
@@ -79,7 +86,7 @@ namespace Blueprint41.Query
 
         public DateTimeResult Coalesce(DateTime value)
         {
-            return new DateTimeResult(this, t => t.FnCoalesce, new object[] { Parameter.Constant(Conversion<DateTime, long>.Convert(value)) });
+            return new DateTimeResult(this, t => t.FnCoalesce, new object[] { Parameter.Constant(value) });
         }
         public DateTimeResult Coalesce(RelationFieldResult value)
         {
@@ -106,7 +113,7 @@ namespace Blueprint41.Query
                 AliasName = aliasName
             };
 
-            alias = new RelationFieldResult(aliasResult, null);
+            alias = new RelationFieldResult(aliasResult, (string?)null);
             return this.As(aliasName);
         }
         AsResult IResult.As<T>(string aliasName, out T alias)

@@ -132,6 +132,7 @@ namespace Blueprint41
         private bool executed = false; // true when all scripts finished executing
         private bool didUpgradeDataStore = false; // true when "Execute(true)"
         private bool datamigration = false;
+        private readonly HashSet<Property> propertiesAddedInCurrentUpgradeScript = new HashSet<Property>();
 
         internal List<UpgradeScript> GetUpgradeScripts(MethodInfo? unitTestScript)
         {
@@ -343,6 +344,7 @@ namespace Blueprint41
 
         private void RunScriptChecked(UpgradeScript script)
         {
+            propertiesAddedInCurrentUpgradeScript.Clear();
             try
             {
                 IsRunningUpgradeScript = true;
@@ -373,7 +375,19 @@ namespace Blueprint41
             finally
             {
                 IsRunningUpgradeScript = false;
+                propertiesAddedInCurrentUpgradeScript.Clear();
             }
+        }
+
+        internal void RecordPropertyAddedInCurrentUpgradeScript(Property property)
+        {
+            if (IsRunningUpgradeScript)
+                propertiesAddedInCurrentUpgradeScript.Add(property);
+        }
+
+        internal bool WasPropertyAddedInCurrentUpgradeScript(Property property)
+        {
+            return propertiesAddedInCurrentUpgradeScript.Contains(property);
         }
 
         /// <summary>
@@ -447,6 +461,18 @@ namespace Blueprint41
         /// The refactor actions
         /// </summary>
         protected IRefactorGlobal Refactor { get { return this; } }
+
+        void IRefactorGlobal.RegisterStorageConversion(StorageConversion conversion)
+        {
+            EnsureSchemaMigration();
+            if (!IsRunningUpgradeScript)
+                throw new InvalidOperationException("Storage conversions can only be registered inside an upgrade script.");
+
+            if (conversion is null)
+                throw new ArgumentNullException(nameof(conversion));
+
+            PersistenceProvider.RegisterStorageConversion(conversion);
+        }
 
         /// <summary>
         /// (Re-)Create FunctionalId definitions in the database and set the initial seed to the max value found in the database.
