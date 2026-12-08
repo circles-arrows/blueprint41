@@ -80,7 +80,7 @@ A code generator turns the model into C# source code:
   - **Async** (asynchronous API, e.g. `await Person.LoadAsync(uid)`, `await person.AddActedInMovieAsync(movie)`).
 - **Query classes** (nodes, aliases and relationships) used by the type-safe Cypher query builder.
 
-Because the code is generated from the model, the compiler tells you which code is affected when the model changes. Each flavor exposes only its own static loading and query methods. For an abstract entity such as `Document`, the separate generated `Document` class provides those static methods; concrete entities implement `IDocument` and the loaders return that interface.
+Because the code is generated from the model, the compiler tells you which code is affected when the model changes. Each flavor exposes only its own static loading and query methods. For an abstract entity such as `Document`, the separate generated `Document` class provides those static methods; concrete entities implement `IDocument` and the loaders return that interface. Regenerate entity classes when updating to the self-typed `Data<TSelf, TKey>` base class.
 
 Generated entities have a concise `ToString()` showing their type, key and selected display property without loading data. The expanded debugger view shows persistence state, in-memory properties and relationship snapshots; an unloaded relationship is not an empty one. Entities are transaction-bound and are not supported serialization targets; use explicit DTOs when serializing data.
 

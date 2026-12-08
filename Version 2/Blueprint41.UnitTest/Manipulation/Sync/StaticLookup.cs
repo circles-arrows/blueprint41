@@ -174,7 +174,7 @@ namespace Datastore.Manipulation.Sync
 
         #region Inner Data
 
-        public class StaticLookupData : Data<System.String>
+        public class StaticLookupData : Data<StaticLookupData, System.String>
         {
             public StaticLookupData()
             {
@@ -207,10 +207,10 @@ namespace Datastore.Manipulation.Sync
             sealed public override IDictionary<string, object> MapTo()
             {
                 IDictionary<string, object> dictionary = new Dictionary<string, object>();
-                dictionary.Add("Code",  Code);
-                dictionary.Add("Name",  Name);
-                dictionary.Add("Uid",  Uid);
-                dictionary.Add("LastModifiedOn",  Conversion<System.DateTime, long>.Convert(LastModifiedOn));
+                dictionary.Add("Code",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Code));
+                dictionary.Add("Name",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Name));
+                dictionary.Add("Uid",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Uid));
+                dictionary.Add("LastModifiedOn",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(System.DateTime), LastModifiedOn));
                 return dictionary;
             }
 
@@ -218,13 +218,13 @@ namespace Datastore.Manipulation.Sync
             {
                 object value;
                 if (properties.TryGetValue("Code", out value))
-                    Code = (string)value;
+                    Code = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
                 if (properties.TryGetValue("Name", out value))
-                    Name = (string)value;
+                    Name = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
                 if (properties.TryGetValue("Uid", out value))
-                    Uid = (string)value;
+                    Uid = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
                 if (properties.TryGetValue("LastModifiedOn", out value))
-                    LastModifiedOn = Conversion<long, System.DateTime>.Convert((long)value);
+                    LastModifiedOn = (System.DateTime)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime), value);
             }
 
             #endregion

@@ -401,7 +401,7 @@ if (!DALModel.IsAbstract)
 
         #region Inner Data
 
-        public class <#= DALModel.ClassName #>Data : Data<<#= DALModel.Key.SystemReturnType #>>
+        public class <#= DALModel.ClassName #>Data : Data<<#= DALModel.ClassName #>Data, <#= DALModel.Key.SystemReturnType #>>
         {
             public <#= DALModel.ClassName #>Data()
             {
@@ -506,19 +506,10 @@ if (!DALModel.IsAbstract)
                         value = "null";
                         issues.Add(attr.Name, new MappingIssue(attr.Name) { ReturnType = attr.SystemReturnType, IsNullable = attr.Nullable });
                     }
-                    else if (!mapping.NeedsConversion)
-                    {
-                        if(attr.Nullable && attr.SystemReturnType.IsValueType)
-                            value = attr.Name;
-                        else
-                            value = attr.Name;
-                    }
                     else
                     {
-                        if(attr.Nullable && attr.SystemReturnType.IsValueType)
-                            value = string.Concat("Conversion<", mapping.ReturnType.ToCSharp(true), ", ", mapping.PersistedType.ToCSharp(true), ">.Convert(", attr.Name,")");
-                        else
-                            value = string.Concat("Conversion<", mapping.ReturnType.ToCSharp(false), ", ", mapping.PersistedType.ToCSharp(false), ">.Convert(", attr.Name, ")");
+                        string type = mapping.ReturnType.ToCSharp(attr.Nullable && attr.SystemReturnType.IsValueType);
+                        value = string.Concat("Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(", type, "), ", attr.Name, ")");
                     }
 
 #>
@@ -550,10 +541,8 @@ if (!DALModel.IsAbstract)
                         if (!issues.ContainsKey(attr.Name))
                             issues.Add(attr.Name, new MappingIssue(attr.Name) { ReturnType = attr.SystemReturnType, IsNullable = attr.Nullable });
                     }
-                    else if (!mapping.NeedsConversion)
-                        value = string.Concat("(", attr.InnerReturnType, ")value;");
                     else
-                        value = string.Concat("Conversion<", mapping.PersistedType.ToCSharp(), ", ", mapping.ReturnType.ToCSharp(), ">.Convert((", mapping.PersistedType.ToCSharp(), ")value);");
+                        value = string.Concat("(", attr.InnerReturnType, ")Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(", attr.InnerReturnType, "), value);");
 #>
                 if (properties.TryGetValue("<#= attr.Name #>", out value))
                     <#= attr.Name #> = <#= value #>

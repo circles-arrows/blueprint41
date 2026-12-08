@@ -416,7 +416,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void SetInnerData<TWrapper, TData, TKey>(OGM<TWrapper, TData, TKey> entity, TData data)
             where TWrapper : OGM<TWrapper, TData, TKey>, new()
-            where TData : Data<TKey>, new()
+            where TData : Data<TData, TKey>, new()
         {
             typeof(OGM<TWrapper, TData, TKey>).GetField("innerData", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(entity, data);
         }

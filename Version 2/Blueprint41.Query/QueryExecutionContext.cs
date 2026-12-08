@@ -61,14 +61,7 @@ namespace Blueprint41
                 throw new InvalidOperationException("Blocking query execution is not allowed inside an async transaction. Use ExecuteAsync instead.");
 
             List<dynamic> items = new List<dynamic>();
-            Dictionary<string, object?> parameters = new Dictionary<string, object?>(QueryParameters.Count);
-            foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
-            {
-                if (queryParameter.Value.value is null)
-                    parameters.Add(queryParameter.Key, null);
-                else
-                    parameters.Add(queryParameter.Key, transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
-            }
+            Dictionary<string, object?> parameters = ((IQueryExecutionContext)this).GetParameters();
 
             ResultCursor? result = TransactionBase.Run(CompiledQuery.QueryText, parameters);
             if (result is not null)
@@ -174,14 +167,7 @@ namespace Blueprint41
                 throw new InvalidOperationException("Async query execution is not allowed inside a blocking transaction. Use Execute instead.");
 
             List<dynamic> items = new List<dynamic>();
-            Dictionary<string, object?> parameters = new Dictionary<string, object?>(QueryParameters.Count);
-            foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
-            {
-                if (queryParameter.Value.value is null)
-                    parameters.Add(queryParameter.Key, null);
-                else
-                    parameters.Add(queryParameter.Key, transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
-            }
+            Dictionary<string, object?> parameters = ((IQueryExecutionContext)this).GetParameters();
 
             AsyncResultCursor? result = await TransactionBase.RunAsync(CompiledQuery.QueryText, parameters);
             if (result is not null)
@@ -288,22 +274,13 @@ namespace Blueprint41
         Dictionary<string, object?> IQueryExecutionContext.GetParameters() => QueryParameters.ToDictionary(item => item.Key, item => item.Value.value);
         public override string ToString()
         {
-            TransactionBase transaction = TransactionBase.RunningTransaction;
             string cypherQuery = CompiledQuery.QueryText;
             Dictionary<string, object?> parameterValues = new Dictionary<string, object?>();
 
             foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
             {
-                if (queryParameter.Value.value is null)
-                {
-                    parameterValues.Add(string.Format("{{{0}}}", queryParameter.Key), null);
-                    parameterValues.Add(string.Format("${0}", queryParameter.Key), null);
-                }
-                else
-                {
-                    parameterValues.Add(string.Format("{{{0}}}", queryParameter.Key), transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
-                    parameterValues.Add(string.Format("${0}", queryParameter.Key), transaction.PersistenceProvider.ConvertToStoredType(queryParameter.Value.GetType(), queryParameter.Value.value));
-                }
+                parameterValues.Add(string.Format("{{{0}}}", queryParameter.Key), queryParameter.Value.value);
+                parameterValues.Add(string.Format("${0}", queryParameter.Key), queryParameter.Value.value);
             }
 
             foreach (KeyValuePair<string, object?> queryParam in parameterValues.OrderByDescending(item => item.Key.Length))

@@ -205,7 +205,7 @@ For each unique non-key string property, both entity flavors generate `StaticDat
 
 Conversion registration is currently process-wide: built-in and generated collection converters are registered directly, and applications explicitly register custom directional converters at startup before any conversion is used. Duplicate pairs and late registrations throw so cached conversions cannot become inconsistent. There is no assembly-attribute discovery.
 
-`StorageConversion` and `StorageConversion<TModel, TStorage>` define a paired conversion contract, with built-in implementations for `DateTime`/`long`, `decimal`/`long` and `Guid`/`string`. Their object-based methods propagate null; non-null values must have the declared input type. The built-ins invoke shared conversion algorithms directly without using the process-wide registry. These types are not yet wired into model registration or persistence, so they do not change the process-wide behavior described above. Provider generic conversion methods use the selected provider's directional caches rather than static per-type caches. Model-scoped, opt-in storage conversion remains in progress.
+`StorageConversion` and `StorageConversion<TModel, TStorage>` define a paired conversion contract, with built-in implementations for `DateTime`/`long`, `decimal`/`long` and `Guid`/`string`. Their object-based methods propagate null; non-null values must have the declared input type. The built-ins invoke shared conversion algorithms directly without using the process-wide registry. These types are not yet wired into model registration or persistence, so they do not change the process-wide behavior described above. Provider generic conversion methods use the selected provider's directional caches rather than static per-type caches. Generated entity mappings and reflective entity accessors use the owning provider; query execution reuses parameter values converted on assignment. Model-scoped, opt-in storage conversion remains in progress.
 
 A provider without a URI is a "void provider": it allows using the model (e.g. for code generation) without a database.
 
@@ -249,7 +249,7 @@ A `Session` has no explicit database transaction. Both implement `IStatementRunn
 
 ### 3.7 Entities (OGM) and flavors
 
-**Mental model:** A generated entity is a thin, typed wrapper (`Person`) around a data bag (`Person.PersonData : Data<TKey>`). The wrapper tracks a `PersistenceState` (New, HasUid, Loaded, LoadedAndChanged, Delete, ...). Property getters call `LazyGet()` (load when only the key is known) and setters call `LazySet(...)` (mark changed, record change). Saving is not done by the entity itself: the transaction calls `Save()` on flush.
+**Mental model:** A generated entity is a thin, typed wrapper (`Person`) around a data bag (`Person.PersonData : Data<Person.PersonData, TKey>`). The wrapper tracks a `PersistenceState` (New, HasUid, Loaded, LoadedAndChanged, Delete, ...). Property getters call `LazyGet()` (load when only the key is known) and setters call `LazySet(...)` (mark changed, record change). Saving is not done by the entity itself: the transaction calls `Save()` on flush. Each generated data type is unique to its entity and flavor; its static reflected-property cache belongs to that type and uses the entity's provider. Regenerate entity classes after updating the runtime to the self-typed data contract.
 
 Every entity is generated in a **flavor**:
 - **Blocking**: synchronous API. Lazy loading of properties and relationship collections on first access.
@@ -276,7 +276,7 @@ Relationship properties are exposed as:
 | `Core\OGM` (interface), `Core\OgmClass` | Contract every entity implements; flavor checks (`EnsureFlavor`). |
 | `Core\OGMImpl`, `Core\OGM<TWrapper,TKey>`, `Core\OGM<TWrapper,TData,TKey>` | Base for concrete entities: static `Load[Async]`, `GetAll`, `LoadWhere`, `Search`, `Map`, `LazyGet/LazySet[Async]`. |
 | `Core\OGMAbstractImpl<TSelf,TInterface,TKey>` | Base for abstract entities / interfaces. |
-| `Core\Data`, `Core\Data<TKey>`, `Core\UnidentifiedPropertyCollection` | Data bag, mapping to/from stored properties, dynamic extra properties. |
+| `Core\Data`, `Core\Data<TSelf,TKey>`, `Core\UnidentifiedPropertyCollection` | Data bag, mapping to/from stored properties, dynamic extra properties. |
 | `Core\PersistenceState`, `Core\EntityFlavor` | Entity lifecycle and flavor. |
 | `Core\EntityCollectionBase`, `EntityCollectionBase<T>`, `EntityCollection<T>`, `EntityTimeCollection<T>` | Blocking relationship collections. |
 | `Core\EntityCollectionAsyncBase`, `EntityCollectionAsyncBase<T>`, `EntityCollectionAsync<T>`, `EntityTimeCollectionAsync<T>` | Async relationship collections. |

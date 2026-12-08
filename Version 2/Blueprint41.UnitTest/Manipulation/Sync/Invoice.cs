@@ -147,7 +147,7 @@ namespace Datastore.Manipulation.Sync
 
         #region Inner Data
 
-        public class InvoiceData : Data<System.String>
+        public class InvoiceData : Data<InvoiceData, System.String>
         {
             public InvoiceData()
             {
@@ -179,9 +179,9 @@ namespace Datastore.Manipulation.Sync
             sealed public override IDictionary<string, object> MapTo()
             {
                 IDictionary<string, object> dictionary = new Dictionary<string, object>();
-                dictionary.Add("Title",  Title);
-                dictionary.Add("Uid",  Uid);
-                dictionary.Add("LastModifiedOn",  Conversion<System.DateTime, long>.Convert(LastModifiedOn));
+                dictionary.Add("Title",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Title));
+                dictionary.Add("Uid",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Uid));
+                dictionary.Add("LastModifiedOn",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(System.DateTime), LastModifiedOn));
                 return dictionary;
             }
 
@@ -189,11 +189,11 @@ namespace Datastore.Manipulation.Sync
             {
                 object value;
                 if (properties.TryGetValue("Title", out value))
-                    Title = (string)value;
+                    Title = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
                 if (properties.TryGetValue("Uid", out value))
-                    Uid = (string)value;
+                    Uid = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
                 if (properties.TryGetValue("LastModifiedOn", out value))
-                    LastModifiedOn = Conversion<long, System.DateTime>.Convert((long)value);
+                    LastModifiedOn = (System.DateTime)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime), value);
             }
 
             #endregion

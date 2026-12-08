@@ -502,7 +502,7 @@ namespace Blueprint41.Core
 
     public abstract class OGM<TWrapper, TData, TKey> : OGM<TWrapper, TKey>, IInnerData<TData>
         where TWrapper : OGM<TWrapper, TData, TKey>, new()
-        where TData : Data<TKey>, new()
+        where TData : Data<TData, TKey>, new()
     {
         protected OGM() : base()
         {

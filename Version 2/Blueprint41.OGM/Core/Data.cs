@@ -36,34 +36,7 @@ namespace Blueprint41.Core
             }
         }
 
-        private static AtomicDictionary<string, Dictionary<string, PropertyDetail>> s_PropertyDetails = new AtomicDictionary<string, Dictionary<string, Data.PropertyDetail>>();
-        protected Dictionary<string, PropertyDetail> PropertyDetails
-        {
-            get
-            {
-                PersistenceProvider factory = TransactionBase.RunningTransaction.PersistenceProvider;
-
-                Entity entity = Wrapper.GetEntity();
-                
-                return s_PropertyDetails.TryGetOrAdd(entity.Name, key =>
-                {
-                    Dictionary<string, PropertyDetail> details = new Dictionary<string, PropertyDetail>();
-
-                    PropertyInfo[] infos = this.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-                    foreach (Property property in entity.GetPropertiesOfBaseTypesAndSelf())
-                    {
-                        PropertyInfo? info = infos.FirstOrDefault(item => item.Name == property.Name);
-                        if (info is null)
-                            throw new MissingFieldException("The field {0} does not exist, please regenerate the data access classes.");
-
-                        if (!typeof(EntityCollectionBase).IsAssignableFrom(info.PropertyType) && !typeof(OGM).IsAssignableFrom(info.PropertyType))
-                            details.Add(info.Name, new PropertyDetail(factory.SupportedTypeMappings, info));
-                    }
-
-                    return details;
-                });
-            }
-        }
+        protected abstract Dictionary<string, PropertyDetail> PropertyDetails { get; }
 
         public virtual void MapFrom(IReadOnlyDictionary<string, object?> properties)
         {
@@ -95,7 +68,7 @@ namespace Blueprint41.Core
                 object? value = info.GetValue(this);
                 if (value is not null)
                 {
-                    dictionary.Add(info.PropertyName, info.GetValue(this));
+                    dictionary.Add(info.PropertyName, value);
                 }
             }
 
@@ -134,13 +107,15 @@ namespace Blueprint41.Core
 
         protected class PropertyDetail
         {
-            internal PropertyDetail(IEnumerable<TypeMapping> supportedTypeMappings, PropertyInfo info)
+            internal PropertyDetail(PersistenceProvider provider, PropertyInfo info)
             {
                 PropertyName = info.Name;
-                Mapping = supportedTypeMappings.FirstOrDefault(item => item.ReturnType == info.PropertyType) ?? throw new InvalidOperationException();
+                Mapping = provider.SupportedTypeMappings.FirstOrDefault(item => item.ReturnType == info.PropertyType) ?? throw new InvalidOperationException();
 
-                GetValue = BuildGetAccessor(info);
-                SetValue = BuildSetAccessor(info);
+                Func<Data, object?> getValue = BuildGetAccessor(info);
+                Action<Data, object?> setValue = BuildSetAccessor(info);
+                GetValue = data => provider.ConvertToStoredType(info.PropertyType, getValue(data));
+                SetValue = (data, value) => setValue(data, provider.ConvertFromStoredType(info.PropertyType, value));
             }
 
             public Func<Data, object?> GetValue;
@@ -160,10 +135,7 @@ namespace Blueprint41.Core
                 var instance = Expression.Parameter(typeof(Data), "i");
                 var cast = Expression.TypeAs(instance, propertyInfo.DeclaringType!);
                 var property = Expression.Property(cast, propertyInfo);
-                var convertedValue = Mapping.NeedsConversion ?
-                                        (Expression)Expression.Call(Mapping.GetGetConverter(), property) :
-                                        (Expression)property;
-                var value = Expression.TypeAs(convertedValue, typeof(object));
+                var value = Expression.TypeAs(property, typeof(object));
 
                 return (Func<Data, object?>)Expression.Lambda(value, instance).Compile();
             }
@@ -179,18 +151,14 @@ namespace Blueprint41.Core
 
                 var obj = Expression.Parameter(typeof(Data), "o");
                 var value = Expression.Parameter(typeof(object));
-                var valueTypesafe = Expression.Convert(value, Mapping.PersistedType);
-
-                var valueWithConversion = Mapping.NeedsConversion ?
-                                            (Expression)Expression.Call(Mapping.GetSetConverter(), valueTypesafe) :
-                                            (Expression)valueTypesafe;
+                var valueTypesafe = Expression.Convert(value, propertyInfo.PropertyType);
 
                 Expression<Action<Data, object?>> expr =
                     Expression.Lambda<Action<Data, object?>>(
                         Expression.Call(
                             Expression.Convert(obj, method.DeclaringType!),
                             method,
-                            valueWithConversion),
+                            valueTypesafe),
                         obj,
                         value);
 
