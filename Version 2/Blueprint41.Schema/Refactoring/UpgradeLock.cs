@@ -225,7 +225,9 @@ namespace Blueprint41.Refactoring
             return message.IndexOf("serialization error", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    message.IndexOf("conflicting transactions", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    message.IndexOf("would form this deadlock", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   message.IndexOf("deadlock detected", StringComparison.OrdinalIgnoreCase) >= 0;
+                   message.IndexOf("deadlock detected", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   (message.IndexOf("can't acquire", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    message.IndexOf("holders of that lock are waiting", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private string Change(string operation)
@@ -251,9 +253,9 @@ namespace Blueprint41.Refactoring
                             transaction.Run("MATCH (n:BP41DbUpgradeLock {key: $key}) SET n.guard = coalesce(n.guard, 0) + 1 RETURN n.guard", parameters).Consume();
 
                             string clock = model.PersistenceProvider.IsNeo4j ? "datetime.realtime().epochMillis" : "timestamp()";
-                            string query = """
+                            string query = $$"""
                                 MATCH (n:BP41DbUpgradeLock {key: $key})
-                                WITH n, " + clock + @" AS now
+                                WITH n, {{clock}} AS now
                                 WITH n, now, CASE
                                     WHEN $operation = 'renew' AND n.owner = $owner THEN 'acquired'
                                     WHEN $operation = 'complete' AND n.owner = $owner THEN 'completed'

@@ -68,6 +68,17 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
 
         [Test]
+        public void Neo4jLockCycleIsRecognizedAsRetryableConflict()
+        {
+            Type type = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", throwOnError: true)!;
+            var isConflict = type.GetMethod("IsConflict", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+            var cycle = new InvalidOperationException("ForsetiClient can't acquire ExclusiveLock on NODE because holders of that lock are waiting for ForsetiClient.");
+            var other = new InvalidOperationException("can't acquire a lock because access was denied");
+            Assert.That(isConflict.Invoke(null, new object[] { cycle }), Is.True);
+            Assert.That(isConflict.Invoke(null, new object[] { other }), Is.False);
+        }
+
+        [Test]
         public void ExecutingAnotherInstanceDoesNotMarkRegisteredModelExecuted()
         {
             MockModel registered = Connect<MockModel>(teardown: false);
@@ -155,6 +166,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             scriptRuns = 0;
             MockModel owner = Connect<MockModel>(teardown: false);
             MockModel waiter = Connect<MockModel>(teardown: false);
+            waiter.PersistenceProvider.AdvancedConfig!.UpgradeLockWaitTimeout = TimeSpan.FromSeconds(10);
             Task ownerTask = Task.Run(() => ExecuteScript(owner));
             try
             {
