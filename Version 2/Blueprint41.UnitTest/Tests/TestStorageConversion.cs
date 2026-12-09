@@ -436,6 +436,28 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void ReflectedPropertyUsesPropertyOnlyStorageConversion()
+        {
+            var model = new MockModel();
+            Property property = model.Entities.New("Example")
+                .AddProperty("LastModifiedOn", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion())
+                .Properties["LastModifiedOn"];
+            Assert.That(model.PersistenceProvider.GetStoredType(typeof(DateTime)), Is.Null);
+            Type detailType = typeof(Data).GetNestedType("PropertyDetail", BindingFlags.NonPublic)!;
+            PropertyInfo info = typeof(Datastore.Manipulation.Sync.Person.PersonData).GetProperty("LastModifiedOn")!;
+            object detail = Activator.CreateInstance(detailType, BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { model.PersistenceProvider, property, info }, null)!;
+            var get = (Func<Data, object?>)detailType.GetField("GetValue")!.GetValue(detail)!;
+            var set = (Action<Data, object?>)detailType.GetField("SetValue")!.GetValue(detail)!;
+            var data = new Datastore.Manipulation.Sync.Person.PersonData();
+            var date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+            string stored = date.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+
+            set(data, stored);
+            Assert.That(data.LastModifiedOn, Is.EqualTo(date));
+            Assert.That(get(data), Is.EqualTo(stored));
+        }
+
+        [Test]
         public void ReflectedPropertyDetailsAreSharedOnlyWithinEachGeneratedDataType()
         {
             var person = new Datastore.Manipulation.Sync.Person.PersonData { Name = "Ada", LastModifiedOn = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc) };
@@ -648,16 +670,17 @@ namespace Blueprint41.UnitTest.Tests
         public void QueryParametersRetainTheirStoredValuesForExecutionAndDisplay()
         {
             var compiled = (CompiledQueryInfo)FormatterServices.GetUninitializedObject(typeof(CompiledQueryInfo));
-            typeof(CompiledQueryInfo).GetProperty(nameof(CompiledQueryInfo.QueryText))!.SetValue(compiled, "RETURN $date, {date}, $missing");
+            typeof(CompiledQueryInfo).GetProperty(nameof(CompiledQueryInfo.QueryText))!.SetValue(compiled, "RETURN {date: $date}, $dateLong, $missing");
             var context = (QueryExecutionContext)FormatterServices.GetUninitializedObject(typeof(QueryExecutionContext));
             context.CompiledQuery = compiled;
             typeof(QueryExecutionContext).GetProperty("QueryParameters", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(context,
-                new Dictionary<string, (object? value, bool isConstant)> { ["date"] = (1577934245000L, true), ["missing"] = (null, false) });
+                new Dictionary<string, (object? value, bool isConstant)> { ["date"] = (1577934245000L, true), ["dateLong"] = (42L, false), ["missing"] = (null, false) });
 
             Dictionary<string, object?> parameters = ((IQueryExecutionContext)context).GetParameters();
             Assert.That(parameters["date"], Is.TypeOf<long>().And.EqualTo(1577934245000L));
+            Assert.That(parameters["dateLong"], Is.EqualTo(42L));
             Assert.That(parameters["missing"], Is.Null);
-            Assert.That(context.ToString(), Is.EqualTo("RETURN 1577934245000, 1577934245000, $missing"));
+            Assert.That(context.ToString(), Is.EqualTo("RETURN {date: 1577934245000}, 42, $missing"));
         }
 
         [Test]
@@ -886,6 +909,14 @@ namespace Blueprint41.UnitTest.Tests
                 Assert.That(((IQueryExecutionContext)context).GetParameters()["name"], Is.EqualTo("stored:Grace"));
                 Assert.That(((IQueryExecutionContext)context).GetParameters()["names"], Is.EqualTo(new[] { "stored:Ada", "stored:Grace" }));
                 Assert.Throws<ArgumentException>(() => context.SetParameter("name", new Uri("https://example.test/mismatched")));
+
+                var constantQuery = Cypher.Match(Datastore.Query.Node.Person.Alias(out var constantPerson))
+                    .Where(constantPerson.Name == "Ada").Return(constantPerson.Name).Compile();
+                CompiledQueryInfo compiledConstant = constantQuery.Query.CompiledQuery!;
+                Parameter constant = compiledConstant.ConstantValues.Single();
+                Assert.That(compiledConstant.QueryText, Does.Contain("$" + constant.Name));
+                Assert.That(compiledConstant.ToString(), Is.EqualTo(compiledConstant.QueryText.Replace("$" + constant.Name, "'stored:Ada'")));
+                Assert.That(constantQuery.GetExecutionContext().ToString(), Is.EqualTo(compiledConstant.ToString()));
 
                 Property rowVersion = model.Entities["Person"].RowVersion!;
                 var id = new DateTimeResult(person, rowVersion.Name, model.Entities["Person"], rowVersion);

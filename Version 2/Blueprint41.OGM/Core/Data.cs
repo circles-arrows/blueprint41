@@ -110,7 +110,7 @@ namespace Blueprint41.Core
             internal PropertyDetail(PersistenceProvider provider, Property property, PropertyInfo info)
             {
                 PropertyName = info.Name;
-                if (!property.IsRowVersion && provider.GetStoredType(info.PropertyType) is null)
+                if (provider.GetStoredType(property) is null)
                     throw new NotSupportedException($"The property type '{info.PropertyType.Name}' is not supported by the storage provider.");
 
                 Func<Data, object?> getValue = BuildGetAccessor(info);

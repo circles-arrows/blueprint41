@@ -276,7 +276,6 @@ namespace Blueprint41
 
             foreach (KeyValuePair<string, (object? value, bool isConstant)> queryParameter in QueryParameters)
             {
-                parameterValues.Add(string.Format("{{{0}}}", queryParameter.Key), queryParameter.Value.value);
                 parameterValues.Add(string.Format("${0}", queryParameter.Key), queryParameter.Value.value);
             }
 
