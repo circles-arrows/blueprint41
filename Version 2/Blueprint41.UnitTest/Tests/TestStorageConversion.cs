@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using Blueprint41.Core;
@@ -31,6 +32,42 @@ namespace Blueprint41.UnitTest.Tests
                     throw new FormatException("The stored value does not have the expected prefix.");
                 return value.Substring("stored:".Length);
             }
+        }
+
+        internal sealed class DateTimeToStringStorageConversion : StorageConversion<DateTime, string>
+        {
+            public override string ToStorage(DateTime value) => value.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+            public override DateTime FromStorage(string value) => DateTime.Parse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind);
+        }
+
+        [Test]
+        public void BuiltInStorageConversionsAreOptInAndUseV1Helper()
+        {
+            var model = new MockModel();
+            var provider = model.PersistenceProvider;
+            DateTime date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+            Guid guid = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
+
+            Assert.That(provider.GetStoredType(typeof(DateTime)), Is.Null);
+            Assert.That(provider.GetStoredType(typeof(decimal)), Is.Null);
+            Assert.That(provider.GetStoredType(typeof(Guid)), Is.Null);
+            Assert.That(model.PersistenceProvider.SupportedTypeMappings.Any(item => item.ReturnType == typeof(DateTime)), Is.False);
+            Assert.That(model.PersistenceProvider.SupportedTypeMappings.Any(item => item.ReturnType == typeof(decimal)), Is.False);
+            Assert.That(model.PersistenceProvider.SupportedTypeMappings.Any(item => item.ReturnType == typeof(Guid)), Is.False);
+            Assert.That(model.PersistenceProvider.QueryTypeMappings.Any(item => item.ReturnType == typeof(DateTime)), Is.True);
+            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(date));
+            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(12.5m));
+            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(guid));
+
+            RunScript(model, () => ((IRefactorGlobal)model).UseV1Conversions());
+
+            Assert.That(provider.ConvertToStoredType(date), Is.EqualTo(1577934245000L));
+            Assert.That(provider.ConvertFromStoredType<DateTime>(1577934245000L), Is.EqualTo(date));
+            Assert.That(provider.ConvertToStoredType(12.5m), Is.EqualTo(1250000000L));
+            Assert.That(provider.ConvertToStoredType(guid), Is.EqualTo(guid.ToString("B")));
+            Assert.That(provider.ConvertFromStoredType<Guid>(guid.ToString("B")), Is.EqualTo(guid));
+            Assert.That(model.PersistenceProvider.SupportedTypeMappings.Single(item => item.ReturnType == typeof(DateTime)).PersistedType, Is.EqualTo(typeof(long)));
+            Assert.That(model.PersistenceProvider.SupportedTypeMappings.Single(item => item.ReturnType == typeof(Guid)).PersistedType, Is.EqualTo(typeof(string)));
         }
 
         [Test]
@@ -88,9 +125,9 @@ namespace Blueprint41.UnitTest.Tests
 
             Assert.That(first.ConvertToStoredType(date), Is.EqualTo(1577934245000L));
             Assert.That(first.ConvertFromStoredType<DateTime>(1577934245000L), Is.EqualTo(date));
-            Assert.That(second.ConvertToStoredType(date), Is.EqualTo(date));
+            Assert.Throws<NotSupportedException>(() => second.ConvertToStoredType(date));
             Assert.That(first.GetStoredType(typeof(DateTime?)), Is.EqualTo(typeof(long?)));
-            Assert.That(second.GetStoredType(typeof(DateTime?)), Is.EqualTo(typeof(DateTime?)));
+            Assert.That(second.GetStoredType(typeof(DateTime?)), Is.Null);
             Assert.That(first.ConvertToStoredType<DateTime?>(null), Is.Null);
             Assert.That(first.ConvertFromStoredType<DateTime?>(null), Is.Null);
             Assert.That(first.ConvertToStoredType(values), Is.EqualTo(new object?[] { 1577934245000L, null }));
@@ -218,7 +255,7 @@ namespace Blueprint41.UnitTest.Tests
                 .SetInProperty("Connections", PropertyType.Collection)
                 .AddProperty("StartDate", typeof(Guid));
             Guid value = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
-            Assert.That(model.PersistenceProvider.ConvertToStoredType(relationship.Properties["StartDate"], value), Is.EqualTo(value.ToString("B")));
+            Assert.Throws<NotSupportedException>(() => model.PersistenceProvider.ConvertToStoredType(relationship.Properties["StartDate"], value));
             MethodInfo register = typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!;
             Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }));
             Assert.That(model.PersistenceProvider.GetStoredType(relationship.Properties["StartDate"]), Is.EqualTo(typeof(string)));
@@ -255,12 +292,13 @@ namespace Blueprint41.UnitTest.Tests
                 .GetProperty("ConvertFromStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
             toCache[typeof(DateTime?)] = null;
             fromCache[typeof(DateTime?)] = null;
+            RegisterStorageConversion(second, new DateTimeToLongStorageConversion());
             DateTime date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
             var values = new List<DateTime?> { date, null };
 
-            Assert.That(first.ConvertToStoredType(values), Is.EqualTo(new object?[] { date, null }));
+            Assert.Throws<NotSupportedException>(() => first.ConvertToStoredType(values));
             Assert.That(second.ConvertToStoredType(values), Is.EqualTo(new object?[] { 1577934245000L, null }));
-            Assert.That(first.ConvertFromStoredType<List<DateTime?>>(new List<object?> { date, null }), Is.EqualTo(values));
+            Assert.Throws<NotSupportedException>(() => first.ConvertFromStoredType<List<DateTime?>>(new List<object?> { date, null }));
             Assert.That(second.ConvertFromStoredType<List<DateTime?>>(new List<object?> { 1577934245000L, null }), Is.EqualTo(values));
             Assert.That(first.ConvertToStoredType<List<DateTime?>>(null!), Is.Null);
             Assert.That(second.ConvertFromStoredType<List<DateTime?>>(null), Is.Null);
@@ -279,15 +317,15 @@ namespace Blueprint41.UnitTest.Tests
                 .GetProperty("ConvertFromStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
             toCache[typeof(Guid)] = null;
             fromCache[typeof(Guid)] = null;
+            RegisterStorageConversion(second, new GuidToStringStorageConversion());
             Guid key = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
             var values = new Dictionary<Guid, int> { [key] = 42 };
 
-            string firstStored = (string)first.ConvertToStoredType(values)!;
+            Assert.Throws<NotSupportedException>(() => first.ConvertToStoredType(values));
             string secondStored = (string)second.ConvertToStoredType(values)!;
-            Assert.That(firstStored, Does.Contain(key.ToString("D")));
             Assert.That(secondStored, Does.Contain(key.ToString("B")));
             Assert.That(secondStored, Is.EqualTo(Conversion<Dictionary<Guid, int>, string>.Convert(values)));
-            Assert.That(first.ConvertFromStoredType<Dictionary<Guid, int>>(firstStored), Is.EqualTo(values));
+            Assert.Throws<NotSupportedException>(() => first.ConvertFromStoredType<Dictionary<Guid, int>>(secondStored));
             Assert.That(second.ConvertFromStoredType<Dictionary<Guid, int>>(secondStored), Is.EqualTo(values));
         }
 
@@ -302,17 +340,18 @@ namespace Blueprint41.UnitTest.Tests
                 .GetProperty("ConvertFromStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
             toCache[typeof(DateTime?)] = null;
             fromCache[typeof(DateTime?)] = null;
+            RegisterStorageConversion(second, new DateTimeToLongStorageConversion());
             DateTime date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
             var values = new Dictionary<string, DateTime?> { ["date"] = date, ["missing"] = null };
 
-            string firstStored = (string)first.ConvertToStoredType(values)!;
+            Assert.Throws<NotSupportedException>(() => first.ConvertToStoredType(values));
             string secondStored = (string)second.ConvertToStoredType(values)!;
-            Assert.That(firstStored, Does.Contain("2020-01-02T03:04:05Z"));
             Assert.That(secondStored, Is.EqualTo(Conversion<Dictionary<string, DateTime?>, string>.Convert(values)));
-            Assert.That(first.ConvertFromStoredType<Dictionary<string, DateTime?>>(firstStored), Is.EqualTo(values));
+            Assert.That(second.ConvertFromStoredType<Dictionary<string, DateTime?>>(secondStored), Is.EqualTo(values));
             Assert.That(second.ConvertFromStoredType<Dictionary<string, DateTime?>>(secondStored), Is.EqualTo(values));
             Assert.That(first.ConvertToStoredType<Dictionary<string, DateTime?>>(null!), Is.Null);
             Assert.That(second.ConvertFromStoredType<Dictionary<string, DateTime?>>(null), Is.Null);
+            RegisterStorageConversion(second, new DecimalToLongStorageConversion());
             var numbers = new Dictionary<int, decimal?> { [1] = 12.5m, [2] = null };
             string storedNumbers = (string)second.ConvertToStoredType(numbers)!;
             Assert.That(storedNumbers, Is.EqualTo(Conversion<Dictionary<int, decimal?>, string>.Convert(numbers)));
@@ -323,6 +362,9 @@ namespace Blueprint41.UnitTest.Tests
         public void DictionaryStorageRemainsCompatibleWithDirectionalConverters()
         {
             PersistenceProvider provider = new MockModel().PersistenceProvider;
+            RegisterStorageConversion(provider, new GuidToStringStorageConversion());
+            RegisterStorageConversion(provider, new DateTimeToLongStorageConversion());
+            RegisterStorageConversion(provider, new DecimalToLongStorageConversion());
             Check(new Dictionary<bool, float?> { [true] = 1.5f, [false] = null });
             Check(new Dictionary<char, Guid> { ['x'] = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b") });
             Check(new Dictionary<DateTime, string> { [new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)] = "value" });
@@ -471,8 +513,8 @@ namespace Blueprint41.UnitTest.Tests
             string modelKey = stored.ToString("B");
             try
             {
-                toCache[typeof(string)] = fromCache[typeof(Guid)];
-                fromCache[typeof(string)] = toCache[typeof(Guid)];
+                toCache[typeof(string)] = GetDirectionalConversion(typeof(string), typeof(Guid));
+                fromCache[typeof(string)] = GetDirectionalConversion(typeof(Guid), typeof(string));
                 Type wrapperType = asyncFlavor ? typeof(Datastore.Manipulation.Async.Person) : typeof(Datastore.Manipulation.Sync.Person);
                 var wrapper = (OGM)FormatterServices.GetUninitializedObject(wrapperType);
                 Data data = asyncFlavor ? new Datastore.Manipulation.Async.Person.PersonData() : new Datastore.Manipulation.Sync.Person.PersonData();
@@ -568,12 +610,11 @@ namespace Blueprint41.UnitTest.Tests
             var secondConvert = (Func<object?, object?>)convert.GetValue(secondField)!;
             DateTime date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
+            RegisterStorageConversion(firstModel.PersistenceProvider, new DateTimeToLongStorageConversion());
             Assert.That(firstConvert(1577934245000L), Is.EqualTo(date));
-            Assert.That(secondConvert(1577934245000L), Is.EqualTo(date));
-            firstCache[typeof(DateTime)] = null;
-            Assert.That(firstConvert(date), Is.EqualTo(date));
-            Assert.That(secondConvert(1577934245000L), Is.EqualTo(date));
-            Assert.That(secondCache[typeof(DateTime)], Is.Not.Null);
+            Assert.Throws<NotSupportedException>(() => secondConvert(1577934245000L));
+            Assert.That(firstCache[typeof(DateTime)], Is.Null);
+            Assert.That(secondCache[typeof(DateTime)], Is.Null);
         }
 
         [Test]
@@ -669,6 +710,18 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void PropertyStorageConversionOverridesDefaultQueryMapping()
+        {
+            var model = new MockModel();
+            model.Entities.New("Converted").AddProperty("CreatedAt", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion());
+            object translator = typeof(PersistenceProvider).GetProperty("Translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
+            var state = (CompileState)Activator.CreateInstance(typeof(CompileState), BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new object[] { model.PersistenceProvider.QueryTypeMappings, translator }, null)!;
+
+            Assert.That(state.TypeMappings[typeof(DateTime)].PersistedType, Is.EqualTo(typeof(string)));
+        }
+
+        [Test]
         public void PropertyRefactorStorageConversionOnlyAllowsNewPropertiesInCurrentScript()
         {
             var model = new MockModel();
@@ -733,6 +786,7 @@ namespace Blueprint41.UnitTest.Tests
             });
 
             Assert.That(model.PersistenceProvider.GetStoredType(property), Is.EqualTo(typeof(string)));
+            Assert.That(model.PersistenceProvider.SupportedTypeMappings.Single(item => item.ReturnType == typeof(Uri)).PersistedType, Is.EqualTo(typeof(string)));
             Assert.That(model.PersistenceProvider.ConvertToStoredType(property, address), Is.EqualTo(address.AbsoluteUri));
             Assert.That(model.PersistenceProvider.ConvertFromStoredType(property, address.AbsoluteUri), Is.EqualTo(address));
             Assert.That(other.PersistenceProvider.GetStoredType(typeof(Uri)), Is.Null);
@@ -774,6 +828,18 @@ namespace Blueprint41.UnitTest.Tests
                 finally { typeof(DatastoreModel).GetField("datamigration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dataMigrationModel, false); }
             }))!;
             Assert.That(dataMigration.InnerException!.Message, Does.Contain("data migration"));
+        }
+
+        private static void RegisterStorageConversion(PersistenceProvider provider, StorageConversion conversion)
+        {
+            typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(provider, new object[] { conversion });
+        }
+
+        private static Conversion? GetDirectionalConversion(Type fromType, Type toType)
+        {
+            return (Conversion?)typeof(Conversion).GetMethod("GetConverter", BindingFlags.Static | BindingFlags.NonPublic)!
+                .Invoke(null, new object[] { fromType, toType });
         }
 
         private static void RunScript(DatastoreModel model, Action action)
@@ -909,17 +975,19 @@ namespace Blueprint41.UnitTest.Tests
                         .Where(nullPerson.LastModifiedOn == (DateTime?)null).Return(nullPerson).Compile();
                     Assert.That(nullQuery.CompiledQuery!.QueryText, Does.Contain("IS NULL"));
 
-                    Entity ordinaryEntity = new MockModel().Entities.New("Ordinary").AddProperty("Date", typeof(DateTime));
+                    Entity ordinaryEntity = model.Entities.New("Ordinary")
+                        .AddProperty("Date", typeof(DateTime), storageConversion: new DateTimeToLongStorageConversion());
                     var ordinary = new DateTimeResult(person, "Date", ordinaryEntity, ordinaryEntity.Properties["Date"]);
                     var ordinaryQuery = Cypher.Match(Datastore.Query.Node.Person.Alias(out var unused))
                         .Where(ordinary == Parameter.New("ordinaryDate", date)).Return(ordinary).Compile().GetExecutionContext();
-                    Assert.That(((IQueryExecutionContext)ordinaryQuery).GetParameters()["ordinaryDate"], Is.EqualTo(date));
+                    Assert.That(((IQueryExecutionContext)ordinaryQuery).GetParameters()["ordinaryDate"], Is.EqualTo(1577934245000L));
                     QueryException conflict = Assert.Throws<QueryException>(() => Cypher.Match(Datastore.Query.Node.Person.Alias(out var ignored))
                         .Where((ordinary == Parameter.New("shared", date)) & (person.LastModifiedOn == Parameter.New("shared", date)))
                         .Return(ordinary).Compile())!;
                     Assert.That(conflict.ErrorMessages, Has.Some.Contains("both framework and model timestamps"));
 
-                    Entity amounts = new MockModel().Entities.New("Amounts").AddProperty("Amount", typeof(decimal));
+                    Entity amounts = model.Entities.New("Amounts")
+                        .AddProperty("Amount", typeof(decimal), storageConversion: new DecimalToLongStorageConversion());
                     var amount = new NumericResult(person, "Amount", amounts, amounts.Properties["Amount"]);
                     NumericResult computed = amount + 1.25m;
                     var computedQuery = Cypher.Match(Datastore.Query.Node.Person.Alias(out var computedPerson))
@@ -941,7 +1009,8 @@ namespace Blueprint41.UnitTest.Tests
                     Assert.That(((IQueryExecutionContext)amountsQuery).GetParameters()["amounts"], Is.EqualTo(new object?[] { 250000000L, 350000000L }));
                     Assert.Throws<ArgumentException>(() => amountsQuery.SetParameter("amounts", 2.5m));
                     Guid guid = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
-                    Entity identifiers = new MockModel().Entities.New("Identifiers").AddProperty("Id", typeof(Guid));
+                    Entity identifiers = model.Entities.New("Identifiers")
+                        .AddProperty("Id", typeof(Guid), storageConversion: new GuidToStringStorageConversion());
                     var identifier = new MiscResult(person, "Id", identifiers, identifiers.Properties["Id"]);
                     var keysQuery = Cypher.Match(Datastore.Query.Node.Person.Alias(out var keysPerson))
                         .Where(identifier.In(new Parameter("keys", new[] { guid }, typeof(Guid))))

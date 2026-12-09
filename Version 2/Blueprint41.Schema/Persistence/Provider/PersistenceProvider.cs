@@ -103,15 +103,12 @@ After:
             });
 
             //WARNING: do not refactor warning IDE0200, the wrong translator will be returned
-            supportedTypeMappings = new Lazy<List<TypeMapping>>(delegate ()
-            {
-                return FilterSupportedTypeMappings(GetSupportedTypeMappings()).ToList();
-            }, true);
-
             convertToStoredType = new Lazy<Dictionary<Type, Conversion?>>(
                     delegate ()
                     {
-                        return SupportedTypeMappings.ToDictionary(item => item.ReturnType, item => Conversion.GetConverter(item.ReturnType, item.PersistedType));
+                        return FilterSupportedTypeMappings(GetSupportedTypeMappings()).ToDictionary(item => item.ReturnType, item => ContainsBuiltInStorageType(item.ReturnType)
+                            ? null
+                            : Conversion.GetConverter(item.ReturnType, item.PersistedType));
                     },
                     true
                 );
@@ -119,7 +116,9 @@ After:
             convertFromStoredType = new Lazy<Dictionary<Type, Conversion?>>(
                     delegate ()
                     {
-                        return SupportedTypeMappings.ToDictionary(item => item.ReturnType, item => Conversion.GetConverter(item.PersistedType, item.ReturnType));
+                        return FilterSupportedTypeMappings(GetSupportedTypeMappings()).ToDictionary(item => item.ReturnType, item => ContainsBuiltInStorageType(item.ReturnType)
+                            ? null
+                            : Conversion.GetConverter(item.PersistedType, item.ReturnType));
                     },
                     true
                 );
@@ -307,8 +306,80 @@ After:
         public string[] ToToken(Bookmarks consistency) => consistency.Values;
         public Bookmarks FromToken(string[] consistencyToken) => new Bookmarks(Driver.BOOKMARKS.From(consistencyToken));
 
-        public IReadOnlyList<TypeMapping> SupportedTypeMappings => supportedTypeMappings.Value;
-        private readonly Lazy<List<TypeMapping>> supportedTypeMappings;
+        public IReadOnlyList<TypeMapping> SupportedTypeMappings
+        {
+            get
+            {
+                List<TypeMapping> mappings = FilterSupportedTypeMappings(GetSupportedTypeMappings())
+                        .Where(IsStorageTypeMappingAvailable).ToList();
+                foreach (StorageConversion conversion in storageConversions.Values)
+                {
+                    AddOrReplaceTypeMapping(mappings, conversion.ModelType, conversion.StorageType);
+                    if (conversion.ModelType.IsValueType)
+                    {
+                        Type nullableModelType = typeof(Nullable<>).MakeGenericType(conversion.ModelType);
+                        Type nullableStorageType = conversion.StorageType.IsValueType
+                            ? typeof(Nullable<>).MakeGenericType(conversion.StorageType)
+                            : conversion.StorageType;
+                        AddOrReplaceTypeMapping(mappings, nullableModelType, nullableStorageType);
+                    }
+                }
+                return mappings;
+            }
+        }
+
+        public IReadOnlyList<TypeMapping> QueryTypeMappings
+        {
+            get
+            {
+                List<TypeMapping> mappings = FilterSupportedTypeMappings(GetSupportedTypeMappings()).ToList();
+                foreach (StorageConversion conversion in storageConversions.Values)
+                {
+                    AddOrReplaceTypeMapping(mappings, conversion.ModelType, conversion.StorageType);
+                    if (conversion.ModelType.IsValueType)
+                    {
+                        Type nullableModelType = typeof(Nullable<>).MakeGenericType(conversion.ModelType);
+                        Type nullableStorageType = conversion.StorageType.IsValueType
+                            ? typeof(Nullable<>).MakeGenericType(conversion.StorageType)
+                            : conversion.StorageType;
+                        AddOrReplaceTypeMapping(mappings, nullableModelType, nullableStorageType);
+                    }
+                }
+                return mappings;
+            }
+        }
+
+        private bool IsStorageTypeMappingAvailable(TypeMapping mapping)
+        {
+            return !ContainsBuiltInStorageType(mapping.ReturnType) || HasRegisteredBuiltInStorageConversions(mapping.ReturnType);
+        }
+
+        private bool HasRegisteredBuiltInStorageConversions(Type type)
+        {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            if (type == typeof(DateTime) || type == typeof(decimal) || type == typeof(Guid))
+                return storageConversions.ContainsKey(type);
+            if (!type.IsGenericType)
+                return true;
+            Type definition = type.GetGenericTypeDefinition();
+            return (definition == typeof(List<>) || definition == typeof(Dictionary<,>)) &&
+                type.GetGenericArguments().All(HasRegisteredBuiltInStorageConversions);
+        }
+
+        private static void AddOrReplaceTypeMapping(List<TypeMapping> mappings, Type modelType, Type storageType)
+        {
+            Type underlyingStorageType = Nullable.GetUnderlyingType(storageType) ?? storageType;
+            TypeMapping storageMapping = mappings.FirstOrDefault(item => item.ReturnType == storageType) ??
+                mappings.FirstOrDefault(item => item.ReturnType == underlyingStorageType) ??
+                mappings.FirstOrDefault(item => item.PersistedType == underlyingStorageType) ??
+                throw new NotSupportedException($"The storage type '{storageType}' has no supported type mapping.");
+            var mapping = new TypeMapping(modelType, storageType, storageMapping.ComparisonGroup);
+            int index = mappings.FindIndex(item => item.ReturnType == modelType);
+            if (index >= 0)
+                mappings[index] = mapping;
+            else
+                mappings.Add(mapping);
+        }
 
         private protected virtual IEnumerable<TypeMapping> FilterSupportedTypeMappings(IEnumerable<TypeMapping> mappings)
         {
@@ -363,6 +434,18 @@ After:
             if (modelType == typeof(Guid))
                 return new Blueprint41.TypeConversion.GuidToStringStorageConversion();
             return null;
+        }
+
+        private static bool ContainsBuiltInStorageType(Type type)
+        {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            if (type == typeof(DateTime) || type == typeof(decimal) || type == typeof(Guid))
+                return true;
+            if (!type.IsGenericType)
+                return false;
+            Type definition = type.GetGenericTypeDefinition();
+            return (definition == typeof(List<>) || definition == typeof(Dictionary<,>)) &&
+                type.GetGenericArguments().Any(ContainsBuiltInStorageType);
         }
 
         internal void RemoveStorageConversion(Type modelType)
@@ -635,48 +718,51 @@ After:
             string writeCypher;
             if (property.Parent is Entity entity)
             {
-                readCypher = $"MATCH (node:{entity.Label.Name}) WHERE node.`{property.Name}` IS NOT NULL RETURN DISTINCT node.`{property.Name}` AS Value LIMIT {batchSize}";
-                writeCypher = $"UNWIND $Batch AS map MATCH (node:{entity.Label.Name}) WHERE node.`{property.Name}` = map['Old'] SET node.`{property.Name}` = map['New']";
+                readCypher = $"MATCH (node:{entity.Label.Name}) WHERE id(node) > $LastId RETURN id(node) AS Id, node.`{property.Name}` AS Value ORDER BY Id LIMIT {batchSize}";
+                writeCypher = $"UNWIND $Batch AS map MATCH (node:{entity.Label.Name}) WHERE id(node) = map['Id'] SET node.`{property.Name}` = map['New']";
             }
             else if (property.Parent is Relationship relationship)
             {
-                readCypher = $"MATCH (:{relationship.InEntity.Label.Name})-[rel:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name}) WHERE rel.`{property.Name}` IS NOT NULL RETURN DISTINCT rel.`{property.Name}` AS Value LIMIT {batchSize}";
-                writeCypher = "UNWIND $Batch AS map MATCH (:" + relationship.InEntity.Label.Name + ")-[rel:" + relationship.Neo4JRelationshipType + "]->(:" + relationship.OutEntity.Label.Name + ") WHERE rel.`" + property.Name + "` = map['Old'] SET rel.`" + property.Name + "` = map['New']";
+                readCypher = $"MATCH (:{relationship.InEntity.Label.Name})-[rel:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name}) WHERE id(rel) > $LastId RETURN id(rel) AS Id, rel.`{property.Name}` AS Value ORDER BY Id LIMIT {batchSize}";
+                writeCypher = "UNWIND $Batch AS map MATCH (:" + relationship.InEntity.Label.Name + ")-[rel:" + relationship.Neo4JRelationshipType + "]->(:" + relationship.OutEntity.Label.Name + ") WHERE id(rel) = map['Id'] SET rel.`" + property.Name + "` = map['New']";
             }
             else
             {
                 throw new NotSupportedException($"Property '{property.Name}' cannot participate in a storage migration.");
             }
 
-            var writtenValues = new HashSet<object?>();
-            do
+            long lastId = -1;
+            while (true)
             {
                 var batch = new List<Dictionary<string, object?>>();
-                DatastoreModel.Parser.Execute(readCypher, null, true, result =>
+                long nextLastId = lastId;
+                DatastoreModel.Parser.Execute(readCypher, new Dictionary<string, object?> { ["LastId"] = lastId }, true, result =>
                 {
                     foreach (Record item in result.ToList())
                     {
+                        long id = item["Id"].As<long>();
+                        nextLastId = Math.Max(nextLastId, id);
                         object? stored = item["Value"]?.As<object>();
-                        if (stored is null || writtenValues.Contains(stored))
+                        if (stored is null)
                             continue;
                         object? migrated = MigrateStoredValue(modelType, stored, oldConversion, newConversion);
                         if (object.Equals(stored, migrated))
                             continue;
-                        writtenValues.Add(migrated);
                         batch.Add(new Dictionary<string, object?>
                         {
-                            ["Old"] = stored,
+                            ["Id"] = id,
                             ["New"] = migrated
                         });
                     }
                 });
 
-                if (batch.Count == 0)
+                if (nextLastId == lastId)
                     break;
 
-                DatastoreModel.Parser.Execute(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }, true);
+                if (batch.Count > 0)
+                    DatastoreModel.Parser.Execute(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }, true);
+                lastId = nextLastId;
             }
-            while (true);
         }
 
         internal static bool IsFrameworkTimestamp(Property property)
@@ -723,13 +809,19 @@ After:
             if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(returnType) ?? returnType, out StorageConversion? storageConversion))
                 return storageConversion.ToStorageObject(value);
 
-            Conversion? converter;
-            bool mapped = ConvertToStoredTypeCache.TryGetValue(returnType, out converter);
+            Conversion? converter = null;
+            bool mapped = !ContainsBuiltInStorageType(returnType) && ConvertToStoredTypeCache.TryGetValue(returnType, out converter);
+            if (!mapped)
+                converter = null;
             Type? collectionStorage = mapped ? converter?.ToType : GetRegisteredCollectionStorageType(returnType);
             if (value is null)
                 return converter is null ? null : converter.Convert(value);
             if (converter is null && collectionStorage is null)
+            {
+                if (GetStoredType(returnType) is null)
+                    throw new NotSupportedException($"The CLR type '{returnType}' has no registered storage conversion or supported native representation.");
                 return value;
+            }
 
             if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(List<>) && collectionStorage == typeof(List<object>))
             {
@@ -765,19 +857,25 @@ After:
             if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(returnType) ?? returnType, out StorageConversion? storageConversion))
                 return storageConversion.FromStorageObject(value);
 
-            Conversion? converter;
-            bool mapped = ConvertFromStoredTypeCache.TryGetValue(returnType, out converter);
+            Conversion? converter = null;
+            bool mapped = !ContainsBuiltInStorageType(returnType) && ConvertFromStoredTypeCache.TryGetValue(returnType, out converter);
+            if (!mapped)
+                converter = null;
             Type? collectionStorage = mapped ? converter?.FromType : GetRegisteredCollectionStorageType(returnType);
             if (value is null)
                 return converter is null ? null : converter.Convert(value);
             if (converter is null && collectionStorage is null)
+            {
+                if (GetStoredType(returnType) is null)
+                    throw new NotSupportedException($"The CLR type '{returnType}' has no registered storage conversion or supported native representation.");
                 return value;
+            }
 
             if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(List<>) && collectionStorage == typeof(List<object>))
             {
                 Type elementType = returnType.GetGenericArguments()[0];
                 var result = (IList)Activator.CreateInstance(returnType)!;
-                foreach (object? item in (List<object?>)value)
+                foreach (object? item in (IEnumerable)value)
                     result.Add(ConvertFromStoredType(elementType, item));
                 return result;
             }
@@ -873,6 +971,10 @@ After:
                 Type storageType = storageConversion.StorageType;
                 return underlyingType is not null && storageType.IsValueType ? typeof(Nullable<>).MakeGenericType(storageType) : storageType;
             }
+            if (ContainsBuiltInStorageType(returnType))
+                return GetRegisteredCollectionStorageType(returnType);
+            if (IsNativeStorageType(returnType))
+                return returnType;
 
             Conversion? converter;
             if (!ConvertFromStoredTypeCache.TryGetValue(returnType, out converter))

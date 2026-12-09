@@ -472,10 +472,11 @@ namespace Blueprint41
             if (Properties[property].ExplicitStorageConversion is not null)
                 throw new InvalidOperationException("A framework row-version property cannot have a property-specific storage conversion.");
 
+            Properties[property].IsRowVersion = true;
+            
             if (Properties[property].Nullable)
                 Properties[property].Refactor.MakeMandatory(DateTime.MinValue);
 
-            Properties[property].IsRowVersion = true;
             Properties[property].HideSetter = hideSetter;
             return this;
         }

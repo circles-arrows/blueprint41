@@ -477,7 +477,7 @@ namespace Blueprint41.Query
 
             SetType(PartType.Compiled);
 
-            var state = new CompileState(PersistenceProvider.SupportedTypeMappings, PersistenceProvider.Translator);
+            var state = new CompileState(PersistenceProvider.QueryTypeMappings, PersistenceProvider.Translator);
 
             Query[] parts = CompileParts(state);
             CompiledQuery = new CompiledQueryInfo(state, parts.LastOrDefault(item => item.Last)?.AsResults ?? new AsResult[0]);

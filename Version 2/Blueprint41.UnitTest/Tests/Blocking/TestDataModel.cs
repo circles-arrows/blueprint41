@@ -921,6 +921,60 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             }
         }
 
+        private sealed class LiveGuidStorageConversion : StorageConversion<Guid, string>
+        {
+            public override string ToStorage(Guid value) => "guid:" + value.ToString("B");
+            public override Guid FromStorage(string value) => Guid.Parse(value.Substring("guid:".Length));
+        }
+
+        private class LiveCollectionAndRelationshipMigrationModel : DatastoreModelEx<LiveCollectionAndRelationshipMigrationModel>
+        {
+            public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+
+            protected override void SubscribeEventHandlers() { }
+
+            [Version(0, 0, 0)]
+            public void CreateModel()
+            {
+                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion());
+                Entities.New("LiveMigrationSource")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid")
+                    .AddProperty("Text", typeof(string))
+                    .AddProperty("Guids", typeof(List<Guid>))
+                    .AddProperty("GuidMap", typeof(Dictionary<string, Guid?>));
+                Entities.New("LiveMigrationTarget")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .SetKey("Uid");
+                Relations.New(Entities["LiveMigrationSource"], Entities["LiveMigrationTarget"], "LIVE_MIGRATION", "LIVE_MIGRATION")
+                    .SetOutProperty("Sources", PropertyType.Collection)
+                    .AddProperty("Guid", typeof(Guid))
+                    .AddProperty("Guids", typeof(List<Guid>));
+
+                Guid value = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
+                for (int index = 0; index < 205; index++)
+                {
+                    Entities["LiveMigrationSource"].Refactor.CreateNode(new
+                    {
+                        Uid = "source-" + index,
+                        Text = index == 0 ? "plain" : index == 100 ? "stored:plain" : "text-" + index,
+                        Guids = new List<Guid> { value },
+                        GuidMap = new Dictionary<string, Guid?> { ["value"] = value, ["missing"] = null }
+                    });
+                }
+                DataMigration.Run(() => DataMigration.ExecuteCypher(
+                    "CREATE (source:LiveMigrationSource {Uid: 'relation-source'}), (target:LiveMigrationTarget {Uid: 'relation-target'}), (source)-[rel:LIVE_MIGRATION {Guid: '{c5d601e0-8312-4aa3-9c44-c804720a950b}', Guids: ['{c5d601e0-8312-4aa3-9c44-c804720a950b}']}]->(target) RETURN id(rel) AS Id").First());
+            }
+
+            [Version(0, 0, 1)]
+            public void RegisterStorageConversions()
+            {
+                Entities["LiveMigrationSource"].Properties["Text"]
+                    .Refactor.RegisterStorageConversion(new LivePrefixStringStorageConversion());
+                Refactor.RegisterStorageConversion(new LiveGuidStorageConversion());
+            }
+        }
+
         [Test]
         public void LivePropertyStorageConversionMigratesExistingNodeData()
         {
@@ -946,6 +1000,36 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(record["secret"].As<string>(), Is.EqualTo("replacement:value"));
                 Assert.That(record["removed"].As<string>(), Is.EqualTo("value"));
                 Assert.That(model.PersistenceProvider.ConvertFromStoredType(model.Entities["LiveStorageReplacement"].Properties["Secret"], "replacement:value"), Is.EqualTo("value"));
+                Transaction.Commit();
+            }
+        }
+
+        [Test]
+        public void LiveStorageMigrationPagesByRecordAndConvertsCollectionsAndRelationships()
+        {
+            LiveCollectionAndRelationshipMigrationModel model = Connect<LiveCollectionAndRelationshipMigrationModel>(true).ExecuteModel(true);
+            Guid expected = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
+
+            using (Transaction.Begin<LiveCollectionAndRelationshipMigrationModel>())
+            {
+                var nodes = Transaction.Run("MATCH (n:LiveMigrationSource) WHERE n.Uid IN ['source-0', 'source-100'] RETURN n.Uid AS uid, n.Text AS text, n.Guids AS guids, n.GuidMap AS guidMap").ToList();
+                Assert.That(nodes, Has.Count.EqualTo(2));
+                var firstNode = nodes.Single(item => item["uid"].As<string>() == "source-0");
+                var overlappingNode = nodes.Single(item => item["uid"].As<string>() == "source-100");
+                Assert.That(firstNode["text"].As<string>(), Is.EqualTo("stored:plain"));
+                Assert.That(overlappingNode["text"].As<string>(), Is.EqualTo("stored:stored:plain"));
+                Assert.That(firstNode["guids"].As<List<string>>(), Is.EqualTo(new[] { "guid:{c5d601e0-8312-4aa3-9c44-c804720a950b}" }));
+
+                Dictionary<string, Guid?> guidMap = (Dictionary<string, Guid?>)model.PersistenceProvider.ConvertFromStoredType(
+                    typeof(Dictionary<string, Guid?>), firstNode["guidMap"].As<string>())!;
+                Assert.That(guidMap, Is.EqualTo(new Dictionary<string, Guid?> { ["value"] = expected, ["missing"] = null }));
+
+                var relationship = Transaction.Run("MATCH (source:LiveMigrationSource {Uid: 'relation-source'})-[rel]-(target:LiveMigrationTarget {Uid: 'relation-target'}) RETURN type(rel) AS type, rel.Guid AS guid, rel.Guids AS guids").First();
+                Assert.That(relationship["type"].As<string>(), Is.EqualTo("LIVE_MIGRATION"));
+                Assert.That(relationship["guid"].As<string>(), Is.EqualTo("guid:{c5d601e0-8312-4aa3-9c44-c804720a950b}"));
+                Assert.That(relationship["guids"].As<List<string>>(), Is.EqualTo(new[] { "guid:{c5d601e0-8312-4aa3-9c44-c804720a950b}" }));
+                Assert.That(model.PersistenceProvider.ConvertFromStoredType(typeof(Guid), relationship["guid"].As<string>()), Is.EqualTo(expected));
+                Assert.That(model.PersistenceProvider.ConvertFromStoredType(typeof(List<Guid>), relationship["guids"].As<List<string>>()), Is.EqualTo(new List<Guid> { expected }));
                 Transaction.Commit();
             }
         }
