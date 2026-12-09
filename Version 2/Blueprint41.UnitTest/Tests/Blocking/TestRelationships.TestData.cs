@@ -652,10 +652,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             if (inEntity.Key is null || outEntity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Dictionary<string, object> map = new Dictionary<string, object>(properties);
-            map!.AddOrSet(relationship.StartDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(from));
-            map!.AddOrSet(relationship.EndDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(till));
-            map!.AddOrSet(relationship.CreationDate, MockModel.Model.PersistenceProvider.ConvertToStoredType(Transaction.RunningTransaction.TransactionDate));
+            Dictionary<string, object?> map = properties.ToDictionary(item => item.Key, item => (object?)item.Value);
+            map.AddOrSet(relationship.StartDate, Conversion<DateTime?, long?>.Convert(from));
+            map.AddOrSet(relationship.EndDate, Conversion<DateTime?, long?>.Convert(till));
+            map.AddOrSet(relationship.CreationDate, Conversion<DateTime, long>.Convert(Transaction.RunningTransaction.TransactionDate));
 
             string cypher = $"""
                 MATCH (in:{relationship.InEntity.Label.Name}), (out:{relationship.OutEntity.Label.Name})

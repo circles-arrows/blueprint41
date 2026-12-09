@@ -102,11 +102,11 @@ namespace Blueprint41.UnitTest.Tests
             {
                 var sources = result.EntityResult.Items(flavor);
                 Assert.That(sources["MixedKeyBase"], Does.Contain("string Uid { get; }").And.Not.Contain("string Uid { get; set; }"));
-                Assert.That(sources["GeneratedKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid = value)"));
-                Assert.That(sources["UuidKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid = value)"));
-                Assert.That(sources["ManualKeyChild"], Does.Contain("KeySet(() => InnerData.Uid = value)"));
+                Assert.That(sources["GeneratedKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid"));
+                Assert.That(sources["UuidKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid"));
+                Assert.That(sources["ManualKeyChild"], Does.Contain("Members.Uid.NormalizeOnAssignment(value); KeySet(() => InnerData.Uid = normalized)"));
                 Assert.That(sources["ManualKeyBase"], Does.Contain("string Uid { get; set; }"));
-                Assert.That(sources["ManualOnlyChild"], Does.Contain("KeySet(() => InnerData.Uid = value)"));
+                Assert.That(sources["ManualOnlyChild"], Does.Contain("Members.Uid.NormalizeOnAssignment(value); KeySet(() => InnerData.Uid = normalized)"));
                 Assert.That(sources["GuidLookup"], Does.Contain("GetKey() { return Id; }").And.Contain("Id = key; base.SetKey(key);"));
                 Assert.That(sources["NumericLookup"], Does.Contain("GetKey() { return Id; }").And.Contain("Id = key; base.SetKey(key);"));
             }
@@ -127,16 +127,16 @@ namespace Blueprint41.UnitTest.Tests
                 foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
                 {
                     string source = result.EntityResult.Items(flavor)["GuidLookup"];
-                    Assert.That(source, Does.Contain("ConvertToStoredType(GuidLookup.Members.Id, Id)"));
-                    Assert.That(source, Does.Contain("ConvertFromStoredType(GuidLookup.Members.Id, value)"));
+                    Assert.That(source, Does.Contain("GuidLookup.Members.Id.ConvertToStoredType(Id)"));
+                    Assert.That(source, Does.Contain("GuidLookup.Members.Id.ConvertFromStoredType(value)"));
                     Assert.That(source, Does.Contain("dictionary.Add(\"Code\",  Code);").And.Contain("Code = (string)value;"));
                     Assert.That(source, Does.Not.Contain("NotSupportedMapping"));
                     string numericSource = result.EntityResult.Items(flavor)["NumericLookup"];
-                    Assert.That(numericSource, Does.Contain("ConvertToStoredType(NumericLookup.Members.Id, Id)"));
-                    Assert.That(numericSource, Does.Contain("ConvertFromStoredType(NumericLookup.Members.Id, value)"));
+                    Assert.That(numericSource, Does.Contain("NumericLookup.Members.Id.ConvertToStoredType(Id)"));
+                    Assert.That(numericSource, Does.Contain("NumericLookup.Members.Id.ConvertFromStoredType(value)"));
                     string urlSource = result.EntityResult.Items(flavor)["UrlLookup"];
-                    Assert.That(urlSource, Does.Contain("ConvertToStoredType(UrlLookup.Members.Address, Address)"));
-                    Assert.That(urlSource, Does.Contain("ConvertFromStoredType(UrlLookup.Members.Address, value)"));
+                    Assert.That(urlSource, Does.Contain("UrlLookup.Members.Address.ConvertToStoredType(Address)"));
+                    Assert.That(urlSource, Does.Contain("UrlLookup.Members.Address.ConvertFromStoredType(value)"));
                 }
             }
             finally
@@ -158,8 +158,8 @@ namespace Blueprint41.UnitTest.Tests
                 foreach (EntityGenerationFlavor flavor in new[] { EntityGenerationFlavor.Blocking, EntityGenerationFlavor.Async })
                 {
                     string source = result.EntityResult.Items(flavor)["GuidLookup"];
-                    Assert.That(source, Does.Contain("ConvertToStoredType(GuidLookup.Members.Code, Code)"));
-                    Assert.That(source, Does.Contain("ConvertFromStoredType(GuidLookup.Members.Code, value)"));
+                    Assert.That(source, Does.Contain("GuidLookup.Members.Code.ConvertToStoredType(Code)"));
+                    Assert.That(source, Does.Contain("GuidLookup.Members.Code.ConvertFromStoredType(value)"));
                     Assert.That(source, Does.Not.Contain("dictionary.Add(\"Code\",  Code);"));
                 }
             }
