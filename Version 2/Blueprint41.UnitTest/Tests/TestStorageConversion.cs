@@ -71,6 +71,76 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void PropertyConversionResolvesCurrentUpgradePolicyAndNormalizesOptedInValues()
+        {
+            var model = new MockModel();
+            EntityProperty property = model.Entities.New("Example").AddProperty("Moment", typeof(DateTime)).Properties["Moment"];
+            DateTime value = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc).AddTicks(1234);
+            Assert.That(property.GetStoredType(), Is.Null);
+            Assert.That(property.NormalizeOnAssignment(value), Is.EqualTo(value));
+
+            RunScript(model, () => ((IRefactorGlobal)model).RegisterStorageConversion(new DateTimeToLongStorageConversion()));
+            Assert.That(property.GetStoredType(), Is.EqualTo(typeof(long?)));
+            Assert.That(property.NormalizeOnAssignment(value), Is.EqualTo(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)));
+            RunScript(model, () => property.Refactor.RegisterStorageConversion(new DateTimeToStringStorageConversion()));
+            Assert.That(property.GetStoredType(), Is.EqualTo(typeof(string)));
+            Assert.That(property.NormalizeOnAssignment(value), Is.EqualTo(value));
+            Assert.That(property.ConvertFromStoredType(property.ConvertToStoredType(value)), Is.EqualTo(value));
+        }
+
+        [Test]
+        public void PropertyConversionCacheIsPublishedOnlyAfterSuccessfulModelExecution()
+        {
+            var model = new MockModel();
+            Entity entity = model.Entities.New("Example").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion())
+                .AddProperty("OtherSecret", typeof(string), storageConversion: new PrefixStringStorageConversion());
+            Property property = entity.Properties["Secret"];
+            Property otherProperty = entity.Properties["OtherSecret"];
+            FieldInfo cache = typeof(Property).GetField("cachedStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Assert.That(property.ConvertToStoredType("before"), Is.EqualTo("stored:before"));
+            Assert.That(otherProperty.GetStoredType(), Is.EqualTo(typeof(string)));
+            Assert.That(cache.GetValue(property), Is.Null);
+            Assert.That(cache.GetValue(otherProperty), Is.Null);
+
+            model.Execute(false);
+            System.Threading.Tasks.Parallel.For(0, 32, index =>
+            {
+                Assert.That(property.ConvertToStoredType("value"), Is.EqualTo("stored:value"));
+            });
+            object cached = cache.GetValue(property)!;
+            Assert.That(cached, Is.Not.Null);
+            Assert.That(property.ConvertFromStoredType("stored:value"), Is.EqualTo("value"));
+            Assert.That(cache.GetValue(property), Is.SameAs(cached));
+            Assert.That(otherProperty.GetStoredType(), Is.EqualTo(typeof(string)));
+            Assert.That(cache.GetValue(otherProperty), Is.Not.Null);
+        }
+
+        [Test]
+        public void PropertyConversionFailuresIncludePropertyValueAndOriginalException()
+        {
+            var model = new MockModel();
+            Property property = model.Entities.New("Example").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
+            PersistenceException failure = Assert.Throws<PersistenceException>(() => property.ConvertFromStoredType("unprefixed"))!;
+            Assert.That(failure.Message, Does.Contain("Example.Secret").And.Contain("unprefixed").And.Contain("model representation"));
+            Assert.That(failure.Data["Value"], Is.EqualTo("unprefixed"));
+            Assert.That(failure.InnerException, Is.TypeOf<FormatException>());
+        }
+
+        [Test]
+        public void DynamicMappingReportsConversionFailuresWithPropertyContext()
+        {
+            var model = new MockModel();
+            Entity entity = model.Entities.New("Example").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion());
+            var dynamicEntity = (OGM)Activator.CreateInstance(typeof(Blueprint41.Dynamic.DynamicEntity), BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new object?[] { null, entity, false, null }, null)!;
+
+            PersistenceException failure = Assert.Throws<PersistenceException>(() => dynamicEntity.SetData(new Dictionary<string, object?> { ["Secret"] = "unprefixed" }))!;
+            Assert.That(failure.Message, Does.Contain("Example.Secret").And.Contain("unprefixed").And.Contain("model representation"));
+            Assert.That(failure.Data["Value"], Is.EqualTo("unprefixed"));
+            Assert.That(failure.InnerException, Is.TypeOf<FormatException>());
+        }
+
+        [Test]
         public void DateTimeConverterUsesExistingMillisecondRepresentation()
         {
             var converter = new DateTimeToLongStorageConversion();
@@ -255,7 +325,8 @@ namespace Blueprint41.UnitTest.Tests
                 .SetInProperty("Connections", PropertyType.Collection)
                 .AddProperty("StartDate", typeof(Guid));
             Guid value = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
-            Assert.Throws<NotSupportedException>(() => model.PersistenceProvider.ConvertToStoredType(relationship.Properties["StartDate"], value));
+            PersistenceException failure = Assert.Throws<PersistenceException>(() => model.PersistenceProvider.ConvertToStoredType(relationship.Properties["StartDate"], value))!;
+            Assert.That(failure.InnerException, Is.TypeOf<NotSupportedException>());
             MethodInfo register = typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!;
             Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }));
             Assert.That(model.PersistenceProvider.GetStoredType(relationship.Properties["StartDate"]), Is.EqualTo(typeof(string)));
@@ -602,7 +673,8 @@ namespace Blueprint41.UnitTest.Tests
                 dynamicEntity.SetKey("person-1");
                 Assert.That(dynamicEntity.GetKey(), Is.EqualTo("person-1"));
                 cache[typeof(string)] = cache[typeof(int)];
-                Assert.Throws<InvalidCastException>(() => dynamicEntity.GetKey());
+                PersistenceException failure = Assert.Throws<PersistenceException>(() => dynamicEntity.GetKey())!;
+                Assert.That(failure.InnerException, Is.TypeOf<InvalidCastException>());
             }
             finally
             {
@@ -728,20 +800,22 @@ namespace Blueprint41.UnitTest.Tests
             string propertyGroup = (string)getGroup.Invoke(translator, new object[] { address, typeof(Uri), state.TypeMappings })!;
             string stringGroup = (string)getDefaultGroup.Invoke(translator, new object[] { typeof(string), state.TypeMappings })!;
 
-            Assert.That(state.TypeMappings[typeof(Uri)].PersistedType, Is.EqualTo(typeof(string)));
+            Assert.That(state.TypeMappings.ContainsKey(typeof(Uri)), Is.False);
+            Assert.That(address.GetStoredType(), Is.EqualTo(typeof(string)));
             Assert.That(propertyGroup, Is.EqualTo(stringGroup));
         }
 
         [Test]
-        public void PropertyStorageConversionOverridesDefaultQueryMapping()
+        public void PropertyStorageConversionDoesNotOverrideDefaultQueryMapping()
         {
             var model = new MockModel();
-            model.Entities.New("Converted").AddProperty("CreatedAt", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion());
+            Property property = model.Entities.New("Converted").AddProperty("CreatedAt", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion()).Properties["CreatedAt"];
             object translator = typeof(PersistenceProvider).GetProperty("Translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
             var state = (CompileState)Activator.CreateInstance(typeof(CompileState), BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new object[] { model.PersistenceProvider.QueryTypeMappings, translator }, null)!;
 
-            Assert.That(state.TypeMappings[typeof(DateTime)].PersistedType, Is.EqualTo(typeof(string)));
+            Assert.That(property.GetStoredType(), Is.EqualTo(typeof(string)));
+            Assert.That(state.TypeMappings[typeof(DateTime)].PersistedType, Is.EqualTo(typeof(long)));
         }
 
         [Test]

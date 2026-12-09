@@ -31,8 +31,8 @@ namespace Datastore.Manipulation.Sync
             Person = @in;
             Movie = @out;
             
-            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("CreationDate"));
-            MinutesWatched = (int)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(int), properties.GetValue("MinutesWatched"));
+            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["CreationDate"], properties.GetValue("CreationDate"));
+            MinutesWatched = (int)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["MinutesWatched"], properties.GetValue("MinutesWatched"));
         }
         internal string _elementId { get; private set; }
 

@@ -34,10 +34,10 @@ namespace Datastore.Manipulation.Async
             Person = @in;
             StreamingService = @out;
             
-            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("CreationDate"));
-            MonthlyFee = (decimal)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(decimal), properties.GetValue("MonthlyFee"));
-            StartDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("StartDate"));
-            EndDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("EndDate"));
+            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["CreationDate"], properties.GetValue("CreationDate"));
+            MonthlyFee = (decimal)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["MonthlyFee"], properties.GetValue("MonthlyFee"));
+            StartDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["StartDate"], properties.GetValue("StartDate"));
+            EndDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["EndDate"], properties.GetValue("EndDate"));
         }
         internal string _elementId { get; private set; }
 

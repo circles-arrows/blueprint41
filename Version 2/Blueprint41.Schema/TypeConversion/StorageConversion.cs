@@ -7,6 +7,12 @@ namespace Blueprint41.Core
         public abstract Type ModelType { get; }
         public abstract Type StorageType { get; }
 
+        /// <summary>
+        /// Whether generated setters replace an assigned model value with its storage round trip.
+        /// Opt in only when replacing the value is appropriate, such as for an immutable model type.
+        /// </summary>
+        public virtual bool NormalizeOnAssignment => false;
+
         public abstract object? ToStorageObject(object? value);
         public abstract object? FromStorageObject(object? value);
     }

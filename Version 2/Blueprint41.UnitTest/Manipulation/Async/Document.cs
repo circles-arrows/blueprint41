@@ -86,7 +86,7 @@ namespace Datastore.Manipulation.Async
         }
         partial void AdditionalGeneratedStoredQueries();
 
-        
+
         public static async Task<Dictionary<System.String, IDocument>> LoadByKeysAsync(IEnumerable<System.String> uids)
         {
             return (await FromQueryAsync(nameof(LoadByKeysAsync), new Parameter(Param0, uids.ToArray(), typeof(System.String))).ConfigureAwait(false)).ToDictionary(item=> item.Uid, item => item);

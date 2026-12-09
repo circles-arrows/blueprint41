@@ -222,14 +222,12 @@ namespace Blueprint41.Query
 
         public QueryCondition NotIn(Parameter parameter)
         {
-            BooleanResult result = new BooleanResult(this, t => t.FnNot);
-            return new QueryCondition(result, Operator.In, parameter);
+            return new QueryCondition(this, Operator.Not, new QueryCondition(this, Operator.In, parameter));
         }
 
         public QueryCondition NotIn(Result alias)
         {
-            BooleanResult result = new BooleanResult(this, t => t.FnNot);
-            return new QueryCondition(result, Operator.In, alias);
+            return new QueryCondition(this, Operator.Not, new QueryCondition(this, Operator.In, alias));
         }
 
         public AsResult As(string aliasName)

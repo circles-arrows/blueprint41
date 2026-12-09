@@ -14,27 +14,7 @@ namespace Blueprint41.Query
         internal CompileState(IEnumerable<TypeMapping> typeMappings, QueryTranslator translator)
         {
             Translator = translator;
-            Dictionary<Type, TypeMapping> mappings = typeMappings.ToDictionary(item => item.ReturnType, item => item);
-            IEnumerable<Property> properties = translator.PersistenceProvider.DatastoreModel.Entities
-                .SelectMany(entity => entity.Properties.Cast<Property>())
-                .Concat(translator.PersistenceProvider.DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
-
-            foreach (Property property in properties)
-            {
-                Type? modelType = property.SystemReturnType;
-                StorageConversion? conversion = translator.PersistenceProvider.GetStorageConversion(property);
-                if (modelType is null || conversion is null ||
-                    (mappings.TryGetValue(modelType, out TypeMapping? currentMapping) && currentMapping.PersistedType == conversion.StorageType))
-                    continue;
-
-                Type? storageType = Nullable.GetUnderlyingType(conversion.StorageType) ?? conversion.StorageType;
-                TypeMapping? storageMapping = typeMappings.FirstOrDefault(item => item.ReturnType == conversion.StorageType) ??
-                    typeMappings.FirstOrDefault(item => item.ReturnType == storageType) ??
-                    typeMappings.FirstOrDefault(item => item.PersistedType == storageType);
-                if (storageMapping is not null)
-                    mappings[modelType] = new TypeMapping(modelType, conversion.StorageType, storageMapping.ComparisonGroup);
-            }
-            TypeMappings = mappings;
+            TypeMappings = typeMappings.ToDictionary(item => item.ReturnType, item => item);
         }
         internal CompileState(IReadOnlyDictionary<Type, TypeMapping> typeMappings, QueryTranslator translator)
         {

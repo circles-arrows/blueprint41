@@ -181,7 +181,7 @@ namespace Blueprint41.Query
 
         public QueryCondition NotIn(IEnumerable<string> enumerable)
         {
-            return new QueryCondition(new BooleanResult(this, t => t.FnNot), Operator.In, Parameter.Constant(enumerable.ToArray(), typeof(string)));
+            return new QueryCondition(this, Operator.Not, new QueryCondition(this, Operator.In, Parameter.Constant(enumerable.ToArray(), typeof(string))));
         }
 
         public QueryCondition In(params string[] items)

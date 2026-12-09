@@ -169,8 +169,8 @@ namespace Blueprint41.Query
         }
         internal static void Compile(this QueryTranslator self, QueryCondition condition, CompileState state)
         {
-            condition.Left = self.Substitute(state, condition.Left);
-            condition.Right = self.Substitute(state, condition.Right);
+            condition.Left = self.Substitute(state, condition.Left, condition.Right as FieldResult);
+            condition.Right = self.Substitute(state, condition.Right, condition.Left as FieldResult);
             if (condition.Left is FieldResult leftField)
                 state.BindParameter(leftField, condition.Right, condition.Operator == Operator.In);
             if (condition.Right is FieldResult rightField)
@@ -210,8 +210,14 @@ namespace Blueprint41.Query
 
                         rightType = self.GetEnumeratedType(rightType);
                     }
-                    Property? leftStorageProperty = (condition.Left as FieldResult)?.Property;
-                    Property? rightStorageProperty = (condition.Right as FieldResult)?.Property;
+                    FieldResult? leftFieldResult = condition.Left as FieldResult;
+                    FieldResult? rightFieldResult = condition.Right as FieldResult;
+                    Property? leftStorageProperty = leftFieldResult?.IsComputed == false ? leftFieldResult.Property : null;
+                    Property? rightStorageProperty = rightFieldResult?.IsComputed == false ? rightFieldResult.Property : null;
+                    if (condition.Left is Parameter && rightStorageProperty?.SystemReturnType == (Nullable.GetUnderlyingType(leftType) ?? leftType))
+                        leftStorageProperty = rightStorageProperty;
+                    if (condition.Right is Parameter && leftStorageProperty?.SystemReturnType == (Nullable.GetUnderlyingType(rightType) ?? rightType))
+                        rightStorageProperty = leftStorageProperty;
                     if (self.GetConversionGroup(leftStorageProperty, leftType, state.TypeMappings) != self.GetConversionGroup(rightStorageProperty, rightType, state.TypeMappings))
                         state.Errors.Add($"The types of the fields {state.Preview(s => self.CompileOperand(s, condition.Left))} and {state.Preview(s => self.CompileOperand(s, condition.Right))} are not compatible.");
                 }
@@ -346,7 +352,7 @@ namespace Blueprint41.Query
                         if (condition.Left is not FieldResult field)
                             continue;
 
-                        object? value = self.Substitute(state, condition.Right);
+                        object? value = self.Substitute(state, condition.Right, field);
                         state.BindParameter(field, value);
 
                         state.Text.Append(field.FieldName);
@@ -589,7 +595,7 @@ namespace Blueprint41.Query
 
         #region Translator Helper Methods
 
-        private static object? Substitute(this QueryTranslator self, CompileState state, object? operand)
+        private static object? Substitute(this QueryTranslator self, CompileState state, object? operand, FieldResult? otherField)
         {
             if (operand is null)
                 return null;
@@ -605,7 +611,10 @@ namespace Blueprint41.Query
                 default:
                     Type type = operand.GetType();
                     state.TypeMappings.TryGetValue(type, out TypeMapping? mapping);
-                    if (mapping is null)
+                    Property? property = otherField?.IsComputed == false ? otherField.Property : null;
+                    Type? resultType = otherField?.GetResultType();
+                    if (mapping is null && (property?.SystemReturnType != type || resultType is null ||
+                        (Nullable.GetUnderlyingType(resultType) ?? resultType) != type || !self.PersistenceProvider.HasStorageConversion(property)))
                         return operand;
 
                     return Parameter.Constant(operand, type);

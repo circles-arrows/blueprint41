@@ -5,12 +5,14 @@ namespace Blueprint41.TypeConversion
 {
     public sealed class DateTimeToLongStorageConversion : StorageConversion<DateTime, long>
     {
+        public override bool NormalizeOnAssignment => true;
         public override long ToStorage(DateTime value) => DateTimeToLong.ConvertValue(value);
         public override DateTime FromStorage(long value) => LongToDateTime.ConvertValue(value);
     }
 
     public sealed class DecimalToLongStorageConversion : StorageConversion<decimal, long>
     {
+        public override bool NormalizeOnAssignment => true;
         public override long ToStorage(decimal value) => DecimalToLong.ConvertValue(value);
         public override decimal FromStorage(long value) => LongToDecimal.ConvertValue(value);
     }

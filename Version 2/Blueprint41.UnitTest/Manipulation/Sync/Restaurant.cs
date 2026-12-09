@@ -186,9 +186,9 @@ namespace Datastore.Manipulation.Sync
             sealed public override IDictionary<string, object> MapTo()
             {
                 IDictionary<string, object> dictionary = new Dictionary<string, object>();
-                dictionary.Add("Name",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Name));
-                dictionary.Add("Uid",  Entity.Parent.PersistenceProvider.ConvertToStoredType(typeof(string), Uid));
-                dictionary.Add("LastModifiedOn",  Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.RowVersion, LastModifiedOn));
+                dictionary.Add("Name",  Name);
+                dictionary.Add("Uid",  Uid);
+                dictionary.Add("LastModifiedOn",  Entity.RowVersion.ConvertToStoredType(LastModifiedOn));
                 return dictionary;
             }
 
@@ -196,11 +196,11 @@ namespace Datastore.Manipulation.Sync
             {
                 object value;
                 if (properties.TryGetValue("Name", out value))
-                    Name = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
+                    Name = (string)value;
                 if (properties.TryGetValue("Uid", out value))
-                    Uid = (string)Entity.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), value);
+                    Uid = (string)value;
                 if (properties.TryGetValue("LastModifiedOn", out value))
-                    LastModifiedOn = (System.DateTime)Entity.Parent.PersistenceProvider.ConvertFromStoredType(Entity.RowVersion, value);
+                    LastModifiedOn = (System.DateTime)Entity.RowVersion.ConvertFromStoredType(value);
             }
 
             #endregion
@@ -226,7 +226,7 @@ namespace Datastore.Manipulation.Sync
 
         #region Members for interface IRestaurant
 
-        public string Name { get { LazyGet(); return InnerData.Name; } set { if (LazySet(Members.Name, InnerData.Name, value)) InnerData.Name = value; } }
+        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = Members.Name.NormalizeOnAssignment(value); if (LazySet(Members.Name, InnerData.Name, normalized)) InnerData.Name = normalized; } }
         public City City
         {
             get { return ((ILookupHelper<City>)InnerData.City).GetItem(null); }
@@ -250,7 +250,7 @@ namespace Datastore.Manipulation.Sync
         #region Members for interface IBaseEntity
 
         public string Uid { get { return InnerData.Uid; } }
-        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, value)) InnerData.LastModifiedOn = value; } }
+        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized; } }
         protected override DateTime GetRowVersion() { return LastModifiedOn; }
         protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }
 

@@ -34,12 +34,12 @@ namespace Datastore.Manipulation.Async
             Movie = @in;
             Rating = @out;
             
-            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("CreationDate"));
-            FrighteningIntense = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(Blueprint41.UnitTest.DataStore.RatingComponent?), properties.GetValue("FrighteningIntense"));
-            ViolenceGore = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(Blueprint41.UnitTest.DataStore.RatingComponent?), properties.GetValue("ViolenceGore"));
-            Profanity = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(Blueprint41.UnitTest.DataStore.RatingComponent?), properties.GetValue("Profanity"));
-            Substances = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(Blueprint41.UnitTest.DataStore.RatingComponent?), properties.GetValue("Substances"));
-            SexAndNudity = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(Blueprint41.UnitTest.DataStore.RatingComponent?), properties.GetValue("SexAndNudity"));
+            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["CreationDate"], properties.GetValue("CreationDate"));
+            FrighteningIntense = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["FrighteningIntense"], properties.GetValue("FrighteningIntense"));
+            ViolenceGore = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["ViolenceGore"], properties.GetValue("ViolenceGore"));
+            Profanity = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["Profanity"], properties.GetValue("Profanity"));
+            Substances = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["Substances"], properties.GetValue("Substances"));
+            SexAndNudity = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["SexAndNudity"], properties.GetValue("SexAndNudity"));
         }
         internal string _elementId { get; private set; }
 

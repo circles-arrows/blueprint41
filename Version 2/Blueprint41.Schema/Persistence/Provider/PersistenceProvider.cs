@@ -777,6 +777,8 @@ After:
         public object? ConvertToStoredType(Property property, object? value)
         {
             ValidatePropertyOwner(property);
+            if (ReferenceEquals(property.Parent.Parent, DatastoreModel))
+                return property.ConvertToStoredType(value);
             if (IsFrameworkTimestamp(property))
                 return value is null ? null : Conversion<DateTime, long>.Convert((DateTime)value);
             StorageConversion? conversion = GetStorageConversion(property);
@@ -788,6 +790,8 @@ After:
         public object? ConvertFromStoredType(Property property, object? value)
         {
             ValidatePropertyOwner(property);
+            if (ReferenceEquals(property.Parent.Parent, DatastoreModel))
+                return property.ConvertFromStoredType(value);
             if (IsFrameworkTimestamp(property))
                 return value is null ? null : Conversion<long, DateTime>.Convert((long)value);
             StorageConversion? conversion = GetStorageConversion(property);
@@ -949,6 +953,8 @@ After:
         public Type? GetStoredType(Property property)
         {
             ValidatePropertyOwner(property);
+            if (ReferenceEquals(property.Parent.Parent, DatastoreModel))
+                return property.GetStoredType();
             Type modelType = property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Name}' has no CLR type.");
             if (IsFrameworkTimestamp(property))
                 return property.Nullable ? typeof(long?) : typeof(long);

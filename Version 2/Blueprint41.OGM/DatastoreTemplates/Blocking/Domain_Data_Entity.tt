@@ -508,7 +508,7 @@ if (!DALModel.IsAbstract)
                     }
                     else if (attr.IsRowVersion)
                     {
-                        value = string.Concat("Entity.Parent.PersistenceProvider.ConvertToStoredType(Entity.RowVersion, ", attr.Name, ")");
+                        value = string.Concat("Entity.RowVersion.ConvertToStoredType(", attr.Name, ")");
                     }
                     else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                     {
@@ -516,7 +516,7 @@ if (!DALModel.IsAbstract)
                     }
                     else
                     {
-                        value = string.Concat("Entity.Parent.PersistenceProvider.ConvertToStoredType(", DALModel.ClassName, ".Members.", attr.Name, ", ", attr.Name, ")");
+                        value = string.Concat(DALModel.ClassName, ".Members.", attr.Name, ".ConvertToStoredType(", attr.Name, ")");
                     }
 
 #>
@@ -549,11 +549,11 @@ if (!DALModel.IsAbstract)
                             issues.Add(attr.Name, new MappingIssue(attr.Name) { ReturnType = attr.SystemReturnType, IsNullable = attr.Nullable });
                     }
                     else if (attr.IsRowVersion)
-                        value = string.Concat("(", attr.InnerReturnType, ")Entity.Parent.PersistenceProvider.ConvertFromStoredType(Entity.RowVersion, value);");
+                        value = string.Concat("(", attr.InnerReturnType, ")Entity.RowVersion.ConvertFromStoredType(value);");
                     else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                         value = string.Concat("(", attr.InnerReturnType, ")value;");
                     else
-                        value = string.Concat("(", attr.InnerReturnType, ")Entity.Parent.PersistenceProvider.ConvertFromStoredType(", DALModel.ClassName, ".Members.", attr.Name, ", value);");
+                        value = string.Concat("(", attr.InnerReturnType, ")", DALModel.ClassName, ".Members.", attr.Name, ".ConvertFromStoredType(value);");
 #>
                 if (properties.TryGetValue("<#= attr.Name #>", out value))
                     <#= attr.Name #> = <#= value #>
@@ -648,7 +648,7 @@ if (!DALModel.IsAbstract)
                 else
                 {
 #>
-        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { return InnerData.<#= attr.Name #>; } set { KeySet(() => InnerData.<#= attr.Name #> = value); } }
+        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { return InnerData.<#= attr.Name #>; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value); KeySet(() => InnerData.<#= attr.Name #> = normalized); } }
 <#
                 }
             }
@@ -656,7 +656,7 @@ if (!DALModel.IsAbstract)
             {
                 string setter = (attr.HideSetter) ? "private set" : "set";
 #>
-        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, value)) InnerData.<#= attr.Name #> = value; } }
+        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
         protected override DateTime GetRowVersion() { return <#= attr.Name #>; }
         protected override void SetRowVersion(DateTime? value) { <#= attr.Name #> = value ?? DateTime.MinValue; }
 <#
@@ -739,20 +739,20 @@ if (!DALModel.IsAbstract)
                     if (attr.Nullable)
                     {
 #>
-        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>); } set { if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, value?.ToString())) InnerData.<#= attr.Name #> = value?.ToString(); } }
+        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>); } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value?.ToString()); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                     }
                     else
                     {
 #>
-        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>) ?? default; } set { if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, value.ToString())) InnerData.<#= attr.Name #> = value.ToString(); } }
+        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>) ?? default; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value.ToString()); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                     }
                 }
                 else
                 {
 #>
-        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, value)) InnerData.<#= attr.Name #> = value; } }
+        public <#= attr.OuterReturnType  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                 }
             }

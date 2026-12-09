@@ -31,12 +31,12 @@ namespace Datastore.Manipulation.Sync
             Person = @in;
             City = @out;
             
-            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("CreationDate"));
-            StartDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("StartDate"));
-            EndDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(System.DateTime?), properties.GetValue("EndDate"));
-            AddressLine1 = (string)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), properties.GetValue("AddressLine1"));
-            AddressLine2 = (string)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), properties.GetValue("AddressLine2"));
-            AddressLine3 = (string)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(typeof(string), properties.GetValue("AddressLine3"));
+            CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["CreationDate"], properties.GetValue("CreationDate"));
+            StartDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["StartDate"], properties.GetValue("StartDate"));
+            EndDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["EndDate"], properties.GetValue("EndDate"));
+            AddressLine1 = (string)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["AddressLine1"], properties.GetValue("AddressLine1"));
+            AddressLine2 = (string)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["AddressLine2"], properties.GetValue("AddressLine2"));
+            AddressLine3 = (string)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["AddressLine3"], properties.GetValue("AddressLine3"));
         }
         internal string _elementId { get; private set; }
 

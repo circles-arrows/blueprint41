@@ -5,6 +5,7 @@ using System.Text;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Blueprint41.Core;
@@ -192,7 +193,16 @@ namespace Blueprint41
         /// <summary>
         /// The return type of the property (without nullability)
         /// </summary>
-        public Type? SystemReturnType { get; private set; }
+        public Type? SystemReturnType
+        {
+            get => systemReturnType;
+            private set
+            {
+                systemReturnType = value;
+                Volatile.Write(ref cachedStorageConversion, null);
+            }
+        }
+        private Type? systemReturnType;
 
         /// <summary>
         /// The return type of the property (with nullability)
@@ -305,9 +315,111 @@ namespace Blueprint41
             }
         }
 
+        private Tuple<StorageConversion?>? cachedStorageConversion;
+
+        private StorageConversion? ResolveStorageConversion()
+        {
+            DatastoreModel model = Parent.Parent;
+            if (!model.IsExecuting && model.HasExecuted && !model.IsRunningUpgradeScript)
+            {
+                Tuple<StorageConversion?>? cached = Volatile.Read(ref cachedStorageConversion);
+                if (cached is not null)
+                    return cached.Item1;
+
+                var resolved = Tuple.Create(model.PersistenceProvider.GetStorageConversion(this));
+                return (Interlocked.CompareExchange(ref cachedStorageConversion, resolved, null) ?? resolved).Item1;
+            }
+
+            return model.PersistenceProvider.GetStorageConversion(this);
+        }
+
+        /// <summary>Returns the effective storage type for this property, or null if unsupported.</summary>
+        public Type? GetStoredType()
+        {
+            Type modelType = SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{Name}' has no CLR type.");
+            if (PersistenceProvider.IsFrameworkTimestamp(this))
+                return Nullable ? typeof(long?) : typeof(long);
+
+            StorageConversion? conversion = ResolveStorageConversion();
+            if (conversion is null)
+                return Parent.Parent.PersistenceProvider.GetStoredType(modelType);
+
+            Type storageType = conversion.StorageType;
+            if (Nullable && SystemReturnType!.IsValueType && storageType.IsValueType)
+                return typeof(Nullable<>).MakeGenericType(storageType);
+            return storageType;
+        }
+
+        /// <summary>Converts a model value to this property's storage representation.</summary>
+        public object? ConvertToStoredType(object? value)
+        {
+            try
+            {
+                if (PersistenceProvider.IsFrameworkTimestamp(this))
+                    return value is null ? null : Conversion<DateTime, long>.Convert((DateTime)value);
+                StorageConversion? policy = ResolveStorageConversion();
+                if (policy is not null)
+                    return policy.ToStorageObject(value);
+                return Parent.Parent.PersistenceProvider.ConvertToStoredType(SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{Name}' has no CLR type."), value);
+            }
+            catch (Exception error)
+            {
+                throw ConversionFailure("to its stored representation", value, error);
+            }
+        }
+
+        /// <summary>Converts a stored value to this property's model representation.</summary>
+        public object? ConvertFromStoredType(object? value)
+        {
+            try
+            {
+                if (PersistenceProvider.IsFrameworkTimestamp(this))
+                    return value is null ? null : Conversion<long, DateTime>.Convert((long)value);
+                StorageConversion? policy = ResolveStorageConversion();
+                if (policy is not null)
+                    return policy.FromStorageObject(value);
+                return Parent.Parent.PersistenceProvider.ConvertFromStoredType(SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{Name}' has no CLR type."), value);
+            }
+            catch (Exception error)
+            {
+                throw ConversionFailure("to its model representation", value, error);
+            }
+        }
+
+        private PersistenceException ConversionFailure(string direction, object? value, Exception error)
+        {
+            string description;
+            Exception? formattingError = null;
+            try
+            {
+                description = value?.ToString() ?? "<null>";
+            }
+            catch (Exception exception)
+            {
+                description = "<value could not be formatted>";
+                formattingError = exception;
+            }
+
+            var failure = new PersistenceException($"Cannot convert {Parent.Name}.{Name} ({value?.GetType().FullName ?? "null"}) value '{description}' {direction}.", error);
+            if (value is not null)
+                failure.Data["Value"] = value;
+            if (formattingError is not null)
+                failure.Data["ValueFormattingException"] = formattingError;
+            return failure;
+        }
+
+        /// <summary>Round-trips an assigned value when the effective conversion opts in to normalization.</summary>
+        public T NormalizeOnAssignment<T>(T value)
+        {
+            if (!PersistenceProvider.IsFrameworkTimestamp(this) && !(ResolveStorageConversion()?.NormalizeOnAssignment ?? false))
+                return value;
+            return (T)ConvertFromStoredType(ConvertToStoredType(value))!;
+        }
+
         internal void SetParentEntity(Entity parent)
         {
             Parent = parent;
+            Volatile.Write(ref cachedStorageConversion, null);
         }
         internal void SetStorageConversion(StorageConversion conversion)
         {
@@ -316,6 +428,7 @@ namespace Blueprint41
                 throw new ArgumentNullException(nameof(conversion));
             Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
             ExplicitStorageConversion = conversion;
+            Volatile.Write(ref cachedStorageConversion, null);
         }
         internal void SetReturnTypeEntity(Entity returnType)
         {
@@ -618,6 +731,7 @@ namespace Blueprint41
 
             Parent.Parent.PersistenceProvider.MigratePropertyStorageConversion(this, oldConversion, modelConversion);
             ExplicitStorageConversion = null;
+            Volatile.Write(ref cachedStorageConversion, null);
         }
 
         void IRefactorProperty.ToCompressedString(int batchSize)

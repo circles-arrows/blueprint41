@@ -555,11 +555,11 @@ namespace Blueprint41.Core
             if (data is null)
                 return null;
 
-            return PersistenceProvider.ConvertToStoredType(Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity."), data.GetKey());
+            return (Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity.")).ConvertToStoredType(data.GetKey());
         }
         protected internal override void SetKey(object key)
         {
-            InnerData.SetKey(PersistenceProvider.ConvertFromStoredType(Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity."), key)!);
+            InnerData.SetKey((Entity.Key ?? throw new InvalidOperationException("No key has been defined for this entity.")).ConvertFromStoredType(key)!);
         }
 
         protected override IDictionary<string, object?> GetData()

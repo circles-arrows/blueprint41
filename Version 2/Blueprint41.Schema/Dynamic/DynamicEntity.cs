@@ -448,7 +448,7 @@ namespace Blueprint41.Dynamic
 
             DynamicEntityValues.TryGetValue(DynamicEntityType.Key.Name, out object? key);
 
-            return PersistenceProvider.ConvertToStoredType(DynamicEntityType.Key, key);
+            return DynamicEntityType.Key.ConvertToStoredType(key);
         }
 
         void OGM.SetKey(object key)
@@ -456,7 +456,7 @@ namespace Blueprint41.Dynamic
             if (DynamicEntityType.Key is null)
                 throw new NotSupportedException("No key has been defined for this entity.");
 
-            object? convertedKey = PersistenceProvider.ConvertFromStoredType(DynamicEntityType.Key, key);
+            object? convertedKey = DynamicEntityType.Key.ConvertFromStoredType(key);
             if (DynamicEntityValues.ContainsKey(DynamicEntityType.Key.Name))
                 DynamicEntityValues[DynamicEntityType.Key.Name] = convertedKey;
             else
@@ -552,7 +552,7 @@ namespace Blueprint41.Dynamic
 
         IDictionary<string, object?> OGM.GetData()
         {
-            return DynamicEntityValues.ToDictionary(item => item.Key, item => PersistenceProvider.ConvertToStoredType(DynamicEntityType.Search(item.Key)!, item.Value));
+            return DynamicEntityValues.ToDictionary(item => item.Key, item => DynamicEntityType.Search(item.Key)!.ConvertToStoredType(item.Value));
         }
 
         void OGM.SetData(IReadOnlyDictionary<string, object?> data)
@@ -560,7 +560,7 @@ namespace Blueprint41.Dynamic
             DynamicEntityValues.Clear();
             foreach (KeyValuePair<string, object?> item in data)
             {
-                DynamicEntityValues.Add(item.Key, PersistenceProvider.ConvertFromStoredType(DynamicEntityType.Search(item.Key)!, item.Value));
+                DynamicEntityValues.Add(item.Key, DynamicEntityType.Search(item.Key)!.ConvertFromStoredType(item.Value));
             }
         }
 
