@@ -219,7 +219,9 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             Assert.That(!schema.Constraints.Any(constraint => !constraint.IsMandatory && constraint.IsUnique && !constraint.IsKey && constraint.Entity.Count == 1 && constraint.Entity[0] == "LIVES_IN" && constraint.Field.Count == 1 && constraint.Field[0] == "AddressLine1"));
 
 #if NEO4J
-            var ex = Assert.Throws<Neo4j.Driver.DatabaseException>(() => Execute(UniqueAddrLine1));
+            var error = Assert.Catch<Exception>(() => Execute(UniqueAddrLine1));
+            var ex = error is AggregateException aggregate ? aggregate.Flatten().InnerExceptions.Single() : error;
+            Assert.That(ex, Is.InstanceOf<DatabaseException>());
             Assert.That(ex.Message.Contains("Unable to create Constraint( name='LIVES_IN_AddressLine1_UniqueConstraint', type='RELATIONSHIP"));
             Assert.That(ex.Message.Contains("UNIQUENESS', schema=()-[:LIVES_IN {AddressLine1}]-()"));
 
