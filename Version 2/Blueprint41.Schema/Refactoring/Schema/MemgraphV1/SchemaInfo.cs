@@ -17,15 +17,18 @@ namespace Blueprint41.Refactoring.Schema
         internal void RemoveAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature) =>
             InspectAdoptedConversionSchema(property, upgradeLock, operationKey, scriptIdentity, signature, preflightOnly: false);
 
-        internal void PreflightAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock) =>
-            InspectAdoptedConversionSchema(property, upgradeLock, string.Empty, string.Empty, string.Empty, preflightOnly: true);
+        internal void PreflightAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string? operationKey = null, string? scriptIdentity = null, string? signature = null, bool validateIntent = false) =>
+            InspectAdoptedConversionSchema(property, upgradeLock, operationKey ?? string.Empty, scriptIdentity ?? string.Empty, signature ?? string.Empty, preflightOnly: true, validateIntent: validateIntent);
 
-        private void InspectAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature, bool preflightOnly)
+        private void InspectAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature, bool preflightOnly, bool validateIntent = false)
         {
             try
             {
-                if (!DatastoreModel.PersistenceProvider.IsMemgraph || property.Parent is not Entity || property.SystemReturnType is null)
-                    throw new NotSupportedException("Recoverable Memgraph schema drops require a node property.");
+                bool relationshipProperty = property.Parent is Relationship;
+                if (!DatastoreModel.PersistenceProvider.IsMemgraph || (property.Parent is not Entity && !relationshipProperty) || property.SystemReturnType is null)
+                    throw new NotSupportedException("Recoverable Memgraph schema drops require a node or relationship property.");
+                if (relationshipProperty && (property.IsKey || property.IndexType == IndexType.Unique))
+                    throw new NotSupportedException("Recoverable Memgraph relationship conversions support indexes only; relationship uniqueness and keys are unsupported.");
                 if (!ReferenceEquals(property.Parent.Parent, DatastoreModel) || !ReferenceEquals(Blueprint41.Refactoring.UpgradeLock.CurrentFor(DatastoreModel), upgradeLock))
                     throw new InvalidOperationException("Recoverable schema drops require the owning model and active upgrade lock.");
 
@@ -37,7 +40,9 @@ namespace Blueprint41.Refactoring.Schema
                 if (!IsBareConversionIdentifier(property.Name) || labels.Any(label => !IsBareConversionIdentifier(label)) || labels.Distinct(StringComparer.Ordinal).Count() != labels.Length)
                     throw new NotSupportedException("Ordinary reconciliation cannot safely recreate these schema identifiers.");
                 var expected = new List<string>();
-                var features = DatastoreModel.PersistenceProvider.NodePropertyFeatures;
+                var features = relationshipProperty
+                    ? DatastoreModel.PersistenceProvider.RelationshipPropertyFeatures
+                    : DatastoreModel.PersistenceProvider.NodePropertyFeatures;
                 foreach (IEntity entity in entities)
                     foreach (var command in ComputeCommands(entity, property.IndexType, property.Nullable, property.IsKey, Array.Empty<ConstraintInfo>(), Array.Empty<IndexInfo>()))
                     {
@@ -52,7 +57,10 @@ namespace Blueprint41.Refactoring.Schema
                     }
                 string[] expectedEntries = expected.OrderBy(value => value, StringComparer.Ordinal).ToArray();
                 string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-                string modelPlan = string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
+                string modelPlan = relationshipProperty
+                    ? "RELATIONSHIP:" + string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name)
+                    : string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
+                string format = relationshipProperty ? "memgraph-v2" : "memgraph-v1";
                 string expectedPlan = string.Join(",", expectedEntries.Select(Encode));
                 using (DriverSession session = DatastoreModel.PersistenceProvider.Driver.Session(config =>
                 {
@@ -65,12 +73,18 @@ namespace Blueprint41.Refactoring.Schema
                     var indexes = session.Run("SHOW INDEX INFO").ToList().Select(record => record.RawValues).ToArray();
                     var constraints = session.Run("SHOW CONSTRAINT INFO").ToList().Select(record => record.RawValues).ToArray();
 #pragma warning restore CS0618
-                    string[] constraintLabels = GetConversionConstraintLabels(session, labels, property.Name);
-                    PreflightConversionSchema(Array.Empty<IReadOnlyDictionary<string, object>>(), constraints, constraintLabels, property.Name, expectedEntries);
-                    string[] current = PreflightConversionSchema(indexes, constraints, labels, property.Name, expectedEntries);
+                    string[] constraintLabels = relationshipProperty ? Array.Empty<string>() : GetConversionConstraintLabels(session, labels, property.Name);
+                    if (!relationshipProperty)
+                        PreflightConversionSchema(Array.Empty<IReadOnlyDictionary<string, object>>(), constraints, constraintLabels, property.Name, expectedEntries);
+                    string[] current = PreflightConversionSchema(indexes, relationshipProperty ? Array.Empty<IReadOnlyDictionary<string, object>>() : constraints,
+                        labels, property.Name, expectedEntries, relationshipProperty);
                     if (preflightOnly)
+                    {
+                        if (validateIntent)
+                            ValidateConversionSchemaReplay(upgradeLock.GetConversionSchemaIntent(operationKey, scriptIdentity, signature), modelPlan, expectedPlan, current);
                         return;
-                    string payload = "memgraph-v1\n" + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
+                    }
+                    string payload = format + "\n" + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
                     string saved = upgradeLock.GetOrStartConversionSchemaIntent(operationKey, scriptIdentity, signature, "v1:" + Encode(payload));
                     ValidateConversionSchemaReplay(saved, modelPlan, expectedPlan, current);
                     foreach (string entry in current)
@@ -79,9 +93,10 @@ namespace Blueprint41.Refactoring.Schema
                         string label = entry.Substring(2);
                         string query = entry[0] switch
                         {
+                            'I' when relationshipProperty => $"DROP EDGE INDEX ON :{label}({property.Name})",
                             'I' => $"DROP INDEX ON :{label}({property.Name})",
-                            'U' => $"DROP CONSTRAINT ON (node:{label}) ASSERT node.{property.Name} IS UNIQUE",
-                            'E' => $"DROP CONSTRAINT ON (node:{label}) ASSERT EXISTS (node.{property.Name})",
+                            'U' when !relationshipProperty => $"DROP CONSTRAINT ON (node:{label}) ASSERT node.{property.Name} IS UNIQUE",
+                            'E' when !relationshipProperty => $"DROP CONSTRAINT ON (node:{label}) ASSERT EXISTS (node.{property.Name})",
                             _ => throw new InvalidOperationException("Unknown schema intent entry.")
                         };
                         session.Run(query).Consume();
@@ -94,7 +109,8 @@ namespace Blueprint41.Refactoring.Schema
         private static void ValidateConversionSchemaReplay(string saved, string modelPlan, string expectedPlan, string[] current)
         {
             string[] parts = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3))).Split('\n');
-            if (parts.Length != 4 || parts[0] != "memgraph-v1" || parts[1] != modelPlan || parts[2] != expectedPlan)
+            string expectedFormat = modelPlan.StartsWith("RELATIONSHIP:", StringComparison.Ordinal) ? "memgraph-v2" : "memgraph-v1";
+            if (parts.Length != 4 || parts[0] != expectedFormat || parts[1] != modelPlan || parts[2] != expectedPlan)
                 throw new InvalidOperationException("Persisted conversion schema intent does not match the current model.");
             string[] expected = expectedPlan.Length == 0 ? Array.Empty<string>() : expectedPlan.Split(',')
                 .Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
@@ -106,7 +122,7 @@ namespace Blueprint41.Refactoring.Schema
                 throw new InvalidOperationException("Conversion schema differs from the preflighted drop intent.");
         }
 
-        private static string[] PreflightConversionSchema(IEnumerable<IReadOnlyDictionary<string, object>> indexes, IEnumerable<IReadOnlyDictionary<string, object>> constraints, string[] labels, string property, string[] expected)
+        private static string[] PreflightConversionSchema(IEnumerable<IReadOnlyDictionary<string, object>> indexes, IEnumerable<IReadOnlyDictionary<string, object>> constraints, string[] labels, string property, string[] expected, bool relationshipProperty = false)
         {
             var entries = new List<string>();
             void Inspect(IReadOnlyDictionary<string, object> row, bool isIndex)
@@ -120,6 +136,43 @@ namespace Blueprint41.Refactoring.Schema
                 string propertyField = isIndex ? "property" : "properties";
                 if (!row.TryGetValue(typeField, out object? typeValue) || typeValue is not string type || !row.TryGetValue(propertyField, out object? value))
                     throw new NotSupportedException("Schema metadata is missing its type or properties.");
+                if (relationshipProperty)
+                {
+                    if (!isIndex)
+                        return;
+                    if (string.Equals(type, "edge-type", StringComparison.OrdinalIgnoreCase))
+                        return;
+                    bool edgePropertyIndex = string.Equals(type, "edge-type+property", StringComparison.OrdinalIgnoreCase);
+                    bool globalEdgeIndex = string.Equals(type, "global edge property", StringComparison.OrdinalIgnoreCase);
+                    if (!edgePropertyIndex && !globalEdgeIndex)
+                    {
+                        if (type.IndexOf("edge", StringComparison.OrdinalIgnoreCase) >= 0 && value is not null)
+                        {
+                            string[] unsupportedFields;
+                            if (value is string unsupportedText) unsupportedFields = new[] { unsupportedText };
+                            else if (value is IEnumerable<object> unsupportedValues && unsupportedValues.All(item => item is string)) unsupportedFields = unsupportedValues.Cast<string>().ToArray();
+                            else throw new NotSupportedException("Unsupported edge index metadata has unrecognized properties.");
+                            if (unsupportedFields.Contains(property, StringComparer.Ordinal))
+                                throw new NotSupportedException("An unsupported edge index uses the converted relationship property.");
+                        }
+                        return;
+                    }
+                    string[] edgeFields;
+                    if (value is string edgeText) edgeFields = new[] { edgeText };
+                    else if (value is IEnumerable<object> edgeValues && edgeValues.All(item => item is string)) edgeFields = edgeValues.Cast<string>().ToArray();
+                    else throw new NotSupportedException("Edge index metadata has unrecognized properties.");
+                    if (!edgeFields.Contains(property, StringComparer.Ordinal)) return;
+                    if (globalEdgeIndex || label is null || edgeFields.Length != 1)
+                        throw new NotSupportedException("Global or composite edge schema on the converted property cannot be reconstructed.");
+                    if (!labels.Contains(label, StringComparer.Ordinal)) return;
+                    if (row.Any(item => item.Value is not null && item.Key != "label" && item.Key != typeField && item.Key != propertyField && item.Key != "count"))
+                        throw new NotSupportedException("Edge index metadata contains unsupported options or fields.");
+                    string edgeEntry = "I:" + label;
+                    if (!edgePropertyIndex || !expected.Contains(edgeEntry, StringComparer.Ordinal) || entries.Contains(edgeEntry, StringComparer.Ordinal))
+                        throw new NotSupportedException("Edge schema on the converted property is unsupported or conflicts with the model.");
+                    entries.Add(edgeEntry);
+                    return;
+                }
                 bool global = isIndex && type.IndexOf("global", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (!global && label is not null && !labels.Contains(label, StringComparer.Ordinal)) return;
                 if (isIndex && type == "label" && label is not null && value is null) return;

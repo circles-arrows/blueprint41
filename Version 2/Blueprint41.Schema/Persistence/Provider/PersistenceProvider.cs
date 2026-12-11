@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 
 using Blueprint41.Async;
@@ -98,7 +99,7 @@ After:
             });
             _relationshipPropertyFeatures = new Lazy<FeatureSupport>(() => new FeatureSupport()
             {
-                Index = !IsMemgraph && VersionGreaterOrEqual(4, 3),
+                Index = IsMemgraph || VersionGreaterOrEqual(4, 3),
                 Exists = !IsMemgraph && IsEnterpriseEdition,
                 Unique = !IsMemgraph && VersionGreaterOrEqual(5, 7),
                 Key = !IsMemgraph && IsEnterpriseEdition && VersionGreaterOrEqual(5, 7),
@@ -741,14 +742,16 @@ After:
                 PreflightBatchedConversionSchema(property, upgradeLock);
         }
 
-        private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock)
+        private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock, string? operationKey = null, string? scriptIdentity = null, string? signature = null, bool validateIntent = false)
         {
             if (property.Parent is Relationship relationship)
                 PreflightUniqueRelationshipScope(property, relationship);
+            if (validateIntent && (operationKey is null || scriptIdentity is null || signature is null))
+                throw new InvalidOperationException("Phase2 schema validation requires the active conversion identity.");
             if (IsMemgraph)
-                new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock);
+                new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
             else
-                new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock);
+                new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
         }
 
         private void PreflightUniqueRelationshipScope(Property property, Relationship relationship)
@@ -959,21 +962,48 @@ After:
         {
             string version = string.Join(".", script.Major.ToString(CultureInfo.InvariantCulture), script.Minor.ToString(CultureInfo.InvariantCulture), script.Patch.ToString(CultureInfo.InvariantCulture));
             MethodInfo method = script.IdentityMethod;
-            byte[] body = method.GetMethodBody()?.GetILAsByteArray()
-                ?? throw new NotSupportedException("Batched conversion requires an upgrade script with an inspectable method body.");
-            using SHA256 sha256 = SHA256.Create();
-            string bodyHash = BitConverter.ToString(sha256.ComputeHash(body)).Replace("-", string.Empty).ToLowerInvariant();
-            string fingerprint = string.Join("|", script.Name, method.DeclaringType?.AssemblyQualifiedName ?? string.Empty,
-                method.Name, method.Module.ModuleVersionId.ToString("N"), method.MetadataToken.ToString(CultureInfo.InvariantCulture), bodyHash);
+            string bodyHash = GetConversionScriptBodyFingerprint(method);
+            string methodSignature = ComposeMigrationIdentity(new[] { method.ReturnType.AssemblyQualifiedName ?? method.ReturnType.FullName ?? method.ReturnType.Name }
+                .Concat(method.GetParameters().Select(parameter => parameter.ParameterType.AssemblyQualifiedName ?? parameter.ParameterType.FullName ?? parameter.ParameterType.Name)).ToArray());
+            string fingerprint = string.Join("|", script.Name, script.IsBatched, script.IsDataMigration, method.DeclaringType?.AssemblyQualifiedName ?? string.Empty,
+                method.Name, methodSignature, method.Module.ModuleVersionId.ToString("N"), method.MetadataToken.ToString(CultureInfo.InvariantCulture), bodyHash);
             return (version, fingerprint);
+        }
+
+        internal static string GetConversionScriptBodyFingerprint(MethodInfo method)
+        {
+            MethodBody body = method.GetMethodBody()
+                ?? throw new NotSupportedException("Batched conversion requires an upgrade script with an inspectable method body.");
+            byte[] il = body.GetILAsByteArray()
+                ?? throw new NotSupportedException("Batched conversion requires an upgrade script with an inspectable method body.");
+            var parts = new List<string>
+            {
+                "il:" + Convert.ToBase64String(il),
+                "init-locals:" + body.InitLocals,
+                "max-stack:" + body.MaxStackSize.ToString(CultureInfo.InvariantCulture),
+                "local-signature:" + body.LocalSignatureMetadataToken.ToString(CultureInfo.InvariantCulture)
+            };
+            foreach (LocalVariableInfo local in body.LocalVariables)
+                parts.Add(ComposeMigrationIdentity("local", local.LocalIndex.ToString(CultureInfo.InvariantCulture),
+                    local.LocalType.AssemblyQualifiedName ?? local.LocalType.FullName ?? local.LocalType.Name, local.IsPinned.ToString()));
+            foreach (ExceptionHandlingClause clause in body.ExceptionHandlingClauses)
+                parts.Add(ComposeMigrationIdentity("exception", ((int)clause.Flags).ToString(CultureInfo.InvariantCulture),
+                    clause.TryOffset.ToString(CultureInfo.InvariantCulture), clause.TryLength.ToString(CultureInfo.InvariantCulture),
+                    clause.HandlerOffset.ToString(CultureInfo.InvariantCulture), clause.HandlerLength.ToString(CultureInfo.InvariantCulture),
+                    (clause.Flags == ExceptionHandlingClauseOptions.Filter ? clause.FilterOffset : -1).ToString(CultureInfo.InvariantCulture),
+                    clause.Flags == ExceptionHandlingClauseOptions.Clause ? clause.CatchType?.AssemblyQualifiedName ?? string.Empty : string.Empty));
+
+            using SHA256 sha256 = SHA256.Create();
+            byte[] bodyIdentity = Encoding.UTF8.GetBytes(ComposeMigrationIdentity(parts.ToArray()));
+            return BitConverter.ToString(sha256.ComputeHash(bodyIdentity)).Replace("-", string.Empty).ToLowerInvariant();
         }
 
         private void EnsureBatchedConversionSupported(Property property)
         {
             bool supportedNode = property.Parent is Entity && (IsMemgraph || (IsNeo4j && Major >= 5));
-            bool supportedRelationship = property.Parent is Relationship && IsNeo4j && Major >= 5;
+            bool supportedRelationship = property.Parent is Relationship && ((IsNeo4j && Major >= 5) || (IsMemgraph && RelationshipPropertyFeatures.Index));
             if (!supportedNode && !supportedRelationship)
-                throw new NotSupportedException("Recoverable batched conversion schema handling supports Memgraph node properties and Neo4j 5+ node or relationship properties.");
+                throw new NotSupportedException("Recoverable batched conversion schema handling supports Memgraph node or indexed relationship properties and Neo4j 5+ node or relationship properties.");
         }
 
         private void RunBatchedPropertyValues(Property property, Func<object, object?> convert, string signature, int batchSize)
@@ -989,8 +1019,7 @@ After:
             var identity = GetCurrentConversionScriptIdentity();
             var progress = upgradeLock.GetConversionProgress(identity.Version, identity.Fingerprint, signature);
             string? phase = progress.Phase;
-            if (progress.IsNew || phase == "Phase1")
-                PreflightBatchedConversionSchema(property, upgradeLock);
+            PreflightBatchedConversionSchema(property, upgradeLock, progress.OperationKey, identity.Version, signature, phase == "Phase2");
             if (progress.IsNew)
             {
                 if (HasTemporaryProperty(property, progress.TemporaryProperty))

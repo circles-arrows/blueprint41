@@ -428,6 +428,36 @@ namespace Blueprint41.Refactoring
             });
         }
 
+        internal string GetConversionSchemaIntent(string operationKey, string scriptIdentity, string signature)
+        {
+            if (!conversionSequences.TryGetValue(scriptIdentity, out int sequence) || Hash(ConversionIdentity(scriptIdentity, sequence)) != operationKey)
+                throw new InvalidOperationException("The schema intent does not belong to the active conversion operation.");
+            string identityProperty = ProgressProperty(operationKey, "identity");
+            string signatureProperty = ProgressProperty(operationKey, "signature");
+            string phaseProperty = ProgressProperty(operationKey, "phase");
+            string schemaProperty = ProgressProperty(operationKey, "schema");
+            string identity = ConversionIdentity(scriptIdentity, sequence);
+            return WithProgressTransaction(transaction =>
+            {
+                List<Record> records = transaction.Run($$"""
+                    MATCH (n:{{Label}} {key: $key})
+                    SET n.guard = coalesce(n.guard, 0) + 1
+                    WITH n WHERE n.owner = $owner
+                    RETURN n.{{identityProperty}} AS Identity, n.{{signatureProperty}} AS Signature,
+                        n.{{phaseProperty}} AS Phase, n.{{schemaProperty}} AS Schema
+                    """, new Dictionary<string, object?> { ["key"] = Key, ["owner"] = owner }).ToList();
+                if (records.Count != 1)
+                    throw new InvalidOperationException("Database upgrade ownership was lost while reading conversion schema intent.");
+                Record record = records[0];
+                if (record["Identity"].As<string?>() != identity || record["Signature"].As<string?>() != signature || record["Phase"].As<string?>() != "Phase2")
+                    throw new InvalidOperationException("Conversion schema intent requires the active Phase2 operation and matching signature.");
+                string intent = record["Schema"].As<string?>()
+                    ?? throw new InvalidOperationException("Persisted conversion schema intent is missing.");
+                ValidateConversionSchemaIntent(intent);
+                return intent;
+            });
+        }
+
         private static void ValidateConversionSchemaIntent(string intent)
         {
             if (string.IsNullOrEmpty(intent) || !intent.StartsWith("v1:", StringComparison.Ordinal) || intent.Length > 1000000)
@@ -440,11 +470,13 @@ namespace Blueprint41.Refactoring
                 string[] parts = new UTF8Encoding(false, true).GetString(bytes).Split('\n');
                 bool oldFormat = parts.Length == 3 && parts[0] == "indexes-v1";
                 bool memgraph = parts.Length == 4 && parts[0] == "memgraph-v1";
+                bool memgraphRelationship = parts.Length == 4 && parts[0] == "memgraph-v2";
                 bool relationship = parts.Length == 4 && parts[0] == "schema-v3";
-                if (!oldFormat && !memgraph && !relationship && (parts.Length != 4 || parts[0] != "schema-v2"))
+                if (!oldFormat && !memgraph && !memgraphRelationship && !relationship && (parts.Length != 4 || parts[0] != "schema-v2"))
                     throw new FormatException();
                 string[] model = parts[1].Split(':');
-                if ((relationship && (model.Length != 3 || model[0] != "RELATIONSHIP")) || (!relationship && model.Length != 2))
+                bool relationshipModel = relationship || memgraphRelationship;
+                if ((relationshipModel && (model.Length != 3 || model[0] != "RELATIONSHIP")) || (!relationshipModel && model.Length != 2))
                     throw new FormatException();
                 string Decode(string text)
                 {
@@ -453,13 +485,15 @@ namespace Blueprint41.Refactoring
                         throw new FormatException();
                     return new UTF8Encoding(false, true).GetString(data);
                 }
-                string property = Decode(model[relationship ? 2 : 1]);
-                string encodedLabels = model[relationship ? 1 : 0];
+                string property = Decode(model[relationshipModel ? 2 : 1]);
+                string encodedLabels = model[relationshipModel ? 1 : 0];
                 string[] labels = encodedLabels.Length == 0 ? Array.Empty<string>() : encodedLabels.Split(',').Select(Decode).ToArray();
                 string[] ReadList(string text) => text.Length == 0 ? Array.Empty<string>() : text.Split(',').Select(Decode).ToArray();
-                string[] valid = memgraph
-                    ? labels.SelectMany(label => new[] { "I:" + label, "U:" + label, "E:" + label }).ToArray()
-                    : labels.SelectMany(label => new[] { "I:" + label + "_" + property + "_RangeIndex", "C:" + label + "_" + property + "_UniqueConstraint", "C:" + label + "_" + property + "_ExistsConstraint", "C:" + label + "_" + property + "_KeyConstraint" }).ToArray();
+                string[] valid = memgraphRelationship
+                    ? labels.Select(label => "I:" + label).ToArray()
+                    : memgraph
+                        ? labels.SelectMany(label => new[] { "I:" + label, "U:" + label, "E:" + label }).ToArray()
+                        : labels.SelectMany(label => new[] { "I:" + label + "_" + property + "_RangeIndex", "C:" + label + "_" + property + "_UniqueConstraint", "C:" + label + "_" + property + "_ExistsConstraint", "C:" + label + "_" + property + "_KeyConstraint" }).ToArray();
                 string[] expected = oldFormat ? valid.Where(name => name.StartsWith("I:", StringComparison.Ordinal)).ToArray() : ReadList(parts[2]);
                 string[] names = ReadList(parts[oldFormat ? 2 : 3]);
                 if (oldFormat) names = names.Select(name => "I:" + name).ToArray();

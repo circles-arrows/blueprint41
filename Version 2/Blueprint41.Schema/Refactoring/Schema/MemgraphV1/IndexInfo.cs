@@ -15,15 +15,15 @@ namespace Blueprint41.Refactoring.Schema
             //Name = record.Values["name"].As<string>();
             //State = record.Values["state"].As<string>();
             string indexType = record["index type"].As<string>();
-            Type = indexType.Contains("label") ? "RANGE" : "LOOKUP";
-            //OwningConstraint = record.Values["type"].As<string>();
+            bool relationship = indexType.StartsWith("edge-type", StringComparison.OrdinalIgnoreCase);
+            EntityType = relationship ? "RELATIONSHIP" : "NODE";
+            Type = indexType.EndsWith("+property", StringComparison.OrdinalIgnoreCase) ? "RANGE" : "LOOKUP";
 
             IsIndexed = true;
-            //isUnique = record.Values["owningConstraint"].As<string>() is not null;
 
-            Entity = ToStringList(record["label"]);
+            Entity = ToStringList(record.TryGetValue("label", out object? label) ? label : null);
 
-            Field = ToStringList(record["property"]);
+            Field = ToStringList(record.TryGetValue("property", out object? property) ? property : null);
 
             static List<string> ToStringList(object? value)
             {

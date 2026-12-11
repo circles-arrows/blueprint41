@@ -18,8 +18,9 @@ namespace Blueprint41.Refactoring.Schema
         {
 
             List<ApplyConstraintProperty> actions = new List<ApplyConstraintProperty>();
-            IEnumerable<ConstraintInfo> entityConstraints = Parent.Constraints.Where(item => item.Entity.Count == 1 && item.Entity[0] == Entity.Neo4jName);
-            IEnumerable<IndexInfo> entityIndexes = Parent.Indexes.Where(item => item.Entity.Count == 1 && item.Entity[0] == Entity.Neo4jName);
+            string entityType = Entity is Entity ? "NODE" : "RELATIONSHIP";
+            IEnumerable<ConstraintInfo> entityConstraints = Parent.Constraints.Where(item => item.EntityType == entityType && item.Entity.Count == 1 && item.Entity[0] == Entity.Neo4jName);
+            IEnumerable<IndexInfo> entityIndexes = Parent.Indexes.Where(item => item.EntityType == entityType && item.Entity.Count == 1 && item.Entity[0] == Entity.Neo4jName);
             IReadOnlyList<Property> properties = Entity.GetPropertiesOfBaseTypesAndSelf();
 
             foreach (Property property in properties)

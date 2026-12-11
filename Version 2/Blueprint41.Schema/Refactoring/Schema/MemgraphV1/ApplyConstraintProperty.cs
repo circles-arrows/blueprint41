@@ -65,7 +65,9 @@ namespace Blueprint41.Refactoring.Schema
 
         private string CreateIndexCommand(string neo4jName, string propertyName)
         {
-            return $"CREATE INDEX ON :{neo4jName}({propertyName})";
+            return Parent.Entity is Entity
+                ? $"CREATE INDEX ON :{neo4jName}({propertyName})"
+                : $"CREATE EDGE INDEX ON :{neo4jName}({propertyName})";
         }
         private string CreateKeyConstraintCommand(string targetEntityType, string alias, string propertyName)
         {
@@ -91,7 +93,9 @@ namespace Blueprint41.Refactoring.Schema
         }
         private string DropIndexCommand(string neo4jName, string propertyName)
         {
-            return $"DROP INDEX ON :{neo4jName}({propertyName})";
+            return Parent.Entity is Entity
+                ? $"DROP INDEX ON :{neo4jName}({propertyName})"
+                : $"DROP EDGE INDEX ON :{neo4jName}({propertyName})";
         }
         private string DropKeyConstraintCommand(string targetEntityType, string alias, string propertyName)
         {

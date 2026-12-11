@@ -24,10 +24,12 @@ namespace Blueprint41.UnitTest.Tests
         }
         private static IReadOnlyDictionary<string, object> Index(string? label, object? property, string type = "label+property") =>
             new Dictionary<string, object> { ["label"] = label!, ["index type"] = type, ["property"] = property!, ["count"] = 0L };
+        private static string[] PreflightRelationship(IReadOnlyDictionary<string, object>[] indexes, params string[] expected) =>
+            (string[])Invoke(Schema, "PreflightConversionSchema", indexes, Array.Empty<IReadOnlyDictionary<string, object>>(), new[] { "INJECTED_GUID" }, "Guid", expected, true)!;
         private static IReadOnlyDictionary<string, object> Constraint(string label, object property, string type) =>
             new Dictionary<string, object> { ["label"] = label, ["constraint type"] = type, ["properties"] = property };
         private static string[] Preflight(IReadOnlyDictionary<string, object>[] indexes, IReadOnlyDictionary<string, object>[] constraints, params string[] expected) =>
-            (string[])Invoke(Schema, "PreflightConversionSchema", indexes, constraints, new[] { "Person" }, "Name", expected)!;
+            (string[])Invoke(Schema, "PreflightConversionSchema", indexes, constraints, new[] { "Person" }, "Name", expected, false)!;
 
         [Test]
         public void PreflightSelectsOnlyExpectedSchemaAndPreservesUnrelatedRows()
@@ -95,6 +97,19 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void RelationshipIndexPreflightRejectsUnmodeledAndGlobalEdgeIndexes()
+        {
+            var edgeIndex = Index("INJECTED_GUID", "Guid", "edge-type+property");
+            var edgeTypeIndex = Index("INJECTED_GUID", null, "edge-type");
+            Assert.That(PreflightRelationship(new[] { edgeIndex }, "I:INJECTED_GUID"), Is.EqualTo(new[] { "I:INJECTED_GUID" }));
+            Assert.That(PreflightRelationship(new[] { edgeTypeIndex }), Is.Empty);
+            Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { edgeIndex }));
+            Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index(null, "Guid", "global edge property") }, "I:INJECTED_GUID"));
+            Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index("INJECTED_GUID", new List<object> { "Guid", "Other" }, "edge-type+property") }, "I:INJECTED_GUID"));
+            Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index("INJECTED_GUID", "Guid", "edge-type+property (DESC)") }, "I:INJECTED_GUID"));
+        }
+
+        [Test]
         public void RelationshipSchemaIntentUsesItsOwnValidatedFormat()
         {
             string label = "BATCHED_RELATIONSHIP";
@@ -109,6 +124,13 @@ namespace Blueprint41.UnitTest.Tests
             Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", invalidKind));
             string invalidSchema = "v1:" + Encode("schema-v2\n" + model + "\n" + encodedEntry + "\n" + encodedEntry);
             Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", invalidSchema));
+
+            string memgraphModel = "RELATIONSHIP:" + Encode(label) + ":" + Encode(property);
+            string memgraphEntry = Encode("I:" + label);
+            string memgraphIntent = "v1:" + Encode("memgraph-v2\n" + memgraphModel + "\n" + memgraphEntry + "\n" + memgraphEntry);
+            Assert.DoesNotThrow(() => Invoke(Lock, "ValidateConversionSchemaIntent", memgraphIntent));
+            string constraintIntent = "v1:" + Encode("memgraph-v2\n" + memgraphModel + "\n" + Encode("U:" + label) + "\n");
+            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", constraintIntent));
         }
 
         [Test]

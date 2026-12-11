@@ -88,6 +88,24 @@ namespace Blueprint41.UnitTest.Tests
             string key = Encode("C:Person_Name_KeyConstraint");
             Assert.DoesNotThrow(() => Invoke("ValidateConversionSchemaIntent", Plan(key, key)));
         }
+        [Test]
+        public void Neo4jReplayValidatesPersistedSchemaIntentAgainstModelAndCurrentSchema()
+        {
+            Type schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV5", true)!;
+            MethodInfo validate = schema.GetMethod("ValidateConversionSchemaReplay", BindingFlags.Static | BindingFlags.NonPublic)!;
+            string model = Encode("Person") + ":" + Encode("Name");
+            string entry = "I:Person_Name_RangeIndex";
+            string expected = Encode(entry);
+            string saved = "v1:" + Encode("schema-v2\n" + model + "\n" + expected + "\n" + expected);
+            object?[] args = { saved, model, expected, new[] { entry }, Array.Empty<string>(), false };
+            Assert.DoesNotThrow(() => validate.Invoke(null, args));
+            args[4] = new[] { "I:Person_Name_UnexpectedIndex" };
+            Assert.Throws<TargetInvocationException>(() => validate.Invoke(null, args));
+            args[4] = Array.Empty<string>();
+            args[1] = Encode("Other") + ":" + Encode("Name");
+            Assert.Throws<TargetInvocationException>(() => validate.Invoke(null, args));
+        }
+
         [TestCase("Person_Name_RangeIndex", true)]
         [TestCase("1Person", false)]
         [TestCase("Person`Name", false)]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Blueprint41.Core;
 using Blueprint41.TypeConversion;
@@ -59,6 +60,30 @@ namespace Blueprint41.UnitTest.Tests
             public override string ToStorage(int value) => value.ToString();
             public override int FromStorage(string value) => int.Parse(value);
         }
+
+        private static int ScriptWithoutExceptionHandler(int value) => value + 1;
+
+        private static int ScriptWithExceptionHandler(int value)
+        {
+            try { return value + 1; }
+            catch (Exception) { return value + 1; }
+        }
+
+        private static int ScriptWithExceptionFilter(int value)
+        {
+            try { return value + 1; }
+            catch (Exception) when (value > 0) { return value + 1; }
+        }
+
+        private static int ScriptWithFinally(int value)
+        {
+            try { return value + 1; }
+            finally { GC.KeepAlive(value); }
+        }
+
+        private static void UpgradeScriptIdentityMethod() { }
+
+        private static void UpgradeScriptIdentityMethodWithParameter(int value) { }
 
         private class ConfiguredStringStorage : StorageConversion<string, string>
         {
@@ -148,6 +173,56 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(Identity(new DecimalToLongStorageConversion()), Is.Not.Null);
             Assert.That(Identity(new GuidToStringStorageConversion()), Is.Not.Null);
             Assert.That(Identity(new DateTimeToLongStorageConversion()), Is.Null);
+        }
+
+        [Test]
+        public void BatchedScriptBodyFingerprintIncludesExceptionHandlingMetadata()
+        {
+            MethodInfo fingerprint = typeof(Blueprint41.Persistence.PersistenceProvider).GetMethod("GetConversionScriptBodyFingerprint", BindingFlags.Static | BindingFlags.NonPublic)!;
+            MethodInfo plain = typeof(TestConverterReplayIdentity).GetMethod(nameof(ScriptWithoutExceptionHandler), BindingFlags.Static | BindingFlags.NonPublic)!;
+            MethodInfo handled = typeof(TestConverterReplayIdentity).GetMethod(nameof(ScriptWithExceptionHandler), BindingFlags.Static | BindingFlags.NonPublic)!;
+            MethodInfo filtered = typeof(TestConverterReplayIdentity).GetMethod(nameof(ScriptWithExceptionFilter), BindingFlags.Static | BindingFlags.NonPublic)!;
+            MethodInfo finalized = typeof(TestConverterReplayIdentity).GetMethod(nameof(ScriptWithFinally), BindingFlags.Static | BindingFlags.NonPublic)!;
+            Assert.That(plain.GetMethodBody()!.ExceptionHandlingClauses, Is.Empty);
+            Assert.That(handled.GetMethodBody()!.ExceptionHandlingClauses, Is.Not.Empty);
+            Assert.That(filtered.GetMethodBody()!.ExceptionHandlingClauses.Any(clause => clause.Flags == ExceptionHandlingClauseOptions.Filter), Is.True);
+            Assert.That(finalized.GetMethodBody()!.ExceptionHandlingClauses.Any(clause => clause.Flags == ExceptionHandlingClauseOptions.Finally), Is.True);
+
+            string plainFingerprint = (string)fingerprint.Invoke(null, new object[] { plain })!;
+            string handledFingerprint = (string)fingerprint.Invoke(null, new object[] { handled })!;
+            string filteredFingerprint = (string)fingerprint.Invoke(null, new object[] { filtered })!;
+            string finallyFingerprint = (string)fingerprint.Invoke(null, new object[] { finalized })!;
+            Assert.That(fingerprint.Invoke(null, new object[] { handled }), Is.EqualTo(handledFingerprint));
+            Assert.That(handledFingerprint, Is.Not.EqualTo(plainFingerprint));
+            Assert.That(filteredFingerprint, Is.Not.EqualTo(plainFingerprint));
+            Assert.That(finallyFingerprint, Is.Not.EqualTo(plainFingerprint));
+        }
+
+        [Test]
+        public void BatchedScriptFingerprintTracksExecutionModeAndSignature()
+        {
+            var model = new Blueprint41.UnitTest.DataStore.MockModel();
+            Type scriptType = typeof(DatastoreModel).GetNestedType("UpgradeScript", BindingFlags.NonPublic)!;
+            MethodInfo identity = typeof(TestConverterReplayIdentity).GetMethod(nameof(UpgradeScriptIdentityMethod), BindingFlags.Static | BindingFlags.NonPublic)!;
+            object schema = Activator.CreateInstance(scriptType, new object[] { (Action)UpgradeScriptIdentityMethod, 1L, 2L, 3L, "Script" })!;
+            object batched = Activator.CreateInstance(scriptType, new object[] { (Action)UpgradeScriptIdentityMethod, 1L, 2L, 3L, "Script" })!;
+            object dataMigration = Activator.CreateInstance(scriptType, new object[] { (Action)UpgradeScriptIdentityMethod, 1L, 2L, 3L, "Script" })!;
+            object differentSignature = Activator.CreateInstance(scriptType, new object[] { (Action)UpgradeScriptIdentityMethod, 1L, 2L, 3L, "Script" })!;
+            scriptType.GetProperty("IsBatched", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(batched, true);
+            scriptType.GetProperty("IsDataMigration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dataMigration, true);
+            scriptType.GetProperty("IdentityMethod", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(differentSignature,
+                typeof(TestConverterReplayIdentity).GetMethod(nameof(UpgradeScriptIdentityMethodWithParameter), BindingFlags.Static | BindingFlags.NonPublic)!);
+            MethodInfo getIdentity = typeof(Blueprint41.Persistence.PersistenceProvider).GetMethod("GetConversionScriptIdentity", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+            var schemaIdentity = ((string Version, string Fingerprint))getIdentity.Invoke(model.PersistenceProvider, new[] { schema })!;
+            var batchedIdentity = ((string Version, string Fingerprint))getIdentity.Invoke(model.PersistenceProvider, new[] { batched })!;
+            var dataMigrationIdentity = ((string Version, string Fingerprint))getIdentity.Invoke(model.PersistenceProvider, new[] { dataMigration })!;
+            var signatureIdentity = ((string Version, string Fingerprint))getIdentity.Invoke(model.PersistenceProvider, new[] { differentSignature })!;
+            Assert.That(identity.GetParameters(), Is.Empty);
+            Assert.That(schemaIdentity.Version, Is.EqualTo(batchedIdentity.Version));
+            Assert.That(schemaIdentity.Fingerprint, Is.Not.EqualTo(batchedIdentity.Fingerprint));
+            Assert.That(schemaIdentity.Fingerprint, Is.Not.EqualTo(dataMigrationIdentity.Fingerprint));
+            Assert.That(schemaIdentity.Fingerprint, Is.Not.EqualTo(signatureIdentity.Fingerprint));
         }
 
         [Test]
