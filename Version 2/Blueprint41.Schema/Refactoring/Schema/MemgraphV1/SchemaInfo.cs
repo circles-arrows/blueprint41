@@ -96,8 +96,13 @@ namespace Blueprint41.Refactoring.Schema
             string[] parts = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3))).Split('\n');
             if (parts.Length != 4 || parts[0] != "memgraph-v1" || parts[1] != modelPlan || parts[2] != expectedPlan)
                 throw new InvalidOperationException("Persisted conversion schema intent does not match the current model.");
-            string[] authorized = parts[3].Length == 0 ? Array.Empty<string>() : parts[3].Split(',').Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
-            if (current.Any(item => !authorized.Contains(item, StringComparer.Ordinal)))
+            string[] expected = expectedPlan.Length == 0 ? Array.Empty<string>() : expectedPlan.Split(',')
+                .Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
+            string[] authorized = parts[3].Length == 0 ? Array.Empty<string>() : parts[3].Split(',')
+                .Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
+            if (authorized.Distinct(StringComparer.Ordinal).Count() != authorized.Length ||
+                authorized.Any(item => !expected.Contains(item, StringComparer.Ordinal)) ||
+                current.Any(item => !authorized.Contains(item, StringComparer.Ordinal)))
                 throw new InvalidOperationException("Conversion schema differs from the preflighted drop intent.");
         }
 

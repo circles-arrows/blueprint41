@@ -731,7 +731,7 @@ namespace Blueprint41
         /// </summary>
         void IRefactorEntity.ApplyLabels()
         {
-            Parent.EnsureSchemaMigration();
+            Parent.EnsureSchemaMigration(allowBatchedOperation: true);
 
             if (!Parent.Parser.ShouldExecute)
                 return;

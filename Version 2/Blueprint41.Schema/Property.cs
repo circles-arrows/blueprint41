@@ -423,7 +423,7 @@ namespace Blueprint41
         }
         internal void SetStorageConversion(StorageConversion conversion)
         {
-            Parent.Parent.EnsureSchemaMigration();
+            Parent.Parent.EnsureSchemaMigration(allowBatchedOperation: true);
             if (conversion is null)
                 throw new ArgumentNullException(nameof(conversion));
             Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
@@ -709,7 +709,7 @@ namespace Blueprint41
         /// <param name="batchSize">The batch size for applying the conversion to the data-store</param>
         void IRefactorProperty.RegisterStorageConversion(StorageConversion conversion)
         {
-            Parent.Parent.EnsureSchemaMigration();
+            Parent.Parent.EnsureSchemaMigration(allowBatchedOperation: true);
             if (!Parent.Parent.IsRunningUpgradeScript)
                 throw new InvalidOperationException("Property storage conversions can only be registered inside an upgrade script.");
 
@@ -727,7 +727,7 @@ namespace Blueprint41
 
         void IRefactorProperty.RemoveStorageConversion()
         {
-            Parent.Parent.EnsureSchemaMigration();
+            Parent.Parent.EnsureSchemaMigration(allowBatchedOperation: true);
             if (!Parent.Parent.IsRunningUpgradeScript)
                 throw new InvalidOperationException("Property storage conversions can only be removed inside an upgrade script.");
             if (ExplicitStorageConversion is null)
@@ -840,7 +840,7 @@ namespace Blueprint41
         /// <param name="skipConversionLogic">Whether to skip the conversion logic</param>
         void IRefactorProperty.Convert(Type target, bool skipConversionLogic)
         {
-            Parent.Parent.EnsureSchemaMigration();
+            Parent.Parent.EnsureSchemaMigration(allowBatchedOperation: true);
 
             if (target is null)
                 throw new ArgumentNullException(nameof(target));

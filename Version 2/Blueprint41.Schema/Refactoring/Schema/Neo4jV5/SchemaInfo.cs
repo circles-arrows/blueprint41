@@ -41,11 +41,13 @@ namespace Blueprint41.Refactoring.Schema
 
         private void InspectAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature, bool preflightOnly)
         {
-            if (!DatastoreModel.PersistenceProvider.IsNeo4j || DatastoreModel.PersistenceProvider.Major < 5 || property.Parent is not Entity || property.SystemReturnType is null)
-                throw new NotSupportedException("Recoverable schema drops support only Neo4j 5+ node properties.");
+            bool nodeProperty = property.Parent is Entity;
+            bool relationshipProperty = property.Parent is Relationship;
+            if (!DatastoreModel.PersistenceProvider.IsNeo4j || DatastoreModel.PersistenceProvider.Major < 5 || (!nodeProperty && !relationshipProperty) || property.SystemReturnType is null)
+                throw new NotSupportedException("Recoverable Neo4j schema drops support only Neo4j 5+ node or relationship properties.");
             if (!ReferenceEquals(property.Parent.Parent, DatastoreModel) || !ReferenceEquals(Blueprint41.Refactoring.UpgradeLock.CurrentFor(DatastoreModel), upgradeLock))
                 throw new InvalidOperationException("Recoverable schema drops require the owning model and active upgrade lock.");
-            var features = DatastoreModel.PersistenceProvider.NodePropertyFeatures;
+            var features = nodeProperty ? DatastoreModel.PersistenceProvider.NodePropertyFeatures : DatastoreModel.PersistenceProvider.RelationshipPropertyFeatures;
             // Reconciliation otherwise attempts both a key and an existence constraint.
             if (property.IsKey && !property.Nullable && features.Key && features.Exists)
                 throw new NotSupportedException("Non-nullable keys cannot safely be reconstructed by current reconciliation.");
@@ -74,10 +76,13 @@ namespace Blueprint41.Refactoring.Schema
                         expected.Add(suffix.Substring(0, 2) + entity.Neo4jName + "_" + property.Name + "_" + suffix.Substring(2));
                 }
             string[] expectedEntries = expected.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+            string entityType = nodeProperty ? "NODE" : "RELATIONSHIP";
             string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-            string modelPlan = string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
+            string modelPlan = nodeProperty
+                ? string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name)
+                : entityType + ":" + string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
             string expectedPlan = string.Join(",", expectedEntries.Select(Encode));
-            bool legacyIndexPlan = property.IndexType == IndexType.Indexed && property.Nullable && !property.IsKey && features.Index;
+            bool legacyIndexPlan = nodeProperty && property.IndexType == IndexType.Indexed && property.Nullable && !property.IsKey && features.Index;
             try
             {
                 using (DriverSession session = DatastoreModel.PersistenceProvider.Driver.Session(config =>
@@ -88,19 +93,21 @@ namespace Blueprint41.Refactoring.Schema
                 }))
                 {
                     upgradeLock.Renew();
-                    string[] constraintLabels = GetConversionConstraintLabels(session, labels, property.Name);
-                    string[] current = ReadAdoptedConversionSchema(session, labels, constraintLabels, property.Name, expectedEntries);
+                    string[] constraintLabels = nodeProperty
+                        ? GetConversionConstraintLabels(session, labels, property.Name)
+                        : GetConversionConstraintRelationshipTypes(session, labels, property.Name);
+                    string[] current = ReadAdoptedConversionSchema(session, entityType, labels, constraintLabels, property.Name, expectedEntries);
                     if (preflightOnly)
                         return;
                     string payload = legacyIndexPlan
                         ? "indexes-v1\n" + modelPlan + "\n" + string.Join(",", current.Select(entry => Encode(entry.Substring(2))))
-                        : "schema-v2\n" + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
+                        : (nodeProperty ? "schema-v2\n" : "schema-v3\n") + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
                     string saved = upgradeLock.GetOrStartConversionSchemaIntent(operationKey, scriptIdentity, signature, "v1:" + Encode(payload));
                     string[] parts = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3))).Split('\n');
                     string[] authorized;
                     if (legacyIndexPlan && parts.Length == 3 && parts[0] == "indexes-v1" && parts[1] == modelPlan)
                         authorized = parts[2].Length == 0 ? Array.Empty<string>() : parts[2].Split(',').Select(item => "I:" + Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
-                    else if (parts.Length == 4 && parts[0] == "schema-v2" && parts[1] == modelPlan && parts[2] == expectedPlan)
+                    else if (parts.Length == 4 && parts[0] == (nodeProperty ? "schema-v2" : "schema-v3") && parts[1] == modelPlan && parts[2] == expectedPlan)
                         authorized = parts[3].Length == 0 ? Array.Empty<string>() : parts[3].Split(',').Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
                     else
                         throw new InvalidOperationException("Persisted conversion schema intent does not match the current model.");
@@ -117,12 +124,20 @@ namespace Blueprint41.Refactoring.Schema
             finally { DatastoreModel.InvalidateSchemaInfo(); }
         }
 
-        private static string[] ReadAdoptedConversionSchema(DriverSession session, string[] labels, string[] constraintLabels, string propertyName, string[] expected)
+        private static string[] GetConversionConstraintRelationshipTypes(DriverSession session, string[] types, string propertyName)
+        {
+            string property = propertyName.Replace("`", "``");
+            string query = $"MATCH ()-[rel]-() WHERE type(rel) IN $types AND rel.`{property}` IS NOT NULL RETURN DISTINCT type(rel) AS type";
+            return session.Run(query, new Dictionary<string, object?> { ["types"] = types })
+                .ToList().Select(record => record["type"].As<string>()).Union(types, StringComparer.Ordinal).ToArray();
+        }
+
+        private static string[] ReadAdoptedConversionSchema(DriverSession session, string entityType, string[] labels, string[] constraintLabels, string propertyName, string[] expected)
         {
             string[] suffixes = { "RangeIndex", "UniqueConstraint", "ExistsConstraint", "KeyConstraint" };
-            var parameters = new Dictionary<string, object?> { ["labels"] = labels, ["constraintLabels"] = constraintLabels, ["property"] = propertyName,
+            var parameters = new Dictionary<string, object?> { ["entityType"] = entityType, ["labels"] = labels, ["constraintLabels"] = constraintLabels, ["property"] = propertyName,
                 ["names"] = labels.SelectMany(label => suffixes.Select(suffix => label + "_" + propertyName + "_" + suffix)).ToArray() };
-            string constraintQuery = "SHOW CONSTRAINTS YIELD name, type, entityType, labelsOrTypes, properties, ownedIndex, options WHERE (entityType = 'NODE' AND any(label IN labelsOrTypes WHERE label IN $constraintLabels) AND $property IN properties) OR name IN $names RETURN name, type, entityType, labelsOrTypes, properties, ownedIndex, options";
+            string constraintQuery = "SHOW CONSTRAINTS YIELD name, type, entityType, labelsOrTypes, properties, ownedIndex, options WHERE (entityType = $entityType AND any(label IN labelsOrTypes WHERE label IN $constraintLabels) AND $property IN properties) OR name IN $names RETURN name, type, entityType, labelsOrTypes, properties, ownedIndex, options";
             var entries = new List<string>();
             var backed = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (Record record in session.Run(constraintQuery, parameters).ToList())
@@ -131,12 +146,12 @@ namespace Blueprint41.Refactoring.Schema
                 string[] properties = record["properties"].As<List<object>>().Cast<string>().ToArray();
                 string name = record["name"].As<string>();
                 string type = record["type"].As<string>();
-                bool unique = type == "UNIQUENESS" || type == "NODE_PROPERTY_UNIQUENESS";
-                bool key = type == "NODE_KEY";
-                bool exists = type == "NODE_PROPERTY_EXISTENCE";
+                bool unique = type == "UNIQUENESS" || type == "NODE_PROPERTY_UNIQUENESS" || type == "RELATIONSHIP_UNIQUENESS";
+                bool key = type == "NODE_KEY" || type == "RELATIONSHIP_KEY";
+                bool exists = type == "NODE_PROPERTY_EXISTENCE" || type == "RELATIONSHIP_PROPERTY_EXISTENCE";
                 string suffix = unique ? "UniqueConstraint" : key ? "KeyConstraint" : exists ? "ExistsConstraint" : "";
                 bool hasIndex = unique || key;
-                if (record["entityType"].As<string>() != "NODE" || entityNames.Length != 1 || !labels.Contains(entityNames[0], StringComparer.Ordinal) ||
+                if (record["entityType"].As<string>() != entityType || entityNames.Length != 1 || !labels.Contains(entityNames[0], StringComparer.Ordinal) ||
                     properties.Length != 1 || properties[0] != propertyName || suffix.Length == 0 || name != entityNames[0] + "_" + propertyName + "_" + suffix ||
                     !expected.Contains("C:" + name, StringComparer.Ordinal) ||
                     (hasIndex ? record["ownedIndex"]?.As<string>() != name || !HasDefaultRangeOptions(record["options"]) : record["ownedIndex"] is not null || record["options"] is not null))
@@ -144,7 +159,7 @@ namespace Blueprint41.Refactoring.Schema
                 entries.Add("C:" + name);
                 if (hasIndex) backed.Add(name, entityNames[0]);
             }
-            string indexQuery = "SHOW INDEXES YIELD name, type, state, entityType, labelsOrTypes, properties, owningConstraint, options WHERE (entityType = 'NODE' AND any(label IN labelsOrTypes WHERE label IN $labels) AND $property IN properties) OR name IN $names RETURN name, type, state, entityType, labelsOrTypes, properties, owningConstraint, options";
+            string indexQuery = "SHOW INDEXES YIELD name, type, state, entityType, labelsOrTypes, properties, owningConstraint, options WHERE (entityType = $entityType AND any(label IN labelsOrTypes WHERE label IN $labels) AND $property IN properties) OR name IN $names RETURN name, type, state, entityType, labelsOrTypes, properties, owningConstraint, options";
             var observed = new HashSet<string>(StringComparer.Ordinal);
             foreach (Record record in session.Run(indexQuery, parameters).ToList())
             {
@@ -153,7 +168,7 @@ namespace Blueprint41.Refactoring.Schema
                 string name = record["name"].As<string>();
                 string? owner = record["owningConstraint"]?.As<string>();
                 bool backing = owner is not null && owner == name && backed.TryGetValue(name, out string? backingLabel) && entityNames.Length == 1 && entityNames[0] == backingLabel;
-                if (record["entityType"].As<string>() != "NODE" || entityNames.Length != 1 || !labels.Contains(entityNames[0], StringComparer.Ordinal) ||
+                if (record["entityType"].As<string>() != entityType || entityNames.Length != 1 || !labels.Contains(entityNames[0], StringComparer.Ordinal) ||
                     properties.Length != 1 || properties[0] != propertyName || record["type"].As<string>() != "RANGE" || record["state"].As<string>() != "ONLINE" ||
                     !HasDefaultRangeOptions(record["options"]) || (!backing && (owner is not null || name != entityNames[0] + "_" + propertyName + "_RangeIndex" || !expected.Contains("I:" + name, StringComparer.Ordinal))))
                     throw new NotSupportedException($"Index '{name}' is not an exact, reconstructable model-defined single-property range index.");

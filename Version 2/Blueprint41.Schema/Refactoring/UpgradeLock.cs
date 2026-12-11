@@ -440,10 +440,11 @@ namespace Blueprint41.Refactoring
                 string[] parts = new UTF8Encoding(false, true).GetString(bytes).Split('\n');
                 bool oldFormat = parts.Length == 3 && parts[0] == "indexes-v1";
                 bool memgraph = parts.Length == 4 && parts[0] == "memgraph-v1";
-                if (!oldFormat && !memgraph && (parts.Length != 4 || parts[0] != "schema-v2"))
+                bool relationship = parts.Length == 4 && parts[0] == "schema-v3";
+                if (!oldFormat && !memgraph && !relationship && (parts.Length != 4 || parts[0] != "schema-v2"))
                     throw new FormatException();
                 string[] model = parts[1].Split(':');
-                if (model.Length != 2 || model[1].Length == 0)
+                if ((relationship && (model.Length != 3 || model[0] != "RELATIONSHIP")) || (!relationship && model.Length != 2))
                     throw new FormatException();
                 string Decode(string text)
                 {
@@ -452,8 +453,9 @@ namespace Blueprint41.Refactoring
                         throw new FormatException();
                     return new UTF8Encoding(false, true).GetString(data);
                 }
-                string property = Decode(model[1]);
-                string[] labels = model[0].Length == 0 ? Array.Empty<string>() : model[0].Split(',').Select(Decode).ToArray();
+                string property = Decode(model[relationship ? 2 : 1]);
+                string encodedLabels = model[relationship ? 1 : 0];
+                string[] labels = encodedLabels.Length == 0 ? Array.Empty<string>() : encodedLabels.Split(',').Select(Decode).ToArray();
                 string[] ReadList(string text) => text.Length == 0 ? Array.Empty<string>() : text.Split(',').Select(Decode).ToArray();
                 string[] valid = memgraph
                     ? labels.SelectMany(label => new[] { "I:" + label, "U:" + label, "E:" + label }).ToArray()

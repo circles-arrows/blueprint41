@@ -133,6 +133,7 @@ namespace Blueprint41
         private bool didUpgradeDataStore = false; // true when "Execute(true)"
         private bool datamigration = false;
         private static readonly AsyncLocal<DatastoreModel?> activeDataMigration = new AsyncLocal<DatastoreModel?>();
+        private static readonly AsyncLocal<DatastoreModel?> activeBatchedUpgradeScript = new AsyncLocal<DatastoreModel?>();
         internal static bool IsDataMigrationActive => activeDataMigration.Value is not null;
         private readonly HashSet<Property> propertiesAddedInCurrentUpgradeScript = new HashSet<Property>();
 
@@ -222,6 +223,8 @@ namespace Blueprint41
         }
         internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
         {
+            if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
+                throw new InvalidOperationException("A batched upgrade script cannot execute another model.");
             if (Interlocked.CompareExchange(ref isExecuting, 1, 0) != 0)
                 throw new InvalidOperationException("The model is already executing; nested or concurrent calls to 'Execute' are not allowed.");
 
@@ -308,16 +311,34 @@ namespace Blueprint41
                         
                         if (script.IsBatched)
                         {
-                            if (currentLock is null)
-                                throw new InvalidOperationException("A batched upgrade script requires an active upgrade lock.");
-                            var identity = PersistenceProvider.GetConversionScriptIdentity(script);
-                            currentLock.BeginBatchedScript(identity.Version, identity.Fingerprint);
-                            ApplyBatchedFunctionalIds();
-                            RunScriptChecked(script);
-                            InvalidateSchemaInfo();
-                            ApplyBatchedFunctionalIds();
+                            DatastoreModel? previousBatchedUpgrade = activeBatchedUpgradeScript.Value;
+                            if (previousBatchedUpgrade is not null)
+                                throw new InvalidOperationException("Nested batched upgrade scripts are not supported.");
+                            activeBatchedUpgradeScript.Value = this;
+                            try
+                            {
+                                if (currentLock is null)
+                                    throw new InvalidOperationException("A batched upgrade script requires an active upgrade lock.");
+                                var identity = PersistenceProvider.GetConversionScriptIdentity(script);
+                                currentLock.BeginBatchedScript(identity.Version, identity.Fingerprint);
+                                ApplyBatchedFunctionalIds();
+                                RunScriptChecked(script);
+                                InvalidateSchemaInfo();
+                                ApplyBatchedFunctionalIds();
+                            }
+                            finally
+                            {
+                                activeBatchedUpgradeScript.Value = previousBatchedUpgrade;
+                            }
                         }
 
+                        DatastoreModel? previousActiveBatchedUpgrade = activeBatchedUpgradeScript.Value;
+                        if (script.IsBatched)
+                        {
+                            if (previousActiveBatchedUpgrade is not null)
+                                throw new InvalidOperationException("Nested batched upgrade scripts are not supported.");
+                            activeBatchedUpgradeScript.Value = this;
+                        }
                         IsRunningBatchedUpgradeScript = script.IsBatched;
                         try
                         {
@@ -342,6 +363,8 @@ namespace Blueprint41
                         finally
                         {
                             IsRunningBatchedUpgradeScript = false;
+                            if (script.IsBatched)
+                                activeBatchedUpgradeScript.Value = previousActiveBatchedUpgrade;
                         }
 
                         UpgradeLock? completedLock = UpgradeLock.CurrentFor(this);
@@ -439,6 +462,8 @@ namespace Blueprint41
 
         internal void EnsureBatchedStatementAllowed(bool async)
         {
+            if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
+                throw new InvalidOperationException("Database statements against another model are not supported in a batched upgrade script.");
             if (IsRunningBatchedInfrastructure && TransactionBase.Current is TransactionBase transaction && transaction.IsInTransactionEvent)
                 throw new InvalidOperationException("Database statements in batched upgrade transaction callbacks must be issued by an explicitly idempotent framework operation.");
             if (!IsRunningBatchedUpgradeScript)
@@ -605,7 +630,7 @@ namespace Blueprint41
 
         void IRefactorGlobal.RegisterStorageConversion(StorageConversion conversion)
         {
-            EnsureSchemaMigration();
+            EnsureSchemaMigration(allowBatchedOperation: true);
             if (!IsRunningUpgradeScript)
                 throw new InvalidOperationException("Storage conversions can only be registered inside an upgrade script.");
 
@@ -617,7 +642,7 @@ namespace Blueprint41
 
         void IRefactorGlobal.RemoveStorageConversion(Type modelType)
         {
-            EnsureSchemaMigration();
+            EnsureSchemaMigration(allowBatchedOperation: true);
             if (!IsRunningUpgradeScript)
                 throw new InvalidOperationException("Storage conversions can only be removed inside an upgrade script.");
             if (modelType is null)
@@ -628,7 +653,7 @@ namespace Blueprint41
 
         void IRefactorGlobal.UseV1Conversions()
         {
-            EnsureSchemaMigration();
+            EnsureSchemaMigration(allowBatchedOperation: true);
             if (!IsRunningUpgradeScript)
                 throw new InvalidOperationException("Storage conversions can only be registered inside an upgrade script.");
 
@@ -731,10 +756,14 @@ namespace Blueprint41
             #endregion
         }
 
-        internal void EnsureSchemaMigration([CallerMemberName] string callerMethodName = "")
+        internal void EnsureSchemaMigration([CallerMemberName] string callerMethodName = "", bool allowBatchedOperation = false)
         {
             if (IsDataMigration || activeDataMigration.Value is not null)
                 throw new InvalidOperationException($"The method '{callerMethodName}' cannot be used inside a data migration block.");
+            if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
+                throw new InvalidOperationException($"The method '{callerMethodName}' cannot modify another model during a batched upgrade script.");
+            if (IsRunningBatchedUpgradeScript && Parser.ShouldExecute && !allowBatchedOperation)
+                throw new InvalidOperationException($"The method '{callerMethodName}' is not supported in a batched upgrade script; only replayable conversions and label operations are allowed.");
         }
         internal void EnsureDataMigration([CallerMemberName] string callerMethodName = "")
         {

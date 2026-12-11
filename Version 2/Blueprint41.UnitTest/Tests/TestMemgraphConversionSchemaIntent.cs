@@ -95,6 +95,23 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public void RelationshipSchemaIntentUsesItsOwnValidatedFormat()
+        {
+            string label = "BATCHED_RELATIONSHIP";
+            string property = "Value";
+            string model = "RELATIONSHIP:" + Encode(label) + ":" + Encode(property);
+            string entry = "I:" + label + "_" + property + "_RangeIndex";
+            string encodedEntry = Encode(entry);
+            string intent = "v1:" + Encode("schema-v3\n" + model + "\n" + encodedEntry + "\n" + encodedEntry);
+            Assert.DoesNotThrow(() => Invoke(Lock, "ValidateConversionSchemaIntent", intent));
+
+            string invalidKind = "v1:" + Encode("schema-v3\nNODE:" + Encode(label) + ":" + Encode(property) + "\n" + encodedEntry + "\n" + encodedEntry);
+            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", invalidKind));
+            string invalidSchema = "v1:" + Encode("schema-v2\n" + model + "\n" + encodedEntry + "\n" + encodedEntry);
+            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", invalidSchema));
+        }
+
+        [Test]
         public void ReplayAllowsOnlyOriginallyPresentSchemaAndUnchangedModelPlan()
         {
             string model = Encode("Person") + ":" + Encode("Name");
@@ -103,6 +120,10 @@ namespace Blueprint41.UnitTest.Tests
             Assert.DoesNotThrow(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, expected, Array.Empty<string>()));
             Assert.DoesNotThrow(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, expected, new[] { "I:Person" }));
             Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, expected, new[] { "E:Person" }));
+            string unauthorized = "v1:" + Encode("memgraph-v1\n" + model + "\n" + expected + "\n" + Encode("I:Other"));
+            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", unauthorized, model, expected, Array.Empty<string>()));
+            string duplicate = "v1:" + Encode("memgraph-v1\n" + model + "\n" + expected + "\n" + Encode("I:Person") + "," + Encode("I:Person"));
+            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", duplicate, model, expected, Array.Empty<string>()));
             Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, Encode("I:Person"), Array.Empty<string>()));
             Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, Encode("Other") + ":" + Encode("Name"), expected, Array.Empty<string>()));
         }

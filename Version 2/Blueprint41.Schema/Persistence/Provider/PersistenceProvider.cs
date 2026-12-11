@@ -743,10 +743,33 @@ After:
 
         private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock)
         {
+            if (property.Parent is Relationship relationship)
+                PreflightUniqueRelationshipScope(property, relationship);
             if (IsMemgraph)
                 new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock);
             else
                 new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock);
+        }
+
+        private void PreflightUniqueRelationshipScope(Property property, Relationship relationship)
+        {
+            var features = RelationshipPropertyFeatures;
+            bool unique = property.IsKey
+                ? features.Key || features.Unique
+                : property.IndexType == IndexType.Unique && features.Unique;
+            if (!unique)
+                return;
+
+            (string match, string variable, string condition) = GetMigrationPattern(property);
+            string type = relationship.Neo4JRelationshipType.Replace("`", "``");
+            string scope = condition.Length == 0 ? string.Empty : " WHERE " + condition;
+            using (NewTransaction(ReadWriteMode.ReadOnly))
+            {
+                long allRelationships = RunConversionStatement($"MATCH ()-[rel:`{type}`]->() RETURN count(rel) AS Count").First()["Count"].As<long>();
+                long modeledRelationships = RunConversionStatement($"{match}{scope} RETURN count({variable}) AS Count").First()["Count"].As<long>();
+                if (allRelationships != modeledRelationships)
+                    throw new NotSupportedException($"Batched conversion for unique relationship property '{relationship.Name}.{property.Name}' cannot safely restore its constraint because only {modeledRelationships} of {allRelationships} relationships of type '{relationship.Neo4JRelationshipType}' are in the modeled endpoint scope.");
+            }
         }
 
         internal void MigratePropertyStorageConversion(Property property, StorageConversion? oldConversion, StorageConversion? newConversion, int batchSize = 100)
@@ -947,8 +970,10 @@ After:
 
         private void EnsureBatchedConversionSupported(Property property)
         {
-            if ((!IsMemgraph && (!IsNeo4j || Major < 5)) || property.Parent is not Entity)
-                throw new NotSupportedException("Recoverable batched conversion schema handling currently supports only Neo4j 5+ and Memgraph node properties.");
+            bool supportedNode = property.Parent is Entity && (IsMemgraph || (IsNeo4j && Major >= 5));
+            bool supportedRelationship = property.Parent is Relationship && IsNeo4j && Major >= 5;
+            if (!supportedNode && !supportedRelationship)
+                throw new NotSupportedException("Recoverable batched conversion schema handling supports Memgraph node properties and Neo4j 5+ node or relationship properties.");
         }
 
         private void RunBatchedPropertyValues(Property property, Func<object, object?> convert, string signature, int batchSize)
@@ -976,6 +1001,7 @@ After:
             if (phase == "Phase1")
             {
                 RunConversionCopyPhase(property, progress.TemporaryProperty, convert, batchSize);
+                ValidateBatchedConversionUniqueness(property, progress.TemporaryProperty);
                 if (IsMemgraph)
                 {
                     var schema = new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false);
@@ -993,6 +1019,36 @@ After:
             {
                 RunConversionPromotionPhase(property, progress.TemporaryProperty, batchSize);
                 upgradeLock.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Done");
+            }
+        }
+
+        private void ValidateBatchedConversionUniqueness(Property property, string temporaryProperty)
+        {
+            IEntity parent = property.Parent;
+            var features = parent is Entity ? NodePropertyFeatures : RelationshipPropertyFeatures;
+            foreach (IEntity affected in parent.GetSubclassesOrSelf().Where(item => !item.IsVirtual && !item.IsAbstract))
+            {
+                bool unique = property.IsKey
+                    ? features.Key || features.Unique
+                    : property.IndexType == IndexType.Unique && features.Unique;
+                if (!unique)
+                    continue;
+
+                string name = affected.Neo4jName.Replace("`", "``");
+                string temporary = temporaryProperty.Replace("`", "``");
+                string query = affected is Entity
+                    ? $"MATCH (node:`{name}`) WHERE node.`{temporary}` IS NOT NULL WITH node.`{temporary}` AS value RETURN count(*) AS Count, count(DISTINCT value) AS DistinctCount"
+                    : $"MATCH ()-[rel:`{name}`]-() WHERE rel.`{temporary}` IS NOT NULL WITH rel.`{temporary}` AS value RETURN count(*) AS Count, count(DISTINCT value) AS DistinctCount";
+                using (NewTransaction(ReadWriteMode.ReadOnly))
+                {
+                    List<Record> records = RunConversionStatement(query).ToList();
+                    if (records.Count != 1)
+                        throw new InvalidOperationException("The batched conversion uniqueness check did not return exactly one result.");
+                    long count = records[0]["Count"].As<long>();
+                    long distinctCount = records[0]["DistinctCount"].As<long>();
+                    if (count != distinctCount)
+                        throw new InvalidOperationException($"Batched conversion for '{property.Parent.Name}.{property.Name}' would violate its unique schema on '{affected.Name}'.");
+                }
             }
         }
 
