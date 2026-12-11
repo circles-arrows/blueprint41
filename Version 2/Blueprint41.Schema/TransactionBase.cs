@@ -800,6 +800,7 @@ namespace Blueprint41
                 catch (Exception error) when (upgradeLock is not null)
                 {
                     commitOutcomeUncertain = true;
+                    upgradeLock.MarkCommitOutcomeUncertain();
                     throw new InvalidOperationException(UpgradeCommitOutcomeUncertainMessage, error);
                 }
             }
@@ -822,6 +823,7 @@ namespace Blueprint41
                 catch (Exception error) when (upgradeLock is not null)
                 {
                     commitOutcomeUncertain = true;
+                    upgradeLock.MarkCommitOutcomeUncertain();
                     throw new InvalidOperationException(UpgradeCommitOutcomeUncertainMessage, error);
                 }
             }

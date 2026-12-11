@@ -1039,14 +1039,26 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             ReplayableStringConversion.Interrupt = false;
             watchInjectedVersionCommit = true;
             injectedVersionCommitReady = false;
+            int rollbackCallbackQueriesRejected = 0;
+            var batched = typeof(DatastoreModel).GetProperty("IsRunningBatchedUpgradeScript", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             Action<Transaction, Blueprint41.Events.TransactionEventArgs> onBegin = (transaction, _) =>
             {
-                if (!injectedVersionCommitReady)
+                if (!injectedVersionCommitReady || !(bool)batched.GetValue(model)!)
                     return;
                 if (failBeforeCommit)
                 {
                     transaction.RequireMatchingBeforeCommitHandlers = false;
                     transaction.OnBeforeCommit += (_, _) => throw new InvalidOperationException("version commit aborted before commit");
+                    transaction.RequireMatchingAfterRollbackHandlers = false;
+                    transaction.OnAfterRollback += _ =>
+                    {
+                        using (model.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
+                        {
+                            var queryError = Assert.Throws<InvalidOperationException>(() => Session.Run("CREATE (:ForbiddenRollbackCallback)").Consume());
+                            Assert.That(queryError!.Message, Does.Contain("idempotent"));
+                            rollbackCallbackQueriesRejected++;
+                        }
+                    };
                 }
                 else
                 {
@@ -1060,6 +1072,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 TransactionBase.OnBegin += onBegin;
                 var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
                 Assert.That(error!.InnerException!.ToString(), Does.Contain(failBeforeCommit ? "version commit aborted before commit" : "version commit outcome not observed"));
+                Assert.That(rollbackCallbackQueriesRejected, Is.EqualTo(failBeforeCommit ? 1 : 0));
                 TransactionBase.OnBegin -= onBegin;
                 using (var session = model.PersistenceProvider.Driver.Session(config =>
                 {

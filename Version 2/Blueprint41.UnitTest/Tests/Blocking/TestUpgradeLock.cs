@@ -92,6 +92,25 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
 
         [Test]
+        public void UncertainCommitPoisonsUpgradeLockFrameworkOperations()
+        {
+            Type lockType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", true)!;
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            object upgradeLock = Activator.CreateInstance(lockType, flags, null, new object[] { MockModel.Model }, null)!;
+            lockType.GetMethod("MarkCommitOutcomeUncertain", flags)!.Invoke(upgradeLock, null);
+
+            var acquisition = Assert.Throws<System.Reflection.TargetInvocationException>(() => lockType.GetMethod("Acquire", flags)!.Invoke(upgradeLock, null));
+            Assert.That(acquisition!.InnerException!.Message, Does.Contain("outcome is uncertain"));
+
+            var renewal = Assert.Throws<System.Reflection.TargetInvocationException>(() => lockType.GetMethod("Renew", flags)!.Invoke(upgradeLock, null));
+            Assert.That(renewal!.InnerException!.Message, Does.Contain("outcome is uncertain"));
+
+            var progress = Assert.Throws<System.Reflection.TargetInvocationException>(() =>
+                lockType.GetMethod("BeginBatchedScript", flags)!.Invoke(upgradeLock, new object[] { "1.2.3", "fingerprint" }));
+            Assert.That(progress!.InnerException!.Message, Does.Contain("outcome is uncertain"));
+        }
+
+        [Test]
         public void ConversionProgressRejectsMissingReplayAndClearsAfterVersionCommit()
         {
             Connect<MockModel>().Execute(true);

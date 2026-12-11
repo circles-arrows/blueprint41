@@ -24,6 +24,7 @@ namespace Blueprint41.Refactoring
         private readonly bool allowTakeover;
         private readonly Dictionary<string, int> conversionSequences = new Dictionary<string, int>(StringComparer.Ordinal);
         private bool hasConversionProgress;
+        private bool commitOutcomeUncertain;
 
         internal bool HasConversionProgress => hasConversionProgress;
 
@@ -52,6 +53,7 @@ namespace Blueprint41.Refactoring
 
         internal void Acquire()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (current.Value is not null)
                 throw new InvalidOperationException("Nested database upgrades are not supported.");
 
@@ -97,14 +99,24 @@ namespace Blueprint41.Refactoring
             }
         }
 
+        internal void MarkCommitOutcomeUncertain() => commitOutcomeUncertain = true;
+
+        private void ThrowIfCommitOutcomeUncertain()
+        {
+            if (commitOutcomeUncertain)
+                throw new InvalidOperationException("The upgrade transaction commit failed after submission, so the outcome is uncertain. Further upgrade operations are disabled; stop all instances and outstanding database work, then inspect the database and restore the verified backup if necessary.");
+        }
+
         internal void Renew()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (Change("renew") != "acquired")
                 throw new InvalidOperationException("Database upgrade ownership was lost. The upgrade may have partially committed; stop all instances and outstanding work and inspect the database before recovery.");
         }
 
         internal void Complete()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (hasConversionProgress)
                 ReconcileConversionProgress(requireCommitted: true);
             if (Change("complete") != "completed")
@@ -736,6 +748,7 @@ namespace Blueprint41.Refactoring
 
         private T WithProgressTransaction<T>(Func<DriverTransaction, T> action)
         {
+            ThrowIfCommitOutcomeUncertain();
             Stopwatch elapsed = Stopwatch.StartNew();
             while (true)
             {
