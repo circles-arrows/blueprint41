@@ -472,7 +472,8 @@ namespace Blueprint41.Refactoring
                 bool memgraph = parts.Length == 4 && parts[0] == "memgraph-v1";
                 bool memgraphRelationship = parts.Length == 4 && parts[0] == "memgraph-v2";
                 bool relationship = parts.Length == 4 && parts[0] == "schema-v3";
-                if (!oldFormat && !memgraph && !memgraphRelationship && !relationship && (parts.Length != 4 || parts[0] != "schema-v2"))
+                bool neo4j4Empty = parts.Length == 4 && parts[0] == "schema-v4-empty";
+                if (!oldFormat && !memgraph && !memgraphRelationship && !relationship && !neo4j4Empty && (parts.Length != 4 || parts[0] != "schema-v2"))
                     throw new FormatException();
                 string[] model = parts[1].Split(':');
                 bool relationshipModel = relationship || memgraphRelationship;
@@ -493,14 +494,16 @@ namespace Blueprint41.Refactoring
                     ? labels.Select(label => "I:" + label).ToArray()
                     : memgraph
                         ? labels.SelectMany(label => new[] { "I:" + label, "U:" + label, "E:" + label }).ToArray()
-                        : labels.SelectMany(label => new[] { "I:" + label + "_" + property + "_RangeIndex", "C:" + label + "_" + property + "_UniqueConstraint", "C:" + label + "_" + property + "_ExistsConstraint", "C:" + label + "_" + property + "_KeyConstraint" }).ToArray();
+                        : neo4j4Empty
+                            ? labels.SelectMany(label => new[] { "I:" + label + "_" + property + "_RangeIndex", "C:" + label + "_" + property + "_UniqueConstraint", "C:" + label + "_" + property + "_ExistsConstraint" }).ToArray()
+                            : labels.SelectMany(label => new[] { "I:" + label + "_" + property + "_RangeIndex", "C:" + label + "_" + property + "_UniqueConstraint", "C:" + label + "_" + property + "_ExistsConstraint", "C:" + label + "_" + property + "_KeyConstraint" }).ToArray();
                 string[] expected = oldFormat ? valid.Where(name => name.StartsWith("I:", StringComparison.Ordinal)).ToArray() : ReadList(parts[2]);
                 string[] names = ReadList(parts[oldFormat ? 2 : 3]);
                 if (oldFormat) names = names.Select(name => "I:" + name).ToArray();
                 bool OrderedUnique(string[] values) => values.Distinct(StringComparer.Ordinal).Count() == values.Length && values.SequenceEqual(values.OrderBy(value => value, StringComparer.Ordinal));
                 if (property.Length == 0 || labels.Any(string.IsNullOrEmpty) || !OrderedUnique(labels) || !OrderedUnique(names) ||
                     (!oldFormat && !OrderedUnique(expected)) || expected.Any(name => !valid.Contains(name, StringComparer.Ordinal)) ||
-                    names.Any(name => !expected.Contains(name, StringComparer.Ordinal)))
+                    names.Any(name => !expected.Contains(name, StringComparer.Ordinal)) || (neo4j4Empty && names.Length != 0))
                     throw new FormatException();
             }
             catch (Exception error) when (error is FormatException || error is DecoderFallbackException)

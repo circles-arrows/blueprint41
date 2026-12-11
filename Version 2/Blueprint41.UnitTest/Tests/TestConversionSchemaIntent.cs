@@ -106,6 +106,79 @@ namespace Blueprint41.UnitTest.Tests
             Assert.Throws<TargetInvocationException>(() => validate.Invoke(null, args));
         }
 
+        [Test]
+        public void Neo4j4EmptySchemaIntentCannotAuthorizeExistingDefinitions()
+        {
+            string model = Encode("Person") + ":" + Encode("Name");
+            string expected = Encode("I:Person_Name_RangeIndex");
+            string intent = "v1:" + Encode("schema-v4-empty\n" + model + "\n" + expected + "\n");
+            Assert.DoesNotThrow(() => Invoke("ValidateConversionSchemaIntent", intent));
+
+            string present = "v1:" + Encode("schema-v4-empty\n" + model + "\n" + expected + "\n" + Encode("I:Person_Name_RangeIndex"));
+            Assert.Throws<InvalidOperationException>(() => Invoke("ValidateConversionSchemaIntent", present));
+            string unsupported = "v1:" + Encode("schema-v4-empty\n" + model + "\n" + Encode("I:Other_Name_RangeIndex") + "\n");
+            Assert.Throws<InvalidOperationException>(() => Invoke("ValidateConversionSchemaIntent", unsupported));
+            string unsupportedConstraint = "v1:" + Encode("schema-v4-empty\n" + model + "\n" + Encode("C:Person_Name_KeyConstraint") + "\n");
+            Assert.Throws<InvalidOperationException>(() => Invoke("ValidateConversionSchemaIntent", unsupportedConstraint));
+        }
+
+        [Test]
+        public void Neo4j4EmptySchemaReplayRejectsModelOrSchemaDrift()
+        {
+            Type schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV4", true)!;
+            MethodInfo validate = schema.GetMethod("ValidateEmptySchemaReplay", BindingFlags.Static | BindingFlags.NonPublic)!;
+            string model = Encode("Person") + ":" + Encode("Name");
+            string entries = Encode("I:Person_Name_RangeIndex");
+            string saved = "v1:" + Encode("schema-v4-empty\n" + model + "\n" + entries + "\n");
+            object?[] args = { saved, model, entries, Array.Empty<string>() };
+            Assert.DoesNotThrow(() => validate.Invoke(null, args));
+            args[1] = Encode("Other") + ":" + Encode("Name");
+            Assert.Throws<TargetInvocationException>(() => validate.Invoke(null, args));
+            args[1] = model;
+            args[3] = new[] { "I:Person_Name_RangeIndex" };
+            Assert.Throws<TargetInvocationException>(() => validate.Invoke(null, args));
+        }
+
+        [Test]
+        public void Neo4j4PreflightSelectsPotentiallyRelevantConstraintsAndExcludesRelationships()
+        {
+            Type schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV4", true)!;
+            MethodInfo mayAffect = schema.GetMethod("MayAffectNodePropertyConversion", BindingFlags.Static | BindingFlags.NonPublic)!;
+            object?[] args = { "CONSTRAINT ON ( n:Other ) ASSERT (n.Unknown) IS SOMETHING", new[] { "Person" }, "Name" };
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
+            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (n.Name2) IS SOMETHING";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
+            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (m.Name) IS UNIQUE";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (á.Name) IS UNIQUE";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+            args[0] = "CONSTRAINT ON ()-[n:Person]-() ASSERT exists(n.Name)";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
+            args[0] = "CONSTRAINT ON ( n:`Person` ) ASSERT exists(n.`Name`)";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT exists(n.Name)";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (n.Name) IS UNIQUE";
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+        }
+
+        [Test]
+        public void Neo4j4PreflightFiltersUnrelatedIndexRecordsBeforeParsing()
+        {
+            Type schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV4", true)!;
+            MethodInfo mayAffect = schema.GetMethod("MayAffectNodePropertyIndex", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var record = new Dictionary<string, object>
+            {
+                ["labelsOrTypes"] = new List<string> { "Other" },
+                ["properties"] = new object()
+            };
+            object?[] args = { record, new[] { "Person" }, "Name" };
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
+            record["labelsOrTypes"] = new List<string> { "Person" };
+            record["properties"] = new List<string> { "Other", "Name" };
+            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+        }
+
         [TestCase("Person_Name_RangeIndex", true)]
         [TestCase("1Person", false)]
         [TestCase("Person`Name", false)]

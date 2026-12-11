@@ -27,6 +27,7 @@ namespace Blueprint41
 
         protected virtual DriverTransaction? GetDriverTransaction()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (!InTransaction)
                 return null;
             if (beginCompleted || beginHandlerRunning || _driverSession is null)
@@ -50,6 +51,7 @@ namespace Blueprint41
         }
         protected virtual async Task<DriverTransaction?> GetDriverTransactionAsync()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (!InTransaction)
                 return null;
             if (beginCompleted || beginHandlerRunning || _driverSession is null)
@@ -83,6 +85,7 @@ namespace Blueprint41
 
         protected DriverSession? _driverSession = null;
         protected DriverTransaction? _driverTransaction = null;
+        private bool commitOutcomeUncertain;
 
         protected IQueryRunner? GetStatementRunner() => GetDriverTransaction() as IQueryRunner ?? _driverSession;
         protected async Task<IQueryRunner?> GetStatementRunnerAsync() => (await GetDriverTransactionAsync()) as IQueryRunner ?? _driverSession;
@@ -264,6 +267,7 @@ namespace Blueprint41
 
         private ResultCursor RunStatementCore(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
         {
+            ThrowIfCommitOutcomeUncertain();
             EnsureNotInOnNew("access the database");
             if (!InTransaction)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
@@ -571,6 +575,7 @@ namespace Blueprint41
         }
         protected internal void FlushCore()
         {
+            ThrowIfCommitOutcomeUncertain();
             EnsureNotInOnNew("flush");
             EnsureNotInTransactionEvent("flush");
             ThrowIfBeginFailed();
@@ -578,6 +583,7 @@ namespace Blueprint41
         }
         protected internal Task FlushCoreAsync()
         {
+            ThrowIfCommitOutcomeUncertain();
             EnsureNotInOnNew("flush");
             EnsureNotInTransactionEvent("flush");
             ThrowIfBeginFailed();
@@ -585,6 +591,7 @@ namespace Blueprint41
         }
         protected internal void CommitCore()
         {
+            ThrowIfCommitOutcomeUncertain();
             EnsureNotInOnNew("commit");
             EnsureNotInTransactionEvent("commit");
             ThrowIfBeginFailed();
@@ -609,7 +616,10 @@ namespace Blueprint41
                 {
                     if (ReferenceEquals(eventFailure, e))
                         throw;
-                    if (e.Message.ToLowerInvariant().Contains("can't acquire ExclusiveLock".ToLowerInvariant()) || e.Message.ToLowerInvariant().Contains("can't acquire UpdateLock".ToLowerInvariant()))
+                    bool upgradeActive = Refactoring.UpgradeLock.CurrentFor(Model) is not null;
+                    if (IsLockConflict(e) && upgradeActive)
+                        throw new InvalidOperationException(UpgradeLockConflictMessage, e);
+                    if (IsRetryableLockConflict(e, upgradeActive))
                     {
                         repeat = true;
 
@@ -638,6 +648,7 @@ namespace Blueprint41
         }
         protected internal async Task CommitCoreAsync()
         {
+            ThrowIfCommitOutcomeUncertain();
             EnsureNotInOnNew("commit");
             EnsureNotInTransactionEvent("commit");
             ThrowIfBeginFailed();
@@ -661,7 +672,10 @@ namespace Blueprint41
                 {
                     if (ReferenceEquals(eventFailure, e))
                         throw;
-                    if (e.Message.ToLowerInvariant().Contains("can't acquire ExclusiveLock".ToLowerInvariant()) || e.Message.ToLowerInvariant().Contains("can't acquire UpdateLock".ToLowerInvariant()))
+                    bool upgradeActive = Refactoring.UpgradeLock.CurrentFor(Model) is not null;
+                    if (IsLockConflict(e) && upgradeActive)
+                        throw new InvalidOperationException(UpgradeLockConflictMessage, e);
+                    if (IsRetryableLockConflict(e, upgradeActive))
                     {
                         repeat = true;
 
@@ -688,10 +702,29 @@ namespace Blueprint41
             trans.customState = null;
             await trans.RaiseAfterCompletionAsync(EventTypeEnum.OnAfterCommit);
         }
+        private const string UpgradeLockConflictMessage = "An upgrade transaction encountered a lock conflict. Automatic retry is disabled because upgrade-script statements and the version write are not replayed by the transaction retry loop. Treat the outcome as uncertain: stop all instances and outstanding database work, then inspect the database and restore the verified backup if necessary.";
+        private const string UpgradeCommitOutcomeUncertainMessage = "The upgrade transaction commit failed after submission, so the outcome is uncertain. Further transaction operations, automatic retry and rollback are disabled; stop all instances and outstanding database work, then inspect the database and restore the verified backup if necessary.";
+
+        private void ThrowIfCommitOutcomeUncertain()
+        {
+            if (commitOutcomeUncertain)
+                throw new InvalidOperationException(UpgradeCommitOutcomeUncertainMessage);
+        }
+
+        internal static bool IsRetryableLockConflict(Exception error, bool upgradeActive) => !upgradeActive && IsLockConflict(error);
+
+        private static bool IsLockConflict(Exception error)
+        {
+            string message = error.Message;
+            return message.IndexOf("can't acquire ExclusiveLock", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                message.IndexOf("can't acquire UpdateLock", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         protected internal void RollbackCore()
         {
             EnsureNotInOnNew("roll back");
             EnsureNotInTransactionEvent("roll back");
+            ThrowIfCommitOutcomeUncertain();
             RollbackInternal();
             Invalidate();
             InTransaction = false;
@@ -701,6 +734,7 @@ namespace Blueprint41
         {
             EnsureNotInOnNew("roll back");
             EnsureNotInTransactionEvent("roll back");
+            ThrowIfCommitOutcomeUncertain();
             await RollbackAsyncInternal();
             Invalidate();
             InTransaction = false;
@@ -750,30 +784,51 @@ namespace Blueprint41
         }
         protected void CommitInternal()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
             ThrowIfBeginFailed();
             if (_driverTransaction is not null)
             {
-                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
-                _driverTransaction.Commit();
+                Refactoring.UpgradeLock? upgradeLock = Refactoring.UpgradeLock.CurrentFor(Model);
+                upgradeLock?.Renew();
+                try
+                {
+                    _driverTransaction.Commit();
+                }
+                catch (Exception error) when (upgradeLock is not null)
+                {
+                    commitOutcomeUncertain = true;
+                    throw new InvalidOperationException(UpgradeCommitOutcomeUncertainMessage, error);
+                }
             }
         }
         protected async Task CommitAsyncInternal()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
             ThrowIfBeginFailed();
             if (_driverTransaction is not null)
             {
-                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
-                await _driverTransaction.CommitAsync();
+                Refactoring.UpgradeLock? upgradeLock = Refactoring.UpgradeLock.CurrentFor(Model);
+                upgradeLock?.Renew();
+                try
+                {
+                    await _driverTransaction.CommitAsync();
+                }
+                catch (Exception error) when (upgradeLock is not null)
+                {
+                    commitOutcomeUncertain = true;
+                    throw new InvalidOperationException(UpgradeCommitOutcomeUncertainMessage, error);
+                }
             }
         }
         protected void RollbackInternal()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
@@ -782,6 +837,7 @@ namespace Blueprint41
         }
         protected async Task RollbackAsyncInternal()
         {
+            ThrowIfCommitOutcomeUncertain();
             if (_driverSession is null)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 
@@ -790,6 +846,7 @@ namespace Blueprint41
         }
         protected void RetryInternal()
         {
+            ThrowIfCommitOutcomeUncertain();
             try
             {
                 RollbackInternal();
@@ -819,6 +876,7 @@ namespace Blueprint41
         }
         protected async Task RetryAsyncInternal()
         {
+            ThrowIfCommitOutcomeUncertain();
             try
             {
                 await RollbackAsyncInternal();
@@ -853,7 +911,7 @@ namespace Blueprint41
         {
             try
             {
-                if (InTransaction)
+                if (InTransaction && !commitOutcomeUncertain)
                     RollbackCore();
             }
             finally
@@ -872,7 +930,7 @@ namespace Blueprint41
         {
             try
             {
-                if (InTransaction)
+                if (InTransaction && !commitOutcomeUncertain)
                     await RollbackCoreAsync();
             }
             finally

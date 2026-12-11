@@ -132,6 +132,112 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(transaction.InTransaction, Is.False);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task CommitDoesNotReplayLockConflictsDuringUpgrade(bool asynchronous)
+        {
+            Type lockType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", true)!;
+            FieldInfo currentField = lockType.GetField("current", BindingFlags.Static | BindingFlags.NonPublic)!;
+            object asyncLocal = currentField.GetValue(null)!;
+            PropertyInfo valueProperty = asyncLocal.GetType().GetProperty("Value")!;
+            object? previous = valueProperty.GetValue(asyncLocal);
+            object upgradeLock = Activator.CreateInstance(lockType, BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new object[] { MockModel.Model }, null)!;
+            TransactionBase transaction = asynchronous ? new RetryAsyncTransaction() : new RetryTransaction();
+            GC.SuppressFinalize(transaction);
+
+            try
+            {
+                valueProperty.SetValue(asyncLocal, upgradeLock);
+                if (transaction is RetryAsyncTransaction asyncTransaction)
+                {
+                    var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await asyncTransaction.CommitForTest());
+                    Assert.That(error!.Message, Does.Contain("Automatic retry is disabled"));
+                    Assert.That(asyncTransaction.Flushes, Is.EqualTo(1));
+                }
+                else
+                {
+                    var blocking = (RetryTransaction)transaction;
+                    var error = Assert.Throws<InvalidOperationException>(() => blocking.CommitForTest());
+                    Assert.That(error!.Message, Does.Contain("Automatic retry is disabled"));
+                    Assert.That(blocking.Flushes, Is.EqualTo(1));
+                }
+            }
+            finally
+            {
+                valueProperty.SetValue(asyncLocal, previous);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task RollbackIsRejectedAfterAnUncertainUpgradeCommit(bool asynchronous)
+        {
+            TransactionBase transaction = asynchronous ? new RetryAsyncTransaction() : new RetryTransaction();
+            GC.SuppressFinalize(transaction);
+            typeof(TransactionBase).GetField("commitOutcomeUncertain", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(transaction, true);
+
+            if (transaction is RetryAsyncTransaction asyncTransaction)
+            {
+                var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await asyncTransaction.RollbackForTest());
+                Assert.That(error!.Message, Does.Contain("outcome is uncertain"));
+            }
+            else
+            {
+                var error = Assert.Throws<InvalidOperationException>(() => ((RetryTransaction)transaction).RollbackForTest());
+                Assert.That(error.Message, Does.Contain("outcome is uncertain"));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task FurtherTransactionOperationsAreRejectedAfterAnUncertainUpgradeCommit(bool asynchronous)
+        {
+            TransactionBase transaction = asynchronous ? new RetryAsyncTransaction() : new RetryTransaction();
+            GC.SuppressFinalize(transaction);
+            typeof(TransactionBase).GetField("commitOutcomeUncertain", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(transaction, true);
+
+            if (transaction is RetryAsyncTransaction asyncTransaction)
+            {
+                var commitError = Assert.ThrowsAsync<InvalidOperationException>(async () => await asyncTransaction.CommitForTest());
+                Assert.That(commitError!.Message, Does.Contain("outcome is uncertain"));
+                var flushError = Assert.ThrowsAsync<InvalidOperationException>(async () => await asyncTransaction.FlushForTest());
+                Assert.That(flushError!.Message, Does.Contain("outcome is uncertain"));
+                var accessError = Assert.ThrowsAsync<InvalidOperationException>(async () => { await asyncTransaction.GetDriverTransactionForTest(); });
+                Assert.That(accessError!.Message, Does.Contain("outcome is uncertain"));
+                var directCommitError = Assert.ThrowsAsync<InvalidOperationException>(async () => await asyncTransaction.CommitInternalForTest());
+                Assert.That(directCommitError!.Message, Does.Contain("outcome is uncertain"));
+                var retryError = Assert.ThrowsAsync<InvalidOperationException>(async () => await asyncTransaction.RetryForTest());
+                Assert.That(retryError!.Message, Does.Contain("outcome is uncertain"));
+                Assert.That(asyncTransaction.Flushes, Is.Zero);
+            }
+            else
+            {
+                var blocking = (RetryTransaction)transaction;
+                var commitError = Assert.Throws<InvalidOperationException>(() => blocking.CommitForTest());
+                Assert.That(commitError!.Message, Does.Contain("outcome is uncertain"));
+                var flushError = Assert.Throws<InvalidOperationException>(() => blocking.FlushForTest());
+                Assert.That(flushError!.Message, Does.Contain("outcome is uncertain"));
+                var accessError = Assert.Throws<InvalidOperationException>(() => blocking.GetDriverTransactionForTest());
+                Assert.That(accessError!.Message, Does.Contain("outcome is uncertain"));
+                var directCommitError = Assert.Throws<InvalidOperationException>(() => blocking.CommitInternalForTest());
+                Assert.That(directCommitError!.Message, Does.Contain("outcome is uncertain"));
+                var retryError = Assert.Throws<InvalidOperationException>(() => blocking.RetryForTest());
+                Assert.That(retryError!.Message, Does.Contain("outcome is uncertain"));
+                Assert.That(blocking.Flushes, Is.Zero);
+            }
+        }
+
+        [TestCase("can't acquire ExclusiveLock", false, true)]
+        [TestCase("can't acquire UpdateLock", false, true)]
+        [TestCase("can't acquire ExclusiveLock", true, false)]
+        [TestCase("database unavailable", false, false)]
+        public void UpgradeLockConflictsAreNotAutomaticallyRetried(string message, bool upgradeActive, bool expected)
+        {
+            MethodInfo retryable = typeof(TransactionBase).GetMethod("IsRetryableLockConflict", BindingFlags.Static | BindingFlags.NonPublic)!;
+            Assert.That((bool)retryable.Invoke(null, new object[] { new InvalidOperationException(message), upgradeActive })!, Is.EqualTo(expected));
+        }
+
         private static void SetSession(TransactionBase transaction, TrackingSession session)
         {
             var driverSession = (DriverSession)Activator.CreateInstance(typeof(DriverSession), BindingFlags.Instance | BindingFlags.NonPublic,
@@ -184,6 +290,11 @@ namespace Blueprint41.UnitTest.Tests
             }
             public void Retry() => RetryInternal();
             public void CommitForTest() => CommitCore();
+            public void CommitInternalForTest() => CommitInternal();
+            public void FlushForTest() => FlushCore();
+            public DriverTransaction? GetDriverTransactionForTest() => GetDriverTransaction();
+            public void RetryForTest() => RetryInternal();
+            public void RollbackForTest() => RollbackCore();
         }
 
         private sealed class RetryAsyncTransaction : AsyncTransaction
@@ -215,6 +326,11 @@ namespace Blueprint41.UnitTest.Tests
             }
             public Task Retry() => RetryAsyncInternal();
             public Task CommitForTest() => CommitCoreAsync();
+            public Task CommitInternalForTest() => CommitAsyncInternal();
+            public Task FlushForTest() => FlushCoreAsync();
+            public Task<DriverTransaction?> GetDriverTransactionForTest() => GetDriverTransactionAsync();
+            public Task RetryForTest() => RetryAsyncInternal();
+            public Task RollbackForTest() => RollbackCoreAsync();
         }
 
         private static Transaction CreateTransaction()

@@ -437,6 +437,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             protected override void SubscribeEventHandlers() { }
             public static bool ChangeSchema;
             public static bool IncludeGuidRelationship;
+            public static bool IncludeIndexedGuidProperty;
             public static bool IncludeStringConversion;
 
             [Version(0, 0, 0)]
@@ -445,11 +446,13 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion());
                 if (IncludeStringConversion)
                     Refactor.RegisterStorageConversion(new ReplayableStringConversion());
-                Entities.New("InjectedConversion")
+                Entity conversionEntity = Entities.New("InjectedConversion")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
                     .AddProperty("Value", typeof(string), true, ChangeSchema ? IndexType.None : IndexType.Indexed)
                     .AddProperty("Guids", typeof(List<Guid>))
                     .AddProperty("GuidMap", typeof(Dictionary<string, Guid?>));
+                if (IncludeIndexedGuidProperty)
+                    conversionEntity.AddProperty("GuidValue", typeof(Guid), true, IndexType.Indexed);
                 if (IncludeGuidRelationship)
                     Relations.New(Entities["InjectedConversion"], Entities["InjectedConversion"], "INJECTED_GUID", "INJECTED_GUID")
                         .SetOutProperty("Related", PropertyType.Collection).AddProperty("Guid", typeof(Guid), true, DatastoreTechnology == GDMS.Memgraph ? IndexType.Indexed : IndexType.None).AddProperty("Name", typeof(string));
@@ -459,7 +462,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateData()
             {
                 const string guid = "{c5d601e0-8312-4aa3-9c44-c804720a950b}";
-                Transaction.Run("UNWIND range(1,105) AS i CREATE (:InjectedConversion {Uid: toString(i), Value: CASE WHEN i = 2 THEN 'stored:1' ELSE toString(i) END, Guids: [$guid], GuidMap: $map})",
+                string guidProperty = IncludeIndexedGuidProperty ? ", GuidValue: $guid" : string.Empty;
+                Transaction.Run("UNWIND range(1,105) AS i CREATE (:InjectedConversion {Uid: toString(i), Value: CASE WHEN i = 2 THEN 'stored:1' ELSE toString(i) END, Guids: [$guid], GuidMap: $map" + guidProperty + "})",
                     new Dictionary<string, object?> { ["guid"] = guid, ["map"] = "{\"value\":\"" + guid + "\",\"missing\":null}" }).Consume();
                 Transaction.Run("CREATE (:InjectedConversion {Uid: 'empty', Guids: [], GuidMap: '{}'}), (:InjectedConversion {Uid: 'null'})").Consume();
                 if (IncludeGuidRelationship)
@@ -1091,6 +1095,83 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             }
         }
 
+#if (NEO4J || MEMGRAPH) && NET10_0_OR_GREATER
+        [Test]
+        public void InjectedBatchedConversionRecoversAfterCommitAcknowledgementIsLost()
+        {
+            var method = typeof(TestDataModel).GetMethod(nameof(InjectedConversionScript));
+            var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
+            var model = Connect<BatchedConversionInjectionModel>();
+            bool matchingBefore = TransactionBase.RequireMatchingOnBeginHandlers;
+            ReplayableStringConversion.Calls = 0;
+            ReplayableStringConversion.Interrupt = false;
+            watchInjectedVersionCommit = true;
+            injectedVersionCommitReady = false;
+            Action<Transaction, Blueprint41.Events.TransactionEventArgs> onBegin = (transaction, _) =>
+            {
+                if (!injectedVersionCommitReady)
+                    return;
+
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var driverTransaction = (Blueprint41.Persistence.DriverTransaction?)typeof(TransactionBase).GetField("_driverTransaction", flags)!.GetValue(transaction);
+                if (driverTransaction is null)
+                    return;
+                var instanceField = typeof(Blueprint41.Persistence.DriverTransaction).GetProperty("_instance", flags)!;
+                object? inner = instanceField.GetValue(driverTransaction);
+                if (inner is null)
+                    return;
+                var proxy = System.Reflection.DispatchProxy.Create<Neo4j.Driver.IAsyncTransaction, CommitAcknowledgementProxy>();
+                var proxyState = (CommitAcknowledgementProxy)(object)proxy;
+                proxyState.Inner = inner;
+                proxyState.Wrapper = driverTransaction;
+                instanceField.SetValue(driverTransaction, proxy);
+            };
+            try
+            {
+                TransactionBase.RequireMatchingOnBeginHandlers = false;
+                TransactionBase.OnBegin += onBegin;
+                var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
+                Assert.That(error!.InnerException!.ToString(), Does.Contain("simulated commit acknowledgement loss"));
+                Assert.That(error.InnerException.ToString(), Does.Contain("outcome is uncertain"));
+                Assert.That(error.InnerException.ToString(), Does.Contain("rollback are disabled"));
+                TransactionBase.OnBegin -= onBegin;
+                using (var session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
+                    Assert.That(session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.conversionCount AS count").First()["count"].As<long>(), Is.EqualTo(1));
+                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+                }
+
+                ReplayableStringConversion.Calls = 0;
+                var retry = Connect<BatchedConversionInjectionModel>(teardown: false);
+                execute.Invoke(retry, new object?[] { true, method });
+                Assert.That(ReplayableStringConversion.Calls, Is.Zero);
+                using (var session = retry.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (retry.PersistenceProvider.Database is not null)
+                        config.WithDatabase(retry.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:InjectedConversion {Uid:'2'}) RETURN n.Value AS value").First()["value"].As<string>(), Is.EqualTo("stored:stored:1"));
+                    Assert.That(session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.conversionVersion AS version").First()["version"], Is.Null);
+                }
+            }
+            finally
+            {
+                TransactionBase.OnBegin -= onBegin;
+                TransactionBase.RequireMatchingOnBeginHandlers = matchingBefore;
+                watchInjectedVersionCommit = false;
+                injectedVersionCommitReady = false;
+                ReplayableStringConversion.Calls = 0;
+            }
+        }
+#endif
+
         [Test]
         public void InjectedBatchedConversionResumesAfterPartialPromotion()
         {
@@ -1515,6 +1596,110 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 BatchedConversionInjectionModel.IncludeGuidRelationship = false;
                 BatchedConversionInjectionModel.IncludeStringConversion = false;
                 ReplayableStringConversion.Calls = 0;
+            }
+        }
+
+        [Test]
+        public void Neo4j4BatchedConversionRunsForUnindexedNodeProperties()
+        {
+            BatchedConversionInjectionModel.IncludeGuidRelationship = false;
+            BatchedConversionInjectionModel.IncludeIndexedGuidProperty = false;
+            BatchedConversionInjectionModel.IncludeStringConversion = false;
+            BatchedConversionInjectionModel.ChangeSchema = false;
+            LiveGuidStorageConversion.Calls = 0;
+            LiveGuidStorageConversion.InterruptAt = 101;
+            LiveGuidStorageConversion.Interrupt = false;
+            try
+            {
+                var model = Connect<BatchedConversionInjectionModel>();
+                if (!model.PersistenceProvider.IsNeo4j || model.PersistenceProvider.Major != 4)
+                    Assert.Ignore("This recovery case is specific to Neo4j 4.");
+
+                var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                    null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
+                var method = typeof(TestDataModel).GetMethod(nameof(InjectedCollectionConversionScript));
+                LiveGuidStorageConversion.Interrupt = true;
+                var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
+                Assert.That(error!.InnerException!.ToString(), Does.Contain("interrupt collection conversion"));
+
+                using (var session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.GreaterThan(0));
+                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+                    Dictionary<string, object> lockProperties = session.Run("MATCH (n:BP41DbUpgradeLock {key:'upgrade'}) RETURN properties(n) AS properties").First()["properties"].As<Dictionary<string, object>>();
+                    Assert.That(lockProperties.Any(item => item.Key.StartsWith("conversion_", StringComparison.Ordinal) && item.Key.EndsWith("_schema", StringComparison.Ordinal) && item.Value is string), Is.True);
+                    session.Run("MATCH (n:BP41DbUpgradeLock {key:'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+                }
+
+                LiveGuidStorageConversion.Interrupt = false;
+                LiveGuidStorageConversion.Calls = 0;
+                var retry = Connect<BatchedConversionInjectionModel>(teardown: false);
+                execute.Invoke(retry, new object?[] { true, method });
+
+                using (var session = retry.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (retry.PersistenceProvider.Database is not null)
+                        config.WithDatabase(retry.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:InjectedConversion) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(107));
+                    Assert.That(session.Run("MATCH (n:InjectedConversion {Uid:'1'}) RETURN n.Guids[0] AS guid").First()["guid"].As<string>(), Is.EqualTo("guid:{c5d601e0-8312-4aa3-9c44-c804720a950b}"));
+                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.Zero);
+                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
+                }
+            }
+            finally
+            {
+                BatchedConversionInjectionModel.IncludeGuidRelationship = false;
+                BatchedConversionInjectionModel.IncludeIndexedGuidProperty = false;
+                BatchedConversionInjectionModel.IncludeStringConversion = false;
+                BatchedConversionInjectionModel.ChangeSchema = false;
+                LiveGuidStorageConversion.Interrupt = false;
+                LiveGuidStorageConversion.Calls = 0;
+            }
+        }
+
+        [Test]
+        public void Neo4j4BatchedConversionRejectsIndexedPropertiesBeforeCopy()
+        {
+            BatchedConversionInjectionModel.IncludeGuidRelationship = false;
+            BatchedConversionInjectionModel.IncludeIndexedGuidProperty = true;
+            BatchedConversionInjectionModel.IncludeStringConversion = false;
+            BatchedConversionInjectionModel.ChangeSchema = false;
+            LiveGuidStorageConversion.Calls = 0;
+            try
+            {
+                var model = Connect<BatchedConversionInjectionModel>();
+                if (!model.PersistenceProvider.IsNeo4j || model.PersistenceProvider.Major != 4)
+                    Assert.Ignore("This recovery case is specific to Neo4j 4.");
+
+                var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                    null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
+                var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, typeof(TestDataModel).GetMethod(nameof(InjectedCollectionConversionScript)) }));
+                Assert.That(error!.InnerException!.ToString(), Does.Contain("no applicable node indexes or constraints"));
+                Assert.That(LiveGuidStorageConversion.Calls, Is.Zero);
+                using (var session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.Zero);
+                    Assert.That(session.Run("MATCH (n:InjectedConversion {Uid:'1'}) RETURN n.GuidValue AS value").First()["value"].As<string>(), Is.EqualTo("{c5d601e0-8312-4aa3-9c44-c804720a950b}"));
+                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+                }
+            }
+            finally
+            {
+                BatchedConversionInjectionModel.IncludeGuidRelationship = false;
+                BatchedConversionInjectionModel.IncludeIndexedGuidProperty = false;
+                BatchedConversionInjectionModel.IncludeStringConversion = false;
+                BatchedConversionInjectionModel.ChangeSchema = false;
+                LiveGuidStorageConversion.Calls = 0;
             }
         }
 
@@ -3629,4 +3814,34 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
         #endregion
     }
+#if (NEO4J || MEMGRAPH) && NET10_0_OR_GREATER
+    public class CommitAcknowledgementProxy : System.Reflection.DispatchProxy
+    {
+        public object Inner { get; set; } = null!;
+        public Blueprint41.Persistence.DriverTransaction Wrapper { get; set; } = null!;
+
+        public bool Armed { get; set; }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
+        {
+            object? result = targetMethod!.Invoke(Inner, args);
+            if (targetMethod.Name == "RunAsync" && args?.FirstOrDefault() is string query &&
+                query.IndexOf("RefactorVersion", StringComparison.Ordinal) >= 0)
+                Armed = true;
+            if (targetMethod.Name != "CommitAsync" || !Armed)
+                return result;
+
+            Armed = false;
+            return ThrowAfterCommit((System.Threading.Tasks.Task)result!);
+        }
+
+        private async System.Threading.Tasks.Task ThrowAfterCommit(System.Threading.Tasks.Task commit)
+        {
+            await commit.ConfigureAwait(false);
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(Blueprint41.Persistence.DriverTransaction).GetProperty("_instance", flags)!.SetValue(Wrapper, Inner);
+            throw new System.IO.IOException("simulated commit acknowledgement loss");
+        }
+    }
+#endif
 }
