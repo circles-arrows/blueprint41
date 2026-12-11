@@ -25,12 +25,18 @@ namespace Blueprint41.Refactoring
                 return runner.Run(cypher, parameters);
         }
 
-        internal void Execute(string cypher, Dictionary<string, object?>? parameters, bool withTransaction = true, Action<driver.ResultCursor>? logic = null)
+        internal void Execute(string cypher, Dictionary<string, object?>? parameters, bool withTransaction = true, Action<driver.ResultCursor>? logic = null, bool separateSchemaOperation = false)
         {
             if (!ShouldExecute)
                 return;
 
-            if (withTransaction)
+            if (!separateSchemaOperation && Model.IsRunningUpgradeScript && TransactionBase.Current is IStatementRunner current && ReferenceEquals(TransactionBase.RunningTransaction.Model, Model))
+            {
+                driver.ResultCursor result = PrivateExecute(current, cypher, parameters);
+                logic?.Invoke(result);
+                result.Consume();
+            }
+            else if (withTransaction)
             {
                 using (IStatementRunner runner = Model.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
                 {
@@ -57,12 +63,18 @@ namespace Blueprint41.Refactoring
             driver.Counters counters;
             do
             {
-                using (IStatementRunner runner = Model.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                if (Model.IsRunningUpgradeScript && TransactionBase.Current is IStatementRunner current && ReferenceEquals(TransactionBase.RunningTransaction.Model, Model))
                 {
-                    driver.ResultCursor result = PrivateExecute(runner, cypher, parameters);
-                    Transaction.Commit();
-
-                    counters = result.Statistics();
+                    counters = PrivateExecute(current, cypher, parameters).Statistics();
+                }
+                else
+                {
+                    using (IStatementRunner runner = Model.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                    {
+                        driver.ResultCursor result = PrivateExecute(runner, cypher, parameters);
+                        counters = result.Statistics();
+                        Transaction.Commit();
+                    }
                 }
             }
             while (counters.ContainsUpdates);
@@ -83,6 +95,16 @@ namespace Blueprint41.Refactoring
         #endregion
 
         #region Neo4j Access Logic
+
+        internal void InitializeVersion()
+        {
+            using (IStatementRunner runner = Model.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
+            {
+                var records = runner.Run("MERGE (version:RefactorVersion) RETURN count(version) AS Count").ToList();
+                if (records.Count != 1 || records[0]["Count"].As<long>() != 1)
+                    throw new InvalidOperationException("The database must contain exactly one RefactorVersion node.");
+            }
+        }
 
         public bool HasScript(DatastoreModel.UpgradeScript script)
         {

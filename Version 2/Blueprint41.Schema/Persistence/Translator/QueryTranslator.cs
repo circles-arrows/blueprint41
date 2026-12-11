@@ -804,7 +804,13 @@ namespace Blueprint41.Persistence
                     return false;
 
                 driver.NodeResult node = record["version"].As<driver.NodeResult>();
-                (long major, long minor, long patch) = ((long)node.Properties["Major"]!, (long)node.Properties["Minor"]!, (long)node.Properties["Patch"]!);
+                bool hasMajor = node.Properties.TryGetValue("Major", out object? majorValue);
+                bool hasMinor = node.Properties.TryGetValue("Minor", out object? minorValue);
+                bool hasPatch = node.Properties.TryGetValue("Patch", out object? patchValue);
+                if (!hasMajor && !hasMinor && !hasPatch)
+                    return false;
+                if (majorValue is not long major || minorValue is not long minor || patchValue is not long patch)
+                    throw new InvalidOperationException("The RefactorVersion node has an invalid or incomplete script version.");
 
                 if (major < script.Major)
                     return false;

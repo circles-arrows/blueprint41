@@ -200,7 +200,7 @@ namespace Blueprint41.Refactoring.Schema
                     {
                         foreach (string query in action.ToCypher())
                         {
-                            DatastoreModel.Parser.Execute(query, null, !DatastoreModel.PersistenceProvider.IsMemgraph);
+                            DatastoreModel.Parser.Execute(query, null, !DatastoreModel.PersistenceProvider.IsMemgraph, separateSchemaOperation: true);
                         }
                     }
                 }

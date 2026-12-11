@@ -8,8 +8,8 @@ namespace Blueprint41.Refactoring
     public interface IRefactorGlobal
     {
         /// <summary>
-        /// Register a paired storage conversion in an upgrade script before defining properties of its model type.
-        /// Built-in DateTime, decimal and Guid conversions remain automatic without registration.
+        /// Register or replace a paired storage conversion in an upgrade script, migrating matching properties.
+        /// Built-in DateTime, decimal and Guid storage conversions require explicit registration.
         /// </summary>
         void RegisterStorageConversion(StorageConversion conversion);
 

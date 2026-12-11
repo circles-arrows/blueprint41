@@ -27,12 +27,18 @@ namespace Blueprint41.Core
 
         public sealed override object? ToStorageObject(object? value)
         {
-            return value is null ? null : ToStorage((TModel)value);
+            if (value is null)
+                return null;
+
+            return ToStorage((TModel)value) ?? throw new InvalidOperationException($"Storage conversion '{GetType().FullName}' returned null for a non-null model value.");
         }
 
         public sealed override object? FromStorageObject(object? value)
         {
-            return value is null ? null : FromStorage((TStorage)value);
+            if (value is null)
+                return null;
+
+            return FromStorage((TStorage)value) ?? throw new InvalidOperationException($"Storage conversion '{GetType().FullName}' returned null for a non-null stored value.");
         }
     }
 }

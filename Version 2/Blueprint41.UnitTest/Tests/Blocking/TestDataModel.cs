@@ -856,7 +856,13 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
         private sealed class LiveReplacementPrefixStorageConversion : StorageConversion<string, string>
         {
-            public override string ToStorage(string value) => "replacement:" + value;
+            public string? FailOnValue { get; set; }
+            public override string ToStorage(string value)
+            {
+                if (value == FailOnValue)
+                    throw new FormatException("Deliberate conversion failure");
+                return "replacement:" + value;
+            }
             public override string FromStorage(string value)
             {
                 if (!value.StartsWith("replacement:", StringComparison.Ordinal))
@@ -884,6 +890,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 1)]
             public void AddStoragePolicy()
             {
+                DataMigration.Run(() => DataMigration.ExecuteCypher("CREATE (:LiveStorageMigration {Uid: 'current', Secret: 'value'})").Consume());
                 Entities["LiveStorageMigration"].Properties["Secret"]
                     .Refactor.RegisterStorageConversion(new LivePrefixStringStorageConversion());
             }
@@ -985,6 +992,62 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 var record = Transaction.Run("MATCH (n:LiveStorageMigration {Uid: 'live'}) RETURN n.Secret AS secret").First();
                 Assert.That(record["secret"].As<string>(), Is.EqualTo("stored:value"));
                 Assert.That(model.PersistenceProvider.ConvertFromStoredType(model.Entities["LiveStorageMigration"].Properties["Secret"], "stored:value"), Is.EqualTo("value"));
+                var current = Transaction.Run("MATCH (n:LiveStorageMigration {Uid: 'current'}) RETURN n.Secret AS secret").First();
+                Assert.That(current["secret"].As<string>(), Is.EqualTo("stored:value"));
+                Transaction.Commit();
+            }
+        }
+
+        public static void FailAfterStorageMigration(DatastoreModel model)
+        {
+            model.Entities["LiveStorageMigration"].Properties["Secret"].Refactor.RegisterStorageConversion(new LiveReplacementPrefixStorageConversion());
+            throw new InvalidOperationException("Failure after conversion");
+        }
+
+        [Test]
+        public void FailedStorageMigrationRollsBackConvertedValuesAndVersion()
+        {
+            Connect<LiveStorageMigrationModel>().Execute(true);
+            var failing = Connect<LiveStorageMigrationModel>(teardown: false);
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                ((IDatastoreUnitTesting)failing).Execute(true, typeof(TestDataModel).GetMethod(nameof(FailAfterStorageMigration))));
+            Assert.That(error!.ToString(), Does.Contain("Failure after conversion"));
+
+            using (Transaction.Begin<LiveStorageMigrationModel>())
+            {
+                var values = Transaction.Run("MATCH (n:LiveStorageMigration) RETURN n.Secret AS secret").ToList();
+                Assert.That(values.Select(item => item["secret"].As<string>()), Is.EqualTo(new[] { "stored:value", "stored:value" }));
+                Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+                Transaction.Commit();
+            }
+        }
+
+        public static void FailAfterRenamingProperty(DatastoreModel model)
+        {
+            Transaction.Run("CREATE (:LiveStorageMigration {Uid: 'uncommitted', Secret: 'stored:current'})").Consume();
+            model.Entities["LiveStorageMigration"].Properties["Secret"].Refactor.Rename("RenamedSecret");
+            var current = Transaction.Run("MATCH (n:LiveStorageMigration {Uid: 'uncommitted'}) RETURN n.Secret AS old, n.RenamedSecret AS renamed").First();
+            Assert.That(current["old"], Is.Null);
+            Assert.That(current["renamed"].As<string>(), Is.EqualTo("stored:current"));
+            throw new InvalidOperationException("Failure after rename");
+        }
+
+        [Test]
+        public void FailedRefactorRollsBackRenamedValuesAndVersion()
+        {
+            Connect<LiveStorageMigrationModel>().Execute(true);
+            var failing = Connect<LiveStorageMigrationModel>(teardown: false);
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                ((IDatastoreUnitTesting)failing).Execute(true, typeof(TestDataModel).GetMethod(nameof(FailAfterRenamingProperty))));
+            Assert.That(error!.ToString(), Does.Contain("Failure after rename"));
+
+            using (Transaction.Begin<LiveStorageMigrationModel>())
+            {
+                var values = Transaction.Run("MATCH (n:LiveStorageMigration) RETURN n.Secret AS secret, n.RenamedSecret AS renamed").ToList();
+                Assert.That(values, Has.Count.EqualTo(2));
+                Assert.That(values.Select(item => item["secret"].As<string>()), Is.EqualTo(new[] { "stored:value", "stored:value" }));
+                Assert.That(values.All(item => item["renamed"] is null), Is.True);
+                Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
                 Transaction.Commit();
             }
         }
@@ -1000,6 +1063,31 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(record["secret"].As<string>(), Is.EqualTo("replacement:value"));
                 Assert.That(record["removed"].As<string>(), Is.EqualTo("value"));
                 Assert.That(model.PersistenceProvider.ConvertFromStoredType(model.Entities["LiveStorageReplacement"].Properties["Secret"], "replacement:value"), Is.EqualTo("value"));
+                Transaction.Commit();
+            }
+        }
+
+        public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
+        {
+            model.Entities["LiveMigrationSource"].Properties["Text"].Refactor.RegisterStorageConversion(
+                new LiveReplacementPrefixStorageConversion { FailOnValue = "text-150" });
+        }
+
+        [Test]
+        public void FailedLaterStorageMigrationPageRollsBackEarlierPages()
+        {
+            Connect<LiveCollectionAndRelationshipMigrationModel>().Execute(true);
+            var failing = Connect<LiveCollectionAndRelationshipMigrationModel>(teardown: false);
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                ((IDatastoreUnitTesting)failing).Execute(true, typeof(TestDataModel).GetMethod(nameof(FailDuringLaterStorageMigrationPage))));
+            Assert.That(error!.ToString(), Does.Contain("LiveMigrationSource.Text").And.Contain("stored:text-150").And.Contain("Deliberate conversion failure"));
+
+            using (Transaction.Begin<LiveCollectionAndRelationshipMigrationModel>())
+            {
+                var record = Transaction.Run("MATCH (n:LiveMigrationSource) WHERE n.Uid = 'source-0' OR n.Uid = 'source-150' RETURN n.Uid AS uid, n.Text AS text").ToList();
+                Assert.That(record.Single(item => item["uid"].As<string>() == "source-0")["text"].As<string>(), Is.EqualTo("stored:plain"));
+                Assert.That(record.Single(item => item["uid"].As<string>() == "source-150")["text"].As<string>(), Is.EqualTo("stored:text-150"));
+                Assert.That(Transaction.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
                 Transaction.Commit();
             }
         }

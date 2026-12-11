@@ -25,9 +25,14 @@ namespace Blueprint41.UnitTest.Tests
 
         internal sealed class PrefixStringStorageConversion : StorageConversion<string, string>
         {
-            public override string ToStorage(string value) => "stored:" + value;
+            public bool ReturnNullToStorage { get; set; }
+            public bool ReturnNullFromStorage { get; set; }
+
+            public override string ToStorage(string value) => ReturnNullToStorage ? null! : "stored:" + value;
             public override string FromStorage(string value)
             {
+                if (ReturnNullFromStorage)
+                    return null!;
                 if (!value.StartsWith("stored:", StringComparison.Ordinal))
                     throw new FormatException("The stored value does not have the expected prefix.");
                 return value.Substring("stored:".Length);
@@ -124,6 +129,24 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(failure.Message, Does.Contain("Example.Secret").And.Contain("unprefixed").And.Contain("model representation"));
             Assert.That(failure.Data["Value"], Is.EqualTo("unprefixed"));
             Assert.That(failure.InnerException, Is.TypeOf<FormatException>());
+        }
+
+        [Test]
+        public void MigrationRejectsNullResultsAndReportsSourceProperty()
+        {
+            var model = new MockModel();
+            Property property = model.Entities.New("Example").AddProperty("Secret", typeof(string)).Properties["Secret"];
+            MethodInfo migrate = typeof(PersistenceProvider).GetMethod("MigrateStoredValue", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var invalid = new PrefixStringStorageConversion { ReturnNullToStorage = true };
+
+            Assert.That(migrate.Invoke(model.PersistenceProvider, new object?[] { property, typeof(string), null, null, invalid }), Is.Null);
+            var error = Assert.Throws<TargetInvocationException>(() =>
+                migrate.Invoke(model.PersistenceProvider, new object?[] { property, typeof(string), "value", null, invalid }));
+            Assert.That(error!.InnerException, Is.TypeOf<PersistenceException>());
+            var failure = (PersistenceException)error.InnerException!;
+            Assert.That(failure.Message, Does.Contain("Example.Secret").And.Contain("value").And.Contain("storage migration"));
+            Assert.That(failure.Data["Value"], Is.EqualTo("value"));
+            Assert.That(failure.InnerException, Is.TypeOf<InvalidOperationException>());
         }
 
         [Test]
@@ -634,7 +657,12 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void DynamicRowVersionUsesFrameworkTimestampConversion()
         {
-            MockModel model = MockModel.Model;
+            var model = new MockModel();
+            Entity person = model.Entities.New("Person")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                .SetKey("Uid")
+                .AddProperty("LastModifiedOn", typeof(DateTime))
+                .SetRowVersionField("LastModifiedOn");
             var toCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertToStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
             var fromCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
@@ -646,7 +674,7 @@ namespace Blueprint41.UnitTest.Tests
                 toCache[typeof(DateTime)] = null;
                 fromCache[typeof(DateTime)] = null;
                 var entity = (OGM)Activator.CreateInstance(typeof(Blueprint41.Dynamic.DynamicEntity), BindingFlags.Instance | BindingFlags.NonPublic, null,
-                    new object?[] { null, model.Entities["Person"], false, null }, null)!;
+                    new object?[] { null, person, false, null }, null)!;
                 entity.SetData(new Dictionary<string, object?> { ["Uid"] = "person-1", ["LastModifiedOn"] = 1577934245000L });
 
                 Assert.That(entity.GetRowVersion(), Is.EqualTo(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)));
@@ -662,9 +690,12 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void DynamicStaticDataKeyUsesItsModelsProvider()
         {
-            MockModel model = MockModel.Model;
+            var model = new MockModel();
+            Entity person = model.Entities.New("Person")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                .SetKey("Uid");
             var dynamicEntity = (OGM)Activator.CreateInstance(typeof(Blueprint41.Dynamic.DynamicEntity), BindingFlags.Instance | BindingFlags.NonPublic, null,
-                new object?[] { null, model.Entities["Person"], false, null }, null)!;
+                new object?[] { null, person, false, null }, null)!;
             var cache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertToStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
             Conversion? old = cache[typeof(string)];
@@ -833,6 +864,10 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(model.PersistenceProvider.ConvertToStoredType(configuredProperty!, "value"), Is.EqualTo("stored:value"));
             Assert.DoesNotThrow(() =>
                 RunScript(model, () => configuredProperty!.Refactor.RegisterStorageConversion(new PrefixStringStorageConversion())));
+            Assert.That(model.PersistenceProvider.ConvertToStoredType(configuredProperty!, "other"), Is.EqualTo("stored:other"));
+            var invalid = Assert.Throws<InvalidOperationException>(() =>
+                RunScript(model, () => configuredProperty!.Refactor.RegisterStorageConversion(new UriToStringStorageConversion())));
+            Assert.That(invalid!.InnerException, Is.TypeOf<ArgumentException>());
             Assert.That(model.PersistenceProvider.ConvertToStoredType(configuredProperty!, "other"), Is.EqualTo("stored:other"));
 
             Entity timestampEntity = model.Entities.New("Timestamped").AddProperty("Modified", typeof(DateTime));
@@ -1203,6 +1238,19 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(converter.FromStorageObject(null), Is.Null);
             Assert.Throws<InvalidCastException>(() => converter.ToStorageObject("not a decimal"));
             Assert.Throws<InvalidCastException>(() => converter.FromStorageObject("not a long"));
+        }
+
+        [Test]
+        public void GenericStorageConversionRejectsNullResultsForNonNullValues()
+        {
+            var converter = new PrefixStringStorageConversion { ReturnNullToStorage = true, ReturnNullFromStorage = true };
+
+            Assert.That(converter.ToStorageObject(null), Is.Null);
+            Assert.That(converter.FromStorageObject(null), Is.Null);
+            Assert.That(Assert.Throws<InvalidOperationException>(() => converter.ToStorageObject("value"))!.Message,
+                Does.Contain("non-null model value"));
+            Assert.That(Assert.Throws<InvalidOperationException>(() => converter.FromStorageObject("stored:value"))!.Message,
+                Does.Contain("non-null stored value"));
         }
     }
 }

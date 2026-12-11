@@ -386,7 +386,7 @@ namespace Blueprint41
             }
         }
 
-        private PersistenceException ConversionFailure(string direction, object? value, Exception error)
+        internal PersistenceException ConversionFailure(string direction, object? value, Exception error)
         {
             string description;
             Exception? formattingError = null;
@@ -705,6 +705,7 @@ namespace Blueprint41
             if (!Parent.Parent.IsRunningUpgradeScript)
                 throw new InvalidOperationException("Property storage conversions can only be registered inside an upgrade script.");
 
+            Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
             if (Parent.Parent.WasPropertyAddedInCurrentUpgradeScript(this))
             {
                 SetStorageConversion(conversion);

@@ -557,12 +557,21 @@ After:
             return (leftConversion is not null || rightConversion is not null) && !ReferenceEquals(leftConversion, rightConversion);
         }
 
-        private object? MigrateStoredValue(Type modelType, object? stored, StorageConversion? oldConversion, StorageConversion? newConversion)
+        private object? MigrateStoredValue(Property property, Type modelType, object? stored, StorageConversion? oldConversion, StorageConversion? newConversion)
         {
             if (stored is null)
                 return null;
-            object? model = DecodeStoredValue(modelType, stored, oldConversion);
-            return EncodeModelValue(modelType, model, newConversion);
+            try
+            {
+                object model = DecodeStoredValue(modelType, stored, oldConversion)
+                    ?? throw new InvalidOperationException("A non-null stored value was converted to null.");
+                return EncodeModelValue(modelType, model, newConversion)
+                    ?? throw new InvalidOperationException("A non-null model value was converted to null.");
+            }
+            catch (Exception error)
+            {
+                throw property.ConversionFailure("during storage migration", stored, error);
+            }
         }
 
         private object? DecodeStoredValue(Type modelType, object? stored, StorageConversion? conversion)
@@ -572,7 +581,7 @@ After:
             Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
             StorageConversion? effective = ResolveConversion(underlying, conversion);
             if (effective is not null)
-                return effective.FromStorageObject(stored);
+                return effective.FromStorageObject(stored) ?? throw new InvalidOperationException($"Storage conversion '{effective.GetType().FullName}' returned null for a non-null stored value.");
 
             if (underlying.IsGenericType)
             {
@@ -622,7 +631,7 @@ After:
             Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
             StorageConversion? effective = ResolveEncodeConversion(underlying, conversion);
             if (effective is not null)
-                return effective.ToStorageObject(modelValue);
+                return effective.ToStorageObject(modelValue) ?? throw new InvalidOperationException($"Storage conversion '{effective.GetType().FullName}' returned null for a non-null model value.");
 
             if (underlying.IsGenericType)
             {
@@ -731,36 +740,37 @@ After:
                 throw new NotSupportedException($"Property '{property.Name}' cannot participate in a storage migration.");
             }
 
+            TransactionBase transaction = TransactionBase.RunningTransaction;
+            if (!ReferenceEquals(transaction.Model, DatastoreModel))
+                throw new InvalidOperationException("Storage migration requires the owning model's upgrade transaction.");
+
             long lastId = -1;
             while (true)
             {
                 var batch = new List<Dictionary<string, object?>>();
                 long nextLastId = lastId;
-                DatastoreModel.Parser.Execute(readCypher, new Dictionary<string, object?> { ["LastId"] = lastId }, true, result =>
+                foreach (Record item in Transaction.Run(readCypher, new Dictionary<string, object?> { ["LastId"] = lastId }).ToList())
                 {
-                    foreach (Record item in result.ToList())
+                    long id = item["Id"].As<long>();
+                    nextLastId = Math.Max(nextLastId, id);
+                    object? stored = item["Value"]?.As<object>();
+                    if (stored is null)
+                        continue;
+                    object? migrated = MigrateStoredValue(property, modelType, stored, oldConversion, newConversion);
+                    if (object.Equals(stored, migrated))
+                        continue;
+                    batch.Add(new Dictionary<string, object?>
                     {
-                        long id = item["Id"].As<long>();
-                        nextLastId = Math.Max(nextLastId, id);
-                        object? stored = item["Value"]?.As<object>();
-                        if (stored is null)
-                            continue;
-                        object? migrated = MigrateStoredValue(modelType, stored, oldConversion, newConversion);
-                        if (object.Equals(stored, migrated))
-                            continue;
-                        batch.Add(new Dictionary<string, object?>
-                        {
-                            ["Id"] = id,
-                            ["New"] = migrated
-                        });
-                    }
-                });
+                        ["Id"] = id,
+                        ["New"] = migrated
+                    });
+                }
 
                 if (nextLastId == lastId)
                     break;
 
                 if (batch.Count > 0)
-                    DatastoreModel.Parser.Execute(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }, true);
+                    Transaction.Run(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }).Consume();
                 lastId = nextLastId;
             }
         }

@@ -109,6 +109,124 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
 
         [Test]
+        public void NewVersionNodeDoesNotMarkFirstScriptCompleted()
+        {
+            MockModel model = Connect<MockModel>();
+            model.Execute(true);
+
+            using (DriverSession session = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            {
+                var record = session.Run("MATCH (n:RefactorVersion) RETURN count(n) AS count, max(n.Major) AS major, max(n.Minor) AS minor, max(n.Patch) AS patch").First();
+                Assert.That(record["count"].As<long>(), Is.EqualTo(1));
+                Assert.That(record["major"].As<long>(), Is.EqualTo(0));
+                Assert.That(record["minor"].As<long>(), Is.EqualTo(0));
+                Assert.That(record["patch"].As<long>(), Is.EqualTo(0));
+            }
+        }
+
+        [TestCase("MATCH (n:RefactorVersion) REMOVE n.Patch", "invalid or incomplete script version")]
+        [TestCase("CREATE (:RefactorVersion)", "exactly one RefactorVersion node")]
+        public void InvalidVersionRecordStopsUpgrade(string cypher, string expectedMessage)
+        {
+            MockModel model = Connect<MockModel>(teardown: false);
+            using (DriverSession session = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+                session.Run(cypher).Consume();
+
+            var error = Assert.Throws<InvalidOperationException>(() => model.Execute(true));
+            Assert.That(error!.Message, Does.Contain(expectedMessage));
+            Assert.That(model.HasExecuted, Is.False);
+        }
+
+        [Test]
+        public void ConversionBatchCannotSeeUncommittedScriptData()
+        {
+            MockModel model = Connect<MockModel>(teardown: false);
+            using (DriverSession scriptSession = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            using (DriverSession batchSession = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            {
+                using (DriverTransaction transaction = scriptSession.BeginTransaction())
+                {
+                    transaction.Run("CREATE (:ConversionVisibilityTest {value: 'before'})").Consume();
+                    Assert.That(batchSession.Run("MATCH (n:ConversionVisibilityTest) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(0));
+                    transaction.Commit();
+                }
+                Assert.That(batchSession.Run("MATCH (n:ConversionVisibilityTest) RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void LockMarkerProgressDoesNotConflictWithScriptVersionCommit()
+        {
+            MockModel model = Connect<MockModel>(teardown: false);
+            using (DriverSession scriptSession = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            using (DriverSession batchSession = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            {
+                using (DriverTransaction transaction = scriptSession.BeginTransaction())
+                {
+                    Assert.That(transaction.Run("RETURN 1 AS value").First()["value"].As<long>(), Is.EqualTo(1));
+                    batchSession.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.ConversionProgress = 'Done'").Consume();
+                    transaction.Run("MATCH (n:RefactorVersion) SET n.Patch = 1").Consume();
+                    transaction.Commit();
+                }
+                Assert.That(batchSession.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+                Assert.That(batchSession.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.ConversionProgress AS progress").First()["progress"].As<string>(), Is.EqualTo("Done"));
+            }
+        }
+
+#if MEMGRAPH
+        [Test]
+        public void ProgressUpdateConflictsWithOpenReadCommittedScriptTransaction()
+        {
+            MockModel model = Connect<MockModel>(teardown: false);
+            using (DriverSession scriptSession = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            using (DriverSession batchSession = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+            {
+                scriptSession.Run("SET NEXT TRANSACTION ISOLATION LEVEL READ COMMITTED").Consume();
+                using (DriverTransaction transaction = scriptSession.BeginTransaction())
+                {
+                    Assert.That(transaction.Run("RETURN 1 AS value").First()["value"].As<long>(), Is.EqualTo(1));
+                    batchSession.Run("MATCH (n:RefactorVersion) SET n.ConversionProgress = 'Done'").Consume();
+                    Assert.That(transaction.Run("MATCH (n:RefactorVersion) RETURN n.ConversionProgress AS progress").First()["progress"].As<string>(), Is.EqualTo("Done"));
+                    var error = Assert.Throws<AggregateException>(() => transaction.Run("MATCH (n:RefactorVersion) SET n.Patch = 1 REMOVE n.ConversionProgress").Consume());
+                    Assert.That(error!.GetBaseException().Message, Does.Contain("conflicting transactions"));
+                }
+            }
+        }
+#endif
+
+        [Test]
         public void InvalidLeaseDoesNotClaimMarker()
         {
             MockModel model = Connect<MockModel>(teardown: false);

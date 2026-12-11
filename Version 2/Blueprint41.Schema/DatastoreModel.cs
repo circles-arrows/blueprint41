@@ -210,6 +210,8 @@ namespace Blueprint41
                 try
                 {
                     upgradeLock?.Acquire();
+                    if (upgradeLock is not null)
+                        Parser.InitializeVersion();
                     Execute(upgradeDatastore, unitTestScript, item => true, true);
                     upgradeLock?.Complete();
                     executed = true;

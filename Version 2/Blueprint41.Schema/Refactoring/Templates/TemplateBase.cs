@@ -314,7 +314,18 @@ namespace Blueprint41.Refactoring.Templates
             if (!DatastoreModel.Parser.ShouldExecute)
                 return 0;
 
-            if (withTransaction)
+            if (DatastoreModel.IsRunningUpgradeScript && TransactionBase.Current is IStatementRunner && ReferenceEquals(TransactionBase.RunningTransaction.Model, DatastoreModel))
+            {
+                driver.ResultCursor result = Execute();
+                if (result != null)
+                {
+                    driver.Record record = result.FirstOrDefault();
+                    if (record is not null)
+                        retval = record["Count"]?.As<long>() ?? 0;
+                    result.Consume();
+                }
+            }
+            else if (withTransaction)
             {
                 using (DatastoreModel.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
                 {
@@ -353,14 +364,21 @@ namespace Blueprint41.Refactoring.Templates
             driver.Counters counters;
             do
             {
-                using (DatastoreModel.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                if (DatastoreModel.IsRunningUpgradeScript && TransactionBase.Current is IStatementRunner && ReferenceEquals(TransactionBase.RunningTransaction.Model, DatastoreModel))
                 {
                     TSelf template = CreateInstance();
                     Setup?.Invoke(template);
-
-                    driver.ResultCursor result = template.Execute();
-                    counters = result.Statistics();
-                    Transaction.Commit();
+                    counters = template.Execute().Statistics();
+                }
+                else
+                {
+                    using (DatastoreModel.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                    {
+                        TSelf template = CreateInstance();
+                        Setup?.Invoke(template);
+                        counters = template.Execute().Statistics();
+                        Transaction.Commit();
+                    }
                 }
             }
             while (counters.ContainsUpdates);
