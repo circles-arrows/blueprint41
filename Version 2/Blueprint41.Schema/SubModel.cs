@@ -25,15 +25,17 @@ namespace Blueprint41
         public string? Explanation { get; private set; }
         public Guid Guid { get; private set; }
 
-        public IReadOnlyList<Entity> Entities { get { return entities; } }
+        public IReadOnlyList<Entity> Entities { get { return entities.AsReadOnly(); } }
         private List<Entity> entities = new List<Entity>();
 
         public SubModel AddEntity(string entity)
         {
+            Parent.EnsureSchemaMigration();
             return AddEntity(Parent.Entities[entity]);
         }
         public SubModel AddEntity(Entity entity)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot add entities to the 'Main' SubModel.");
 
@@ -46,6 +48,7 @@ namespace Blueprint41
         }
         public SubModel AddEntities(params string[] entities)
         {
+            Parent.EnsureSchemaMigration();
             Entity[] target = new Entity[entities.Length];
             for (int index = 0; index < entities.Length; index++)
                 target[index] = Parent.Entities[entities[index]];
@@ -54,6 +57,7 @@ namespace Blueprint41
         }
         public SubModel AddEntities(params Entity[] entities)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot add entities to the 'Main' SubModel.");
 
@@ -72,6 +76,7 @@ namespace Blueprint41
 
         public SubModel SetEntities(params string[] entities)
         {
+            Parent.EnsureSchemaMigration();
             Entity[] target = new Entity[entities.Length];
             for (int index = 0; index < entities.Length; index++)
                 target[index] = Parent.Entities[entities[index]];
@@ -80,6 +85,7 @@ namespace Blueprint41
         }
         public SubModel SetEntities(params Entity[] entities)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot set entities for the 'Main' SubModel.");
 
@@ -90,10 +96,12 @@ namespace Blueprint41
 
         public SubModel RemoveEntity(string entity)
         {
+            Parent.EnsureSchemaMigration();
             return RemoveEntity(Parent.Entities[entity]);
         }
         public SubModel RemoveEntity(Entity entity)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot remove entities from the 'Main' SubModel.");
 
@@ -103,6 +111,7 @@ namespace Blueprint41
         }
         public SubModel RemoveEntities(params string[] entities)
         {
+            Parent.EnsureSchemaMigration();
             Entity[] target = new Entity[entities.Length];
             for (int index = 0; index < entities.Length; index++)
                 target[index] = Parent.Entities[entities[index]];
@@ -111,6 +120,7 @@ namespace Blueprint41
         }
         public SubModel RemoveEntities(params Entity[] entities)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot remove entities from the 'Main' SubModel.");
 
@@ -129,6 +139,7 @@ namespace Blueprint41
 
         public SubModel Rename(string name)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot rename the 'Main' SubModel.");
 
@@ -143,6 +154,7 @@ namespace Blueprint41
         }
         public SubModel SetChapter(int chapter)
         {
+            Parent.EnsureSchemaMigration();
             if (Name == "Main")
                 throw new InvalidOperationException("You cannot set the chapter for the 'Main' SubModel.");
 
@@ -152,6 +164,7 @@ namespace Blueprint41
         }
         public SubModel SetStatus(bool isDraft, bool isLaboratory)
         {
+            Parent.EnsureSchemaMigration();
             IsDraft = isDraft;
             IsLaboratory = isLaboratory;
 
@@ -159,6 +172,7 @@ namespace Blueprint41
         }
         public SubModel SetExplanation(string? explanation)
         {
+            Parent.EnsureSchemaMigration();
             Explanation = explanation;
 
             return this;

@@ -132,6 +132,8 @@ namespace Blueprint41
         private bool executed = false; // true when all scripts finished executing
         private bool didUpgradeDataStore = false; // true when "Execute(true)"
         private bool datamigration = false;
+        private static readonly AsyncLocal<DatastoreModel?> activeDataMigration = new AsyncLocal<DatastoreModel?>();
+        internal static bool IsDataMigrationActive => activeDataMigration.Value is not null;
         private readonly HashSet<Property> propertiesAddedInCurrentUpgradeScript = new HashSet<Property>();
 
         internal List<UpgradeScript> GetUpgradeScripts(MethodInfo? unitTestScript)
@@ -141,8 +143,21 @@ namespace Blueprint41
             foreach (MethodInfo info in GetType().GetMethods(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance))
             {
                 VersionAttribute? attr = info.GetCustomAttribute<VersionAttribute>();
+                bool batched = info.IsDefined(typeof(BatchedAttribute), false);
+                bool dataMigration = info.IsDefined(typeof(DataMigrationAttribute), false);
+                if (batched || dataMigration)
+                {
+                    if (attr is null)
+                        throw new InvalidOperationException($"Upgrade script '{info.Name}' must have a Version attribute.");
+                    if (batched && dataMigration)
+                        throw new InvalidOperationException($"Upgrade script '{info.Name}' cannot be both batched and a data migration.");
+                    if (batched)
+                        throw new NotSupportedException($"The batched upgrade script mode is not implemented yet; script '{info.Name}' cannot run safely.");
+                }
                 if (attr is not null)
                 {
+                    if (info.IsDefined(typeof(AsyncStateMachineAttribute), false))
+                        throw new NotSupportedException($"Upgrade script '{info.Name}' must be synchronous; async methods cannot be committed safely with the script version.");
                     Action method = (Action)Delegate.CreateDelegate(typeof(Action), this, info);
                     scripts.Add(new UpgradeScript(method, attr.Major, attr.Minor, attr.Patch, info.Name));
                 }
@@ -161,13 +176,24 @@ namespace Blueprint41
 
             if (unitTestScript is not null)
             {
+                if (unitTestScript.IsDefined(typeof(AsyncStateMachineAttribute), false))
+                    throw new NotSupportedException("Injected upgrade scripts must be synchronous; async methods cannot be committed safely with the script version.");
+                bool injectedBatched = unitTestScript.IsDefined(typeof(BatchedAttribute), false);
+                bool injectedDataMigration = unitTestScript.IsDefined(typeof(DataMigrationAttribute), false);
+                if (injectedBatched && injectedDataMigration)
+                    throw new InvalidOperationException("An injected upgrade script cannot be both batched and a data migration.");
                 UpgradeScript? prevScript = scripts.LastOrDefault();
                 long major = prevScript?.Major ?? 0;
                 long minor = prevScript?.Minor ?? 0;
                 long patch = prevScript?.Patch ?? 0;
 
                 Action<DatastoreModel> method = (Action<DatastoreModel>)Delegate.CreateDelegate(typeof(Action<DatastoreModel>), null, unitTestScript);
-                UpgradeScript injectedScript = new UpgradeScript(new Action(() => method(this)), major, minor, patch + 1, "InjectedUnitTestMethod");
+                UpgradeScript injectedScript = new UpgradeScript(new Action(() => method(this)), major, minor, patch + 1, "InjectedUnitTestMethod")
+                {
+                    IsDataMigration = injectedDataMigration,
+                    IsBatched = injectedBatched,
+                    IdentityMethod = unitTestScript
+                };
                 scripts.Add(injectedScript);
             }
 
@@ -188,7 +214,12 @@ namespace Blueprint41
         /// </summary>
         /// <param name="upgradeDatastore">Whether or not the data-store should be upgraded</param>
         /// <param name="unitTestScript">The unit-test script</param>
-        void IDatastoreUnitTesting.Execute(bool upgradeDatastore, MethodInfo? unitTestScript) => Execute(upgradeDatastore, unitTestScript);
+        void IDatastoreUnitTesting.Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
+        {
+            if (unitTestScript?.IsDefined(typeof(BatchedAttribute), false) == true)
+                throw new NotSupportedException("Batched injected upgrade scripts are not supported.");
+            Execute(upgradeDatastore, unitTestScript);
+        }
         internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
         {
             if (Interlocked.CompareExchange(ref isExecuting, 1, 0) != 0)
@@ -198,6 +229,7 @@ namespace Blueprint41
             {
                 if (executed)
                     throw new InvalidOperationException("This model has already been executed.");
+                List<UpgradeScript> scripts = GetUpgradeScripts(unitTestScript);
                 didUpgradeDataStore = upgradeDatastore;
 
                 lock (RegisteredModels)
@@ -212,7 +244,7 @@ namespace Blueprint41
                     upgradeLock?.Acquire();
                     if (upgradeLock is not null)
                         Parser.InitializeVersion();
-                    Execute(upgradeDatastore, unitTestScript, item => true, true);
+                    Execute(upgradeDatastore, unitTestScript, item => true, true, scripts);
                     upgradeLock?.Complete();
                     executed = true;
                 }
@@ -233,22 +265,34 @@ namespace Blueprint41
         }
         private int isExecuting = 0;
 
-        internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript, Predicate<UpgradeScript> predicate, bool standAloneScript)
+        internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript, Predicate<UpgradeScript> predicate, bool standAloneScript, List<UpgradeScript>? discoveredScripts = null)
         {
 #pragma warning disable CS0618 // Type or member is obsolete
 
             if (executed && standAloneScript)
                 throw new InvalidOperationException();
 
-            List<UpgradeScript> scripts = GetUpgradeScripts(unitTestScript);
+            List<UpgradeScript> scripts = discoveredScripts ?? GetUpgradeScripts(unitTestScript);
 
             bool anyScriptRan = false;
             foreach (UpgradeScript script in scripts.Where(item => predicate.Invoke(item)))
             {
+                bool isDataMigration = script.IsDataMigration;
+                bool upgradingDatabase = upgradeDatastore && !PersistenceProvider.IsVoidProvider;
+                bool alreadyApplied = upgradingDatabase && Parser.HasScript(script);
+                if (isDataMigration && (!upgradingDatabase || alreadyApplied))
+                    continue;
+
                 bool scriptCommitted = false;
-                if (upgradeDatastore && !PersistenceProvider.IsVoidProvider)
+                if (upgradingDatabase)
                 {
-                    if (PersistenceProvider.IsMemgraph)
+                    UpgradeLock? currentLock = UpgradeLock.CurrentFor(this);
+                    if (!alreadyApplied && currentLock is not null && currentLock.HasConversionProgress)
+                    {
+                        var identity = PersistenceProvider.GetConversionScriptIdentity(script);
+                        currentLock.ValidateConversionScriptIdentity(identity.Version, identity.Fingerprint);
+                    }
+                    if (PersistenceProvider.IsMemgraph && !isDataMigration && !script.IsBatched && !alreadyApplied)
                     {
                         // In Memgraph constraints cannot be manipulated during transactions.
                         // If any refactor action conflicts with a constraint (e.g. Rename property with NOT NULL constraint).
@@ -256,22 +300,53 @@ namespace Blueprint41
                         ClearMemgraphSchema();
                     }
 
-                    if (!Parser.HasScript(script))
+                    if (!alreadyApplied)
                     {
                         Parser.Log("Running script: {0}.{1}.{2} ({3})", script.Major, script.Minor, script.Patch, script.Name);
                         Stopwatch sw = Stopwatch.StartNew();
 
                         
-                        using (PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                        if (script.IsBatched)
                         {
-                            Refactor.ApplyFunctionalIds();
+                            if (currentLock is null)
+                                throw new InvalidOperationException("A batched upgrade script requires an active upgrade lock.");
+                            var identity = PersistenceProvider.GetConversionScriptIdentity(script);
+                            currentLock.BeginBatchedScript(identity.Version, identity.Fingerprint);
+                            ApplyBatchedFunctionalIds();
                             RunScriptChecked(script);
                             InvalidateSchemaInfo();
-                            Refactor.ApplyFunctionalIds();
-                            Parser.CommitScript(script);
-                            Transaction.Commit();
+                            ApplyBatchedFunctionalIds();
                         }
-                        
+
+                        IsRunningBatchedUpgradeScript = script.IsBatched;
+                        try
+                        {
+                            using (PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                            {
+                                if (!script.IsBatched)
+                                {
+                                    Refactor.ApplyFunctionalIds();
+                                    RunScriptChecked(script);
+                                    InvalidateSchemaInfo();
+                                    Refactor.ApplyFunctionalIds();
+                                }
+                                if (currentLock is not null && (currentLock.HasConversionProgress || script.IsBatched))
+                                {
+                                    var identity = PersistenceProvider.GetConversionScriptIdentity(script);
+                                    currentLock.ValidateConversionReplay(identity.Version, identity.Fingerprint);
+                                }
+                                Parser.CommitScript(script);
+                                Transaction.Commit();
+                            }
+                        }
+                        finally
+                        {
+                            IsRunningBatchedUpgradeScript = false;
+                        }
+
+                        UpgradeLock? completedLock = UpgradeLock.CurrentFor(this);
+                        if (completedLock is not null && completedLock.HasConversionProgress)
+                            completedLock.ReconcileConversionProgress(requireCommitted: true);
 
                         anyScriptRan = true;
                         scriptCommitted = true;
@@ -297,8 +372,10 @@ namespace Blueprint41
                 }
             }
 
-            if (upgradeDatastore)
+            if (upgradeDatastore && !PersistenceProvider.IsVoidProvider)
             {
+                if (UpgradeLock.CurrentFor(this)?.HasConversionProgress == true)
+                    throw new InvalidOperationException("The upgrade has incomplete conversion progress but no matching uncommitted script was replayed.");
                 Parser.ForceScript(delegate ()
                 {
                     Refactor.ApplyConstraints();
@@ -343,13 +420,65 @@ namespace Blueprint41
         }
 
         internal bool IsRunningUpgradeScript { get; private set; }
+        internal bool IsRunningBatchedUpgradeScript { get; private set; }
+        internal bool IsRunningBatchedInfrastructure { get; private set; }
+        internal UpgradeScript? CurrentUpgradeScript { get; private set; }
 
+        private void ApplyBatchedFunctionalIds()
+        {
+            IsRunningBatchedInfrastructure = true;
+            try
+            {
+                Refactor.ApplyFunctionalIds();
+            }
+            finally
+            {
+                IsRunningBatchedInfrastructure = false;
+            }
+        }
+
+        internal void EnsureBatchedStatementAllowed(bool async)
+        {
+            if (IsRunningBatchedInfrastructure && TransactionBase.Current is TransactionBase transaction && transaction.IsInTransactionEvent)
+                throw new InvalidOperationException("Database statements in batched upgrade transaction callbacks must be issued by an explicitly idempotent framework operation.");
+            if (!IsRunningBatchedUpgradeScript)
+                return;
+            if (async)
+                throw new InvalidOperationException("Asynchronous statements are not supported in batched upgrade scripts.");
+
+            foreach (StackFrame frame in new StackTrace().GetFrames() ?? Array.Empty<StackFrame>())
+            {
+                MethodBase? method = frame.GetMethod();
+                if (method is null)
+                    continue;
+                if ((method.DeclaringType == typeof(DatastoreModel) && method.Name == nameof(RunScriptChecked)) ||
+                    method.IsDefined(typeof(VersionAttribute), false))
+                    break;
+                if (method.DeclaringType?.Assembly == typeof(DatastoreModel).Assembly &&
+                    method.IsDefined(typeof(IdempotentAttribute), false) &&
+                    (method.GetMethodImplementationFlags() & MethodImplAttributes.NoInlining) != 0)
+                    return;
+            }
+            throw new InvalidOperationException("Database statements in batched upgrade scripts must be issued by an explicitly idempotent framework operation.");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private void RunScriptChecked(UpgradeScript script)
         {
             propertiesAddedInCurrentUpgradeScript.Clear();
+            DatastoreModel? previousDataMigration = activeDataMigration.Value;
             try
             {
                 IsRunningUpgradeScript = true;
+                CurrentUpgradeScript = script;
+                IsRunningBatchedUpgradeScript = script.IsBatched;
+                datamigration = script.IsDataMigration;
+                if (datamigration)
+                {
+                    if (previousDataMigration is not null)
+                        throw new InvalidOperationException("Nested data migrations are not supported.");
+                    activeDataMigration.Value = this;
+                }
                 script.Method.Invoke();
             }
             catch (Exception e)
@@ -376,6 +505,10 @@ namespace Blueprint41
             }
             finally
             {
+                activeDataMigration.Value = previousDataMigration;
+                datamigration = false;
+                IsRunningBatchedUpgradeScript = false;
+                CurrentUpgradeScript = null;
                 IsRunningUpgradeScript = false;
                 propertiesAddedInCurrentUpgradeScript.Clear();
             }
@@ -407,8 +540,14 @@ namespace Blueprint41
                 Minor = minor;
                 Patch = patch;
                 Name = name;
+                IdentityMethod = method.Method;
+                IsDataMigration = method.Method.IsDefined(typeof(DataMigrationAttribute), false);
+                IsBatched = method.Method.IsDefined(typeof(BatchedAttribute), false);
             }
 
+            internal bool IsDataMigration { get; set; }
+            internal bool IsBatched { get; set; }
+            internal MethodInfo IdentityMethod { get; set; }
             public Action Method { get; private set; }
             public long Major { get; private set; }
             public long Minor { get; private set; }
@@ -567,27 +706,6 @@ namespace Blueprint41
             }
             public DatastoreModel Model { get; private set; }
 
-            /// <summary>
-            /// Run a data-migration script
-            /// </summary>
-            /// <param name="script">The script</param>
-            public void Run(Action script)
-            {
-                if (Model.datamigration)
-                    throw new InvalidOperationException("Calling DataMigration.Run() from inside another data migration block is not allowed.");
-
-                Model.datamigration = true;
-                try
-                {
-                    if (script is not null && Model.Parser.ShouldExecute)
-                        script.Invoke();
-                }
-                finally
-                {
-                    Model.datamigration = false;
-                }
-            }
-
             #region Global Migrations
 
             /// <summary>
@@ -599,6 +717,7 @@ namespace Blueprint41
             /// <returns>An ExecuteResult object</returns>
             public ResultCursor ExecuteCypher(string cypher, Dictionary<string, object?>? parameters = null)
             {
+                Model.EnsureDataMigration();
                 Dictionary<string, object?> convertedParams;
 
                 if (parameters is null)
@@ -614,13 +733,13 @@ namespace Blueprint41
 
         internal void EnsureSchemaMigration([CallerMemberName] string callerMethodName = "")
         {
-            if (IsDataMigration)
+            if (IsDataMigration || activeDataMigration.Value is not null)
                 throw new InvalidOperationException($"The method '{callerMethodName}' cannot be used inside a data migration block.");
         }
         internal void EnsureDataMigration([CallerMemberName] string callerMethodName = "")
         {
             if (!IsDataMigration)
-                throw new InvalidOperationException($"The method '{callerMethodName}' cannot be used outside a data migration block. Consider adding the code:\r\nusing (DataMigration)\r\n{{\r\n\t{callerMethodName}...\r\n}}");
+                throw new InvalidOperationException($"The method '{callerMethodName}' can only be used in a [DataMigration] script.");
         }
 
         internal Guid GenerateGuid(string name)

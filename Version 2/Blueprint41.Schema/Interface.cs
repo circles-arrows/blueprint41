@@ -27,11 +27,12 @@ namespace Blueprint41
         public string Name { get; private set; }
         public Guid Guid { get; private set; }
 
-        public IReadOnlyList<Entity> Entities { get { return entities; } }
+        public IReadOnlyList<Entity> Entities { get { return entities.AsReadOnly(); } }
         private List<Entity> entities = new List<Entity>();
 
         public Interface AddEntity(string entity)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -39,6 +40,7 @@ namespace Blueprint41
         }
         public Interface AddEntity(Entity entity)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -51,6 +53,7 @@ namespace Blueprint41
         }
         public Interface AddEntities(params string[] entities)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -62,6 +65,7 @@ namespace Blueprint41
         }
         public Interface AddEntities(params Entity[] entities)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -78,6 +82,7 @@ namespace Blueprint41
 
         void IRefactorInterface.RemoveEntity(string entity)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -90,6 +95,7 @@ namespace Blueprint41
         }
         void IRefactorInterface.RemoveEntity(Entity entity)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -97,6 +103,7 @@ namespace Blueprint41
         }
         void IRefactorInterface.RemoveEntities(params string[] entities)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -105,6 +112,7 @@ namespace Blueprint41
         }
         void IRefactorInterface.RemoveEntities(params Entity[] entities)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -114,6 +122,7 @@ namespace Blueprint41
 
         void IRefactorInterface.Rename(string name)
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 
@@ -123,6 +132,7 @@ namespace Blueprint41
         }
         void IRefactorInterface.Deprecate()
         {
+            Parent?.EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' interface.");
 

@@ -58,12 +58,26 @@ On a new model, `DateTime`, `decimal` and `Guid` do not get implicit semantic st
 
 Property-bound conversions are resolved through `Property.GetStoredType()`, `ConvertToStoredType(...)` and `ConvertFromStoredType(...)`. During upgrade scripts the effective policy is resolved each time; after successful model execution the property caches its paired policy. Generated data retains model values, so mutable collections are converted when mapped. Generic `StorageConversion<TModel, TStorage>` object conversion preserves null inputs and rejects null outputs for non-null inputs. A `StorageConversion` can opt in to round-trip normalization on generated property assignment by overriding `NormalizeOnAssignment`; it defaults to `false`. The built-in DateTime and decimal policies opt in, as do framework timestamps. Converter authors should only opt in when replacing the assigned value with its round trip is appropriate. Regenerate entity classes to enable normalization. Property conversion failures include the owner, property, direction and value, retain the original value in exception data and preserve the original exception; treat these diagnostics as potentially sensitive.
 
-An upgrade script combines two kinds of changes:
+Upgrade scripts have two kinds:
 
 - **Schema migration**: changes to the model itself. These always run, also without a database, because they build the in-memory model. Refactor data statements and storage-policy conversion pages run in the script transaction; schema and functional-ID reconciliation can still commit separately.
-- **Data migration**: code inside `DataMigration.Run(() => { ... })` that changes existing data. It only runs when a database is attached and the script is new for that database. Its database changes share the script transaction and commit or roll back with the script's version record.
+- **Data migration**: a separate method marked `[Version(...), DataMigration]` changes existing data. It runs only with a database attached and when its version is new. Dynamic entities and `DataMigration.ExecuteCypher(...)` use the script transaction; its writes and version record commit or roll back together. Normal model mutations are rejected.
 
-Refactor data statements and storage-policy migration pages can see earlier writes in the script and roll back with it. Paging limits each read but does not bound the database transaction's memory. The planned script-mode redesign is not yet implemented.
+Move each former `DataMigration.Run` block into a separately versioned `[DataMigration]` method, in the intended order relative to schema scripts; `Run` has been removed. Do not mix schema mutations into that method:
+
+```csharp
+[Version(0, 0, 1), DataMigration]
+public void MigratePeople()
+{
+    DataMigration.ExecuteCypher("MATCH (p:Person) SET p.Migrated = true").Consume();
+}
+```
+
+Refactor data statements and storage-policy migration pages can see earlier writes in the script and roll back with it. Paging limits each read but does not bound the database transaction's memory. Upgrade scripts must be synchronous; `async void` methods are rejected because their work could outlive the script transaction. The `[Batched]` mode and batched conversion execution remain fail-closed.
+
+Migration guards are a script-author contract, not a security boundary: retained mutable static-data aliases, reflection, direct driver access, independently created sessions/transactions and external side effects can bypass them or the script transaction. Do not use them to change model state or perform untracked writes. Complete all work synchronously before returning; do not start concurrent or detached work.
+
+`property.Refactor.Convert(target)` decodes stored values using the source model's storage policy, applies the registered directional C# conversion, and encodes using the target model's policy. Both types need supported storage mappings; value-dependent failures abort the script. `skipConversionLogic: true` leaves stored database values untouched, so the script author must ensure they already match the target representation; static model data is still converted. Property-specific policies must be removed before changing the CLR type, and framework timestamps cannot be converted.
 
 Inside upgrade scripts, data is accessed with **dynamic entities**: untyped objects that have the shape of the entity at that point in the scripts (generated classes always have the latest shape, so they cannot be used there). Explicit functional-ID keys, including UUID keys, may be assigned to dynamic entities only inside an upgrade script.
 

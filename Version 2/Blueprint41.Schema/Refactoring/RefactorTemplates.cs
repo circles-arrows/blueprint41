@@ -34,27 +34,6 @@ namespace Blueprint41.Core
 
         #endregion
 
-        #region Convert
-
-        public virtual t.ConvertBase Convert()
-        {
-            t.ConvertBase template = new t.Convert();
-            template.DatastoreModel = DatastoreModel;
-            template.CreateInstance = Convert;
-            return template;
-        }
-        public t.ConvertBase Convert(Action<t.ConvertBase> setup)
-        {
-            t.ConvertBase template = Convert();
-            template.DatastoreModel = DatastoreModel;
-            template.Setup = setup;
-            if (setup is not null)
-                setup.Invoke(template);
-            return template;
-        }
-
-        #endregion
-
         #region CopyProperty
 
         public virtual t.CopyPropertyBase CopyProperty()

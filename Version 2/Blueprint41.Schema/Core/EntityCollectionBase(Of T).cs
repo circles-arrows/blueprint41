@@ -80,6 +80,8 @@ namespace Blueprint41.Core
         }
         protected virtual void LazySet()
         {
+            if (Parent is DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             if (Parent.PersistenceState == PersistenceState.Persisted && Transaction != TransactionBase.RunningTransaction)
                 throw new InvalidOperationException("This object was already flushed to the data-store.");
             else if (Parent.PersistenceState == PersistenceState.OutOfScope)
@@ -102,6 +104,8 @@ namespace Blueprint41.Core
         public void Add(TEntity item) => Add(item, null);
         internal void Add(TEntity item, Dictionary<string, object>? properties)
         {
+            if (Parent is DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             ForeignProperty?.ClearLookup(item);
             Add(item, typeof(TEntity) != typeof(Dynamic.DynamicEntity), properties);
         }
@@ -109,6 +113,8 @@ namespace Blueprint41.Core
         public void AddRange(IEnumerable<TEntity> items) => AddRange(items, null);
         internal void AddRange(IEnumerable<TEntity> items, Dictionary<string, object>? properties)
         {
+            if (Parent is DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             foreach (var item in items)
                 ForeignProperty?.ClearLookup(item);
 

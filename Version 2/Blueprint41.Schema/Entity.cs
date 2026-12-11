@@ -143,6 +143,7 @@ namespace Blueprint41
         /// <param name="propertyName">The property name</param>
         public Entity SetFullTextProperty(string propertyName)
         {
+            Parent.EnsureSchemaMigration();
             EntityProperty? property = Search(propertyName);
             if (property is null)
                 throw new NotSupportedException("Property does not exist.");
@@ -156,6 +157,7 @@ namespace Blueprint41
         /// <param name="propertyName">The property name</param>
         public Entity RemoveFullTextProperty(string propertyName)
         {
+            Parent.EnsureSchemaMigration();
             EntityProperty? property = Search(propertyName);
             if (property is null)
                 throw new NotSupportedException("Property does not exist.");
@@ -171,10 +173,12 @@ namespace Blueprint41
         /// <param name="type">The property type</param>
         public Entity AddProperty(string name, Type type)
         {
+            Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, IndexType.None);
         }
         public Entity AddProperty(string name, Type type, StorageConversion storageConversion)
         {
+            Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, IndexType.None, storageConversion);
         }
         /// <summary>
@@ -187,6 +191,7 @@ namespace Blueprint41
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         public Entity AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
@@ -211,6 +216,7 @@ namespace Blueprint41
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         public Entity AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
@@ -234,6 +240,7 @@ namespace Blueprint41
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         public Entity AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, indexType, storageConversion);
         }
         /// <summary>
@@ -241,6 +248,7 @@ namespace Blueprint41
         /// </summary>
         public Entity AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
                 throw new ArgumentException(string.Format("The type argument does not support the 'Nullable<{0}>' type. All types are considered nullable by default, but you can also set the 'nullable' argument explicitly.", type.GenericTypeArguments[0].Name));
 
@@ -263,6 +271,7 @@ namespace Blueprint41
         /// <param name="name">The property name used to access the Dictionary</param>
         public Entity AddUnidentifiedProperties(string name)
         {
+            Parent.EnsureSchemaMigration();
             UnidentifiedProperties = name;
 
             return this;
@@ -272,6 +281,7 @@ namespace Blueprint41
         /// </summary>
         public Entity RemoveUnidentifiedProperties()
         {
+            Parent.EnsureSchemaMigration();
             UnidentifiedProperties = null;
 
             return this;
@@ -296,7 +306,7 @@ namespace Blueprint41
         /// </summary>
         public IReadOnlyList<EntityProperty> FullTextIndexProperties
         {
-            get { return fullTextIndexProperties; }
+            get { return fullTextIndexProperties.AsReadOnly(); }
         }
         private List<EntityProperty> fullTextIndexProperties = new List<EntityProperty>();
 
@@ -404,6 +414,7 @@ namespace Blueprint41
         /// <param name="isAbstract">Whether the entity is abstract</param>
         public Entity Abstract(bool isAbstract = true)
         {
+            Parent.EnsureSchemaMigration();
             IsAbstract = isAbstract;
 
             return this;
@@ -415,6 +426,7 @@ namespace Blueprint41
         /// <param name="isVirtual">Whether the entity is virtual</param>
         public Entity Virtual(bool isVirtual = true)
         {
+            Parent.EnsureSchemaMigration();
             EntityProperty? rel = Properties.FirstOrDefault(item => item.ForeignEntity is not null && item.ForeignEntity.IsVirtual);
             if (rel is not null)
                 throw new InvalidOperationException($"In and Out sides of the relation '{rel.Name}' cannot be virtual at the same time.");
@@ -430,6 +442,7 @@ namespace Blueprint41
         /// <param name="property">The key property name</param>
         public Entity SetKey(string property)
         {
+            Parent.EnsureSchemaMigration();
             IReadOnlyList<Property> properties = GetPropertiesOfBaseTypesAndSelf();
             if (properties.Where(x => x.Name != property && x.IsKey).Count() > 0)
                 throw new NotSupportedException("Multiple key not allowed.");
@@ -447,6 +460,7 @@ namespace Blueprint41
         /// <param name="property">The node type property name</param>
         public Entity SetNodeType(string property)
         {
+            Parent.EnsureSchemaMigration();
             IReadOnlyList<Property> properties = GetPropertiesOfBaseTypesAndSelf();
             if (properties.Where(x => x.Name != property && x.IsNodeType).Count() > 0)
                 throw new NotSupportedException("Multiple node type not allowed.");
@@ -462,6 +476,7 @@ namespace Blueprint41
         /// <param name="hideSetter">Whether to hide the setter</param>
         public Entity SetRowVersionField(string property, bool hideSetter = true)
         {
+            Parent.EnsureSchemaMigration();
             IReadOnlyList<Property> properties = GetPropertiesOfBaseTypesAndSelf();
             if (properties.Where(x => x.Name != property && x.IsRowVersion).Count() > 0)
                 throw new NotSupportedException("Multiple row version fields are not allowed.");
@@ -493,6 +508,7 @@ namespace Blueprint41
         /// <param name="summary">The summary</param>
         public Entity Summary(string summary)
         {
+            Parent.EnsureSchemaMigration();
             this.summary = AddDot(summary);
 
             SetDescription();
@@ -508,6 +524,7 @@ namespace Blueprint41
         /// <returns></returns>
         public Entity Example(string example)
         {
+            Parent.EnsureSchemaMigration();
             this.example = AddDot(example);
 
             SetDescription();
@@ -522,6 +539,7 @@ namespace Blueprint41
         /// <param name="containsStaticData">Whether the entity will contain static data</param>
         public Entity HasStaticData(bool containsStaticData = true)
         {
+            Parent.EnsureSchemaMigration();
             this.containsStaticData = containsStaticData;
             if (!containsStaticData)
                 staticData.Clear();
@@ -722,11 +740,15 @@ namespace Blueprint41
             {
                 if (baseClass.IsVirtual) continue;
 
-                Parent.PersistenceProvider.Templates.SetLabel(template =>
+                var labelTemplate = Parent.PersistenceProvider.Templates.SetLabel(template =>
                 {
                     template.Caller = this;
                     template.Label = baseClass.Label.Name;
-                }).RunBatched();
+                });
+                if (Parent.IsRunningBatchedUpgradeScript)
+                    labelTemplate.RunReplayable();
+                else
+                    labelTemplate.RunBatched();
             }
         }
 
@@ -737,11 +759,13 @@ namespace Blueprint41
         /// <returns>The newly created node</returns>
         dynamic IRefactorEntity.CreateNode(object node)
         {
-            //Parent.EnsureSchemaMigration();
+            if (!Parent.IsDataMigration)
+                Parent.EnsureSchemaMigration();
 
             DynamicEntity entity = new DynamicEntity(TransactionBase.Current, this, Parent.Parser.ShouldExecute, node);
 
-            object? key = entity.GetKey();
+            EntityProperty keyProperty = Key ?? throw new MissingMemberException($"No key exists for entity '{Name}'");
+            entity.GetDynamicEntityValues().TryGetValue(keyProperty.Name, out object? key);
             if (key is null)
                 return entity;
 
@@ -774,15 +798,16 @@ namespace Blueprint41
             if (!Key.SystemReturnType!.IsAssignableFrom(key.GetType()))
                 throw new InvalidCastException(string.Format("The key for entity '{0}' is of type '{1}', but the supplied key is of type '{2}'.", Name, Key.SystemReturnType.Name, key.GetType().Name));
 
+            object storedKey = Key.ConvertToStoredType(key)!;
             if (Parent.IsDataMigration)
-                return DynamicEntity.Load(TransactionBase.RunningTransaction, this, key);
+                return DynamicEntity.Load(TransactionBase.RunningTransaction, this, storedKey);
 
             DynamicEntity? value;
             if (!staticData.TryGetValue(key, out value))
                 throw new ArgumentOutOfRangeException($"Only statically created data (via the upgrade script) can be loaded here.");
 
             if (Parent.Parser.ShouldExecute)
-                return DynamicEntity.Load(TransactionBase.RunningTransaction, this, key);
+                return DynamicEntity.Load(TransactionBase.RunningTransaction, this, storedKey);
             else
                 return value;
         }
@@ -793,10 +818,11 @@ namespace Blueprint41
         /// <param name="key">The primary key value for the node to be deleted</param>
         void IRefactorEntity.DeleteNode(object key)
         {
+            if (!Parent.IsDataMigration)
+                Parent.EnsureSchemaMigration();
+
             if (Key is null)
                 throw new NotSupportedException("No key has been defined for this entity.");
-
-            //Parent.EnsureSchemaMigration();
 
             if (key is null)
                 throw new ArgumentNullException("key");
@@ -804,14 +830,18 @@ namespace Blueprint41
             if (!Key.SystemReturnType!.IsAssignableFrom(key.GetType()))
                 throw new InvalidCastException(string.Format("The key for entity '{0}' is of type '{1}', but the supplied key is of type '{2}'.", Name, Key.SystemReturnType.Name, key.GetType().Name));
 
+            object storedKey = Key.ConvertToStoredType(key)!;
             if (Parent.IsDataMigration)
-                DynamicEntity.Delete(TransactionBase.RunningTransaction, this, key);
+            {
+                DynamicEntity.Delete(TransactionBase.RunningTransaction, this, storedKey);
+                return;
+            }
 
             if (!staticData.Remove(key))
                 throw new ArgumentOutOfRangeException($"Only statically created data (via the upgrade script) can be deleted here.");
 
             if (Parent.Parser.ShouldExecute)
-                DynamicEntity.Delete(TransactionBase.RunningTransaction, this, key);
+                DynamicEntity.Delete(TransactionBase.RunningTransaction, this, storedKey);
         }
 
         /// <summary>
@@ -946,10 +976,31 @@ namespace Blueprint41
         }
         internal void DynamicEntityPropertyConverted(Property property, Type target)
         {
+            TransactionBase? transaction = TransactionBase.Current;
+            if (transaction is not null && !ReferenceEquals(transaction.Model, Parent))
+                transaction = null;
+
             foreach (Entity entity in GetConcreteClasses())
             {
-                foreach (KeyValuePair<object, DynamicEntity> item in entity.staticData)
-                    item.Value.RefactorActionPropertyConverted(property, target);
+                IEnumerable<DynamicEntity> items = entity.staticData.Values;
+                if (transaction is not null)
+                    items = items.Concat(transaction.GetDynamicEntities(entity));
+                foreach (DynamicEntity item in items.Distinct())
+                    item.RefactorActionPropertyConverted(property, target);
+
+                if (property.IsKey)
+                {
+                    var converted = new Dictionary<object, DynamicEntity>();
+                    foreach (DynamicEntity item in entity.staticData.Values)
+                    {
+                        object key = item.GetDynamicEntityValues()[property.Name]
+                            ?? throw new InvalidOperationException($"The converted key for '{entity.Name}' cannot be null.");
+                        if (converted.ContainsKey(key))
+                            throw new InvalidOperationException($"Converting key '{entity.Name}.{property.Name}' produced duplicate static-data keys.");
+                        converted.Add(key, item);
+                    }
+                    entity.staticData = converted;
+                }
             }
         }
         internal void DynamicEntityPropertyRerouted(string oldname, Entity to, Property property)

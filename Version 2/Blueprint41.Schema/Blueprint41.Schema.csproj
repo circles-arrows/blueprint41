@@ -194,10 +194,6 @@
       <LastGenOutput>ApplyFunctionalId.cs</LastGenOutput>
       <Generator>TextTemplatingFilePreprocessor</Generator>
     </None>
-    <None Update="Refactoring\Templates\Convert.tt">
-      <LastGenOutput>Convert.cs</LastGenOutput>
-      <Generator>TextTemplatingFilePreprocessor</Generator>
-    </None>
     <None Update="Refactoring\Templates\CopyProperty.tt">
       <LastGenOutput>CopyProperty.cs</LastGenOutput>
       <Generator>TextTemplatingFilePreprocessor</Generator>
@@ -426,11 +422,6 @@
     </Compile>
     <Compile Update="Refactoring\Templates\ApplyFunctionalId.cs">
       <DependentUpon>ApplyFunctionalId.tt</DependentUpon>
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-    </Compile>
-    <Compile Update="Refactoring\Templates\Convert.cs">
-      <DependentUpon>Convert.tt</DependentUpon>
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
     </Compile>

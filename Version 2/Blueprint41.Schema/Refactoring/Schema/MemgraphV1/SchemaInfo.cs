@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 using Blueprint41.Core;
 using Blueprint41.Persistence;
@@ -11,6 +12,138 @@ namespace Blueprint41.Refactoring.Schema
     public class SchemaInfo_MemgraphV1 : SchemaInfo_Neo4jV5
     {
         internal SchemaInfo_MemgraphV1(DatastoreModel model) : base(model) { }
+        internal SchemaInfo_MemgraphV1(DatastoreModel model, bool initialize) : base(model, initialize) { }
+
+        internal void RemoveAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature) =>
+            InspectAdoptedConversionSchema(property, upgradeLock, operationKey, scriptIdentity, signature, preflightOnly: false);
+
+        internal void PreflightAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock) =>
+            InspectAdoptedConversionSchema(property, upgradeLock, string.Empty, string.Empty, string.Empty, preflightOnly: true);
+
+        private void InspectAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature, bool preflightOnly)
+        {
+            try
+            {
+                if (!DatastoreModel.PersistenceProvider.IsMemgraph || property.Parent is not Entity || property.SystemReturnType is null)
+                    throw new NotSupportedException("Recoverable Memgraph schema drops require a node property.");
+                if (!ReferenceEquals(property.Parent.Parent, DatastoreModel) || !ReferenceEquals(Blueprint41.Refactoring.UpgradeLock.CurrentFor(DatastoreModel), upgradeLock))
+                    throw new InvalidOperationException("Recoverable schema drops require the owning model and active upgrade lock.");
+
+                IEntity[] entities = property.Parent.GetSubclassesOrSelf().Where(entity => !entity.IsVirtual).ToArray();
+                if (entities.Any(entity => entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name && ReferenceEquals(item, property)) != 1 ||
+                    entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name) != 1))
+                    throw new NotSupportedException("The converted property must be unambiguous on every affected label.");
+                string[] labels = entities.Select(entity => entity.Neo4jName).OrderBy(label => label, StringComparer.Ordinal).ToArray();
+                if (!IsBareConversionIdentifier(property.Name) || labels.Any(label => !IsBareConversionIdentifier(label)) || labels.Distinct(StringComparer.Ordinal).Count() != labels.Length)
+                    throw new NotSupportedException("Ordinary reconciliation cannot safely recreate these schema identifiers.");
+                var expected = new List<string>();
+                var features = DatastoreModel.PersistenceProvider.NodePropertyFeatures;
+                foreach (IEntity entity in entities)
+                    foreach (var command in ComputeCommands(entity, property.IndexType, property.Nullable, property.IsKey, Array.Empty<ConstraintInfo>(), Array.Empty<IndexInfo>()))
+                    {
+                        string? kind = command.Item1 switch
+                        {
+                            ApplyConstraintAction.CreateIndex when features.Index => "I:",
+                            ApplyConstraintAction.CreateUniqueConstraint when features.Unique => "U:",
+                            ApplyConstraintAction.CreateExistsConstraint when features.Exists => "E:",
+                            _ => null
+                        };
+                        if (kind is not null) expected.Add(kind + entity.Neo4jName);
+                    }
+                string[] expectedEntries = expected.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+                string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
+                string modelPlan = string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
+                string expectedPlan = string.Join(",", expectedEntries.Select(Encode));
+                using (DriverSession session = DatastoreModel.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (DatastoreModel.PersistenceProvider.Database is not null) config.WithDatabase(DatastoreModel.PersistenceProvider.Database);
+                    config.WithDefaultAccessMode(AccessMode.Write);
+                }))
+                {
+                    upgradeLock.Renew();
+#pragma warning disable CS0618
+                    var indexes = session.Run("SHOW INDEX INFO").ToList().Select(record => record.RawValues).ToArray();
+                    var constraints = session.Run("SHOW CONSTRAINT INFO").ToList().Select(record => record.RawValues).ToArray();
+#pragma warning restore CS0618
+                    string[] constraintLabels = GetConversionConstraintLabels(session, labels, property.Name);
+                    PreflightConversionSchema(Array.Empty<IReadOnlyDictionary<string, object>>(), constraints, constraintLabels, property.Name, expectedEntries);
+                    string[] current = PreflightConversionSchema(indexes, constraints, labels, property.Name, expectedEntries);
+                    if (preflightOnly)
+                        return;
+                    string payload = "memgraph-v1\n" + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
+                    string saved = upgradeLock.GetOrStartConversionSchemaIntent(operationKey, scriptIdentity, signature, "v1:" + Encode(payload));
+                    ValidateConversionSchemaReplay(saved, modelPlan, expectedPlan, current);
+                    foreach (string entry in current)
+                    {
+                        upgradeLock.Renew();
+                        string label = entry.Substring(2);
+                        string query = entry[0] switch
+                        {
+                            'I' => $"DROP INDEX ON :{label}({property.Name})",
+                            'U' => $"DROP CONSTRAINT ON (node:{label}) ASSERT node.{property.Name} IS UNIQUE",
+                            'E' => $"DROP CONSTRAINT ON (node:{label}) ASSERT EXISTS (node.{property.Name})",
+                            _ => throw new InvalidOperationException("Unknown schema intent entry.")
+                        };
+                        session.Run(query).Consume();
+                    }
+                }
+            }
+            finally { DatastoreModel.InvalidateSchemaInfo(); }
+        }
+
+        private static void ValidateConversionSchemaReplay(string saved, string modelPlan, string expectedPlan, string[] current)
+        {
+            string[] parts = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3))).Split('\n');
+            if (parts.Length != 4 || parts[0] != "memgraph-v1" || parts[1] != modelPlan || parts[2] != expectedPlan)
+                throw new InvalidOperationException("Persisted conversion schema intent does not match the current model.");
+            string[] authorized = parts[3].Length == 0 ? Array.Empty<string>() : parts[3].Split(',').Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
+            if (current.Any(item => !authorized.Contains(item, StringComparer.Ordinal)))
+                throw new InvalidOperationException("Conversion schema differs from the preflighted drop intent.");
+        }
+
+        private static string[] PreflightConversionSchema(IEnumerable<IReadOnlyDictionary<string, object>> indexes, IEnumerable<IReadOnlyDictionary<string, object>> constraints, string[] labels, string property, string[] expected)
+        {
+            var entries = new List<string>();
+            void Inspect(IReadOnlyDictionary<string, object> row, bool isIndex)
+            {
+                if (!row.TryGetValue("label", out object? labelValue))
+                    throw new NotSupportedException("Schema metadata has no label field.");
+                if (labelValue is not null && labelValue is not string)
+                    throw new NotSupportedException("Schema metadata has an unrecognized label.");
+                string? label = labelValue as string;
+                string typeField = isIndex ? "index type" : "constraint type";
+                string propertyField = isIndex ? "property" : "properties";
+                if (!row.TryGetValue(typeField, out object? typeValue) || typeValue is not string type || !row.TryGetValue(propertyField, out object? value))
+                    throw new NotSupportedException("Schema metadata is missing its type or properties.");
+                bool global = isIndex && type.IndexOf("global", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!global && label is not null && !labels.Contains(label, StringComparer.Ordinal)) return;
+                if (isIndex && type == "label" && label is not null && value is null) return;
+                string[] fields;
+                if (value is string text) fields = new[] { text };
+                else if (value is IEnumerable<object> values && values.All(item => item is string)) fields = values.Cast<string>().ToArray();
+                else throw new NotSupportedException("Schema metadata has unrecognized properties.");
+                if (fields.Length == 0 || fields.Any(field => !IsBareConversionIdentifier(field)))
+                    throw new NotSupportedException("Schema metadata has ambiguous properties.");
+                if (!fields.Contains(property, StringComparer.Ordinal)) return;
+                if (label is null || fields.Length != 1)
+                    throw new NotSupportedException("Global or composite schema on the converted property cannot be reconstructed.");
+                if (row.Any(item => item.Value is not null && item.Key != "label" && item.Key != typeField && item.Key != propertyField &&
+                    !(isIndex && item.Key == "count") && !(!isIndex && (type == "unique" || type == "exists") && item.Key == "data_type" && item.Value is string metadataType && metadataType.Length == 0)))
+                    throw new NotSupportedException("Schema metadata contains unsupported options or fields.");
+                string? prefix = isIndex ? (type == "label+property" ? "I:" : null) : type == "unique" ? "U:" : type == "exists" ? "E:" : null;
+                string entry = prefix + label;
+                if (prefix is null || !expected.Contains(entry, StringComparer.Ordinal) || entries.Contains(entry, StringComparer.Ordinal))
+                    throw new NotSupportedException("Schema on the converted property is unsupported or conflicts with the model.");
+                entries.Add(entry);
+            }
+            foreach (var row in indexes) Inspect(row, true);
+            foreach (var row in constraints) Inspect(row, false);
+            return entries.OrderBy(item => item, StringComparer.Ordinal).ToArray();
+        }
+
+        private static bool IsBareConversionIdentifier(string value) => !string.IsNullOrEmpty(value) &&
+            ((value[0] >= 'A' && value[0] <= 'Z') || (value[0] >= 'a' && value[0] <= 'z') || value[0] == '_') &&
+            value.All(character => (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9') || character == '_');
 
         protected override void Initialize()
         {
@@ -48,24 +181,6 @@ namespace Blueprint41.Refactoring.Schema
                 }
             }
         }
-        internal override void UpdateConstraints()
-        {
-            using (DatastoreModel.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
-            {
-                foreach (var diff in GetConstraintDifferences())
-                {
-                    foreach (var action in diff.Actions)
-                    {
-                        foreach (var cql in action.ToCypher())
-                        {
-                            DatastoreModel.Parser.Log(cql);
-                            Session.Run(cql).Consume();
-                        }
-                    }
-                }
-            }
-        }
-
         //internal override void RemoveIndexesAndContraints(Property property)
         //{
         //    if (!property.Nullable || property.IndexType != IndexType.None)

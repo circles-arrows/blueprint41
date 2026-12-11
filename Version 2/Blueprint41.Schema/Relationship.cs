@@ -95,6 +95,7 @@ namespace Blueprint41
 
         public Relationship SetFullTextProperty(string propertyName)
         {
+            Parent.EnsureSchemaMigration();
             RelationshipProperty? property = Search(propertyName);
             if (property is null)
                 throw new NotSupportedException("Property does not exist.");
@@ -104,6 +105,7 @@ namespace Blueprint41
         }
         public Relationship RemoveFullTextProperty(string propertyName)
         {
+            Parent.EnsureSchemaMigration();
             RelationshipProperty? property = Search(propertyName);
             if (property is null)
                 throw new NotSupportedException("Property does not exist.");
@@ -113,7 +115,7 @@ namespace Blueprint41
         }
         public IReadOnlyList<RelationshipProperty> FullTextIndexProperties
         {
-            get { return fullTextIndexProperties; }
+            get { return fullTextIndexProperties.AsReadOnly(); }
         }
         private List<RelationshipProperty> fullTextIndexProperties = new List<RelationshipProperty>();
 
@@ -138,6 +140,7 @@ namespace Blueprint41
         /// </summary>
         public Relationship AddTimeDependence()
         {
+            Parent.EnsureSchemaMigration();
             if (IsTimeDependent)
                 throw new NotSupportedException(string.Format("The relationship type '{0}' already has time dependence support.", Name));
 
@@ -225,10 +228,12 @@ namespace Blueprint41
         /// <returns></returns>
         public Relationship AddProperty(string name, Type type)
         {
+            Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, IndexType.None);
         }
         public Relationship AddProperty(string name, Type type, StorageConversion storageConversion)
         {
+            Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, IndexType.None, storageConversion);
         }
 
@@ -243,6 +248,7 @@ namespace Blueprint41
         /// <returns></returns>
         public Relationship AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             VerifyPropertiesCanBeAdded();
 
             RelationshipProperty value = new RelationshipProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
@@ -266,6 +272,7 @@ namespace Blueprint41
         /// <returns></returns>
         public Relationship AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             VerifyPropertiesCanBeAdded();
 
             RelationshipProperty value = new RelationshipProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
@@ -288,6 +295,7 @@ namespace Blueprint41
         /// <returns></returns>
         public Relationship AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, indexType, storageConversion);
         }
 
@@ -302,6 +310,7 @@ namespace Blueprint41
         /// <returns></returns>
         public Relationship AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
+            Parent.EnsureSchemaMigration();
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
                 throw new ArgumentException(string.Format("The type argument does not support the 'Nullable<{0}>' type. All types are considered nullable by default, but you can also set the 'nullable' argument explicitly.", type.GenericTypeArguments[0].Name));
 

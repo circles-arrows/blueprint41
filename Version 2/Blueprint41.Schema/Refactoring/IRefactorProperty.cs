@@ -43,10 +43,10 @@ namespace Blueprint41.Refactoring
         void RemoveStorageConversion();
 
         /// <summary>
-        /// Converts the property to a different type
+        /// Converts the property to a different type using the registered directional model conversion and storage mappings.
         /// </summary>
         /// <param name="target">The target type</param>
-        /// <param name="skipConversionLogic">Whether to skip the conversion logic</param>
+        /// <param name="skipConversionLogic">Skip conversion of stored database values; static model data is still converted.</param>
         [RestrictedTo(PropertyType.Attribute)]
         void Convert(Type target, bool skipConversionLogic = false);
 

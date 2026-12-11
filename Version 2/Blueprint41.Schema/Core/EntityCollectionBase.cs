@@ -78,6 +78,8 @@ namespace Blueprint41.Core
         }
         void IInternalListAccess.Add(CollectionItem item)
         {
+            if (Parent is DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             Add(item);
         }
         CollectionItem? IInternalListAccess.GetItem(int index)
@@ -86,10 +88,14 @@ namespace Blueprint41.Core
         }
         void IInternalListAccess.SetItem(int index, CollectionItem item)
         {
+            if (Parent is DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             SetItem(index, item);
         }
         void IInternalListAccess.RemoveAt(int index)
         {
+            if (Parent is DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             RemoveAt(index);
         }
         int[] IInternalListAccess.IndexOf(OGM item)

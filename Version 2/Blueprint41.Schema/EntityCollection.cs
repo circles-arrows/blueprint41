@@ -20,6 +20,7 @@ namespace Blueprint41
         }
         public Entity New(string name, string label, string? prefix, Entity? inherits = null)
         {
+            Parent.EnsureSchemaMigration();
             Entity value = new Entity(Parent, name, label, prefix, inherits);
             collection.Add(name, value);
 
@@ -31,6 +32,7 @@ namespace Blueprint41
         }
         public Entity New(string name, string label, FunctionalId functionId, Entity? inherits = null)
         {
+            Parent.EnsureSchemaMigration();
             Entity value = new Entity(Parent, name, label, functionId, inherits);
             collection.Add(name, value);
 

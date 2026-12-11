@@ -56,6 +56,8 @@ namespace Blueprint41.Core
         }
         public void Add(TEntity item, DateTime? moment)
         {
+            if (Parent is Dynamic.DynamicEntity dynamicParent)
+                dynamicParent.EnsureStaticDataCanChange();
             ForeignProperty?.ClearLookup(item, moment);
             Add(item, moment, true, null);
         }

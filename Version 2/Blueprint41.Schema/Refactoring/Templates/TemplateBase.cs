@@ -364,7 +364,7 @@ namespace Blueprint41.Refactoring.Templates
             driver.Counters counters;
             do
             {
-                if (DatastoreModel.IsRunningUpgradeScript && TransactionBase.Current is IStatementRunner && ReferenceEquals(TransactionBase.RunningTransaction.Model, DatastoreModel))
+                if (DatastoreModel.IsRunningUpgradeScript && !DatastoreModel.IsRunningBatchedUpgradeScript && TransactionBase.Current is IStatementRunner && ReferenceEquals(TransactionBase.RunningTransaction.Model, DatastoreModel))
                 {
                     TSelf template = CreateInstance();
                     Setup?.Invoke(template);
@@ -402,12 +402,6 @@ namespace Blueprint41.Refactoring.Templates
     {
         public FunctionalId FunctionalId { get; set; }
         public bool Full { get; set; }
-    }
-    public abstract class ConvertBase : TemplateBase<ConvertBase>
-    {
-        public Property Property { get; set; }
-        public string WhereScript { get; set; }
-        public string AssignScript { get; set; }
     }
     public abstract class CopyPropertyBase : TemplateBase<CopyPropertyBase>
     {
@@ -488,6 +482,31 @@ namespace Blueprint41.Refactoring.Templates
     public abstract class SetLabelBase : TemplateBase<SetLabelBase>
     {
         public string Label { get; set; }
+
+        internal void RunReplayable()
+        {
+            if (!DatastoreModel.Parser.ShouldExecute)
+                return;
+
+            driver.Counters counters;
+            do
+            {
+                using (DatastoreModel.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
+                {
+                    SetLabelBase template = CreateInstance();
+                    if (template.GetType() != typeof(SetLabel))
+                        throw new NotSupportedException("Customized label templates cannot be used in a batched upgrade script.");
+                    Setup?.Invoke(template);
+                    string cypher = template.TransformText();
+                    Transaction transaction = Transaction.RunningTransaction;
+                    if (!ReferenceEquals(transaction.Model, DatastoreModel))
+                        throw new InvalidOperationException("Label batches require the owning model's transaction.");
+                    counters = transaction.RunIdempotentStatement(cypher, template.OutputParameters.Count == 0 ? null : template.OutputParameters).Statistics();
+                    Transaction.Commit();
+                }
+            }
+            while (counters.ContainsUpdates);
+        }
     }
     public abstract class SetRelationshipPropertyValueBase : TemplateBase<SetRelationshipPropertyValueBase>
     {

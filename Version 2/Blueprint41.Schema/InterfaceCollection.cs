@@ -12,6 +12,7 @@ namespace Blueprint41
 
         public Interface New(string name)
         {
+            Parent.EnsureSchemaMigration();
             Interface value = new Interface(Parent, name);
             collection.Add(name, value);
 

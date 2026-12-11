@@ -369,8 +369,6 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 1)]
             public void Script_0_0_1()
             {
-                // TODO: Not able to convert types specified by genericConvertTabel (Property.cs)
-
                 Assert.IsTrue(typeof(bool) == Entities["Scene"].Properties["BoolToLong"].SystemReturnType);
                 Assert.IsTrue(typeof(bool) == Entities["Scene"].Properties["BoolToDouble"].SystemReturnType);
                 Assert.IsTrue(typeof(bool) == Entities["Scene"].Properties["BoolToString"].SystemReturnType);
@@ -387,6 +385,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.IsTrue(typeof(string) == Entities["Scene"].Properties["StringToLong"].SystemReturnType);
                 Assert.IsTrue(typeof(string) == Entities["Scene"].Properties["StringToDouble"].SystemReturnType);
 
+                Assert.Throws<ArgumentNullException>(() => Entities["Scene"].Properties["BoolToLong"].Refactor.Convert(null!, true));
+                Assert.Throws<NotSupportedException>(() => Entities["BaseEntity"].Properties["LastModifiedOn"].Refactor.Convert(typeof(long), true));
+                Assert.That(Entities["BaseEntity"].Properties["LastModifiedOn"].SystemReturnType, Is.EqualTo(typeof(DateTime)));
+
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["BoolToLong"].Refactor.Convert(typeof(long)));
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["BoolToDouble"].Refactor.Convert(typeof(double)));
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["BoolToString"].Refactor.Convert(typeof(string)));
@@ -399,7 +401,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["DoubleToLong"].Refactor.Convert(typeof(long)));
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["DoubleToString"].Refactor.Convert(typeof(string)));
 
-                Assert.Throws<NotSupportedException>(() => Entities["Scene"].Properties["StringToBool"].Refactor.Convert(typeof(bool)));
+                Assert.DoesNotThrow(() => Entities["Scene"].Properties["StringToBool"].Refactor.Convert(typeof(bool)));
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["StringToLong"].Refactor.Convert(typeof(long)));
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["StringToDouble"].Refactor.Convert(typeof(double)));
             }

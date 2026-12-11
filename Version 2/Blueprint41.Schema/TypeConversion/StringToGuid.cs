@@ -7,6 +7,7 @@ namespace Blueprint41.TypeConversion
 {
     internal class StringToGuid : Conversion<string?, Guid>
     {
+        public override string ReplayIdentity => "blueprint41:string-to-guid:v1";
         protected override Guid Converter(string? value)
         {
             if (value is null)

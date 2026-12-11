@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 
 using Blueprint41.Async;
@@ -415,13 +418,17 @@ After:
 
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
                 .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
-            foreach (Property property in properties.Where(property => property.PropertyType == PropertyType.Attribute &&
-                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)))
+            Property[] affected = properties.Where(property => property.PropertyType == PropertyType.Attribute &&
+                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)).ToArray();
+            PreflightBatchedStorageConversions(affected, oldConversion, conversion);
+            foreach (Property property in affected)
             {
                 MigratePropertyStorageConversion(property, oldConversion, conversion);
             }
 
             storageConversions[conversion.ModelType] = conversion;
+            foreach (Property property in properties.Where(property => property.IsKey && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)))
+                property.ReindexTransactionKey();
         }
 
         private static StorageConversion? GetImplicitBuiltInStorageConversion(Type modelType)
@@ -460,13 +467,17 @@ After:
 
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
                 .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
-            foreach (Property property in properties.Where(property => property.PropertyType == PropertyType.Attribute &&
-                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, modelType)))
+            Property[] affected = properties.Where(property => property.PropertyType == PropertyType.Attribute &&
+                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, modelType)).ToArray();
+            PreflightBatchedStorageConversions(affected, oldConversion, null);
+            foreach (Property property in affected)
             {
                 MigratePropertyStorageConversion(property, oldConversion, null);
             }
 
             storageConversions.Remove(modelType);
+            foreach (Property property in properties.Where(property => property.IsKey && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, modelType)))
+                property.ReindexTransactionKey();
         }
 
         internal StorageConversion? GetModelStorageConversion(Type? modelType)
@@ -712,6 +723,32 @@ After:
                 type.GetGenericArguments().Any(argument => UsesModelType(argument, modelType));
         }
 
+        private void PreflightBatchedStorageConversions(IEnumerable<Property> properties, StorageConversion? oldConversion, StorageConversion? newConversion)
+        {
+            if (!DatastoreModel.IsRunningBatchedUpgradeScript || !DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
+                return;
+
+            foreach (Property property in properties)
+            {
+                EnsureBatchedConversionSupported(property);
+                Type modelType = property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Parent.Name}.{property.Name}' has no CLR type.");
+                GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, null);
+            }
+
+            UpgradeLock upgradeLock = UpgradeLock.CurrentFor(DatastoreModel)
+                ?? throw new InvalidOperationException("Batched conversion requires the owning model's active upgrade lock.");
+            foreach (Property property in properties)
+                PreflightBatchedConversionSchema(property, upgradeLock);
+        }
+
+        private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock)
+        {
+            if (IsMemgraph)
+                new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock);
+            else
+                new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock);
+        }
+
         internal void MigratePropertyStorageConversion(Property property, StorageConversion? oldConversion, StorageConversion? newConversion, int batchSize = 100)
         {
             if (property is null)
@@ -723,21 +760,87 @@ After:
             if (oldConversion is null && newConversion is null)
                 return;
 
+            string? signature = DatastoreModel.IsRunningBatchedUpgradeScript
+                ? GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, null)
+                : null;
+            MigratePropertyValues(property, stored => MigrateStoredValue(property, modelType, stored, oldConversion, newConversion), signature, batchSize);
+        }
+
+        internal void MigratePropertyType(Property property, Type sourceType, Type targetType, Conversion conversion, int batchSize = 100)
+        {
+            if (!DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
+                return;
+
+            StorageConversion? oldConversion = GetModelStorageConversion(sourceType);
+            StorageConversion? newConversion = GetModelStorageConversion(targetType);
+            string? signature = DatastoreModel.IsRunningBatchedUpgradeScript
+                ? GetBatchedConversionSignature(property, sourceType, targetType, oldConversion, newConversion, conversion)
+                : null;
+            MigratePropertyValues(property, stored =>
+            {
+                try
+                {
+                    object source = DecodeStoredValue(sourceType, stored, oldConversion)
+                        ?? throw new InvalidOperationException("A non-null stored value was converted to null.");
+                    object converted = conversion.Convert(source)
+                        ?? throw new InvalidOperationException("A non-null model value was converted to null.");
+                    return EncodeModelValue(targetType, converted, newConversion)
+                        ?? throw new InvalidOperationException("A non-null model value was converted to null.");
+                }
+                catch (Exception error)
+                {
+                    throw property.ConversionFailure("during type migration", stored, error);
+                }
+            }, signature, batchSize);
+        }
+
+        private void MigratePropertyValues(Property property, Func<object, object?> convert, string? replaySignature, int batchSize)
+        {
             string readCypher;
             string writeCypher;
             if (property.Parent is Entity entity)
             {
-                readCypher = $"MATCH (node:{entity.Label.Name}) WHERE id(node) > $LastId RETURN id(node) AS Id, node.`{property.Name}` AS Value ORDER BY Id LIMIT {batchSize}";
-                writeCypher = $"UNWIND $Batch AS map MATCH (node:{entity.Label.Name}) WHERE id(node) = map['Id'] SET node.`{property.Name}` = map['New']";
+                string match;
+                string condition;
+                if (entity.IsVirtual)
+                {
+                    string[] labels = entity.GetDbNames("node");
+                    if (labels.Length == 0)
+                        return;
+                    match = "MATCH (node)";
+                    condition = "(" + string.Join(" OR ", labels) + ") AND ";
+                }
+                else
+                {
+                    match = $"MATCH (node:{entity.Label.Name})";
+                    condition = string.Empty;
+                }
+                readCypher = $"{match} WHERE {condition}id(node) > $LastId RETURN id(node) AS Id, node.`{property.Name}` AS Value ORDER BY Id LIMIT {batchSize}";
+                writeCypher = $"UNWIND $Batch AS map {match} WHERE {condition}id(node) = map['Id'] SET node.`{property.Name}` = map['New']";
             }
             else if (property.Parent is Relationship relationship)
             {
-                readCypher = $"MATCH (:{relationship.InEntity.Label.Name})-[rel:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name}) WHERE id(rel) > $LastId RETURN id(rel) AS Id, rel.`{property.Name}` AS Value ORDER BY Id LIMIT {batchSize}";
-                writeCypher = "UNWIND $Batch AS map MATCH (:" + relationship.InEntity.Label.Name + ")-[rel:" + relationship.Neo4JRelationshipType + "]->(:" + relationship.OutEntity.Label.Name + ") WHERE id(rel) = map['Id'] SET rel.`" + property.Name + "` = map['New']";
+                string[] inLabels = relationship.InEntity.GetDbNames("source");
+                string[] outLabels = relationship.OutEntity.GetDbNames("target");
+                if (inLabels.Length == 0 || outLabels.Length == 0)
+                    return;
+                string match = $"MATCH (source)-[rel:{relationship.Neo4JRelationshipType}]->(target)";
+                string condition = $"({string.Join(" OR ", inLabels)}) AND ({string.Join(" OR ", outLabels)})";
+                readCypher = $"{match} WHERE {condition} AND id(rel) > $LastId RETURN id(rel) AS Id, rel.`{property.Name}` AS Value ORDER BY Id LIMIT {batchSize}";
+                writeCypher = $"UNWIND $Batch AS map {match} WHERE {condition} AND id(rel) = map['Id'] SET rel.`{property.Name}` = map['New']";
             }
             else
             {
                 throw new NotSupportedException($"Property '{property.Name}' cannot participate in a storage migration.");
+            }
+
+            if (batchSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(batchSize));
+
+            if (DatastoreModel.IsRunningBatchedUpgradeScript)
+            {
+                RunBatchedPropertyValues(property, convert, replaySignature ?? throw new InvalidOperationException("Batched conversion requires a replay signature."), batchSize);
+                return;
             }
 
             TransactionBase transaction = TransactionBase.RunningTransaction;
@@ -756,7 +859,7 @@ After:
                     object? stored = item["Value"]?.As<object>();
                     if (stored is null)
                         continue;
-                    object? migrated = MigrateStoredValue(property, modelType, stored, oldConversion, newConversion);
+                    object? migrated = convert(stored);
                     if (object.Equals(stored, migrated))
                         continue;
                     batch.Add(new Dictionary<string, object?>
@@ -773,6 +876,247 @@ After:
                     Transaction.Run(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }).Consume();
                 lastId = nextLastId;
             }
+        }
+
+        private string GetBatchedConversionSignature(Property property, Type sourceType, Type targetType, StorageConversion? oldConversion, StorageConversion? newConversion, Conversion? conversion)
+        {
+            (string match, string variable, string condition) = GetMigrationPattern(property);
+            string direction = conversion is null ? "identity" : conversion.GetReplayIdentity()
+                ?? throw new NotSupportedException($"Conversion from '{sourceType}' to '{targetType}' does not declare a stable replay identity.");
+            var features = property.Parent is Entity ? NodePropertyFeatures : RelationshipPropertyFeatures;
+            string[] entities = property.Parent.GetSubclassesOrSelf().Select(entity => ComposeMigrationIdentity(
+                entity.Name, entity.Neo4jName, entity.IsAbstract.ToString(), entity.IsVirtual.ToString(),
+                entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name).ToString(CultureInfo.InvariantCulture),
+                entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name && ReferenceEquals(item, property)).ToString(CultureInfo.InvariantCulture)))
+                .OrderBy(value => value, StringComparer.Ordinal).ToArray();
+            string schema = ComposeMigrationIdentity(property.Nullable.ToString(), property.IsKey.ToString(), property.IndexType.ToString(),
+                features.Index.ToString(), features.Unique.ToString(), features.Exists.ToString(), features.Key.ToString(),
+                ComposeMigrationIdentity(entities));
+            return ComposeMigrationIdentity("migration-v2", property.Parent.Name, property.Name, match, variable, condition, schema,
+                GetStoragePipelineReplayIdentity(sourceType, oldConversion, decode: true),
+                direction, GetStoragePipelineReplayIdentity(targetType, newConversion, decode: false));
+        }
+
+        private string GetStoragePipelineReplayIdentity(Type modelType, StorageConversion? policy, bool decode)
+        {
+            Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
+            string typeIdentity = modelType.AssemblyQualifiedName ?? throw new NotSupportedException($"Type '{modelType}' has no stable replay identity.");
+            StorageConversion? effective = decode ? ResolveConversion(underlying, policy) : ResolveEncodeConversion(underlying, policy);
+            if (effective is not null)
+                return ComposeMigrationIdentity(typeIdentity, effective.GetReplayIdentity()
+                    ?? throw new NotSupportedException($"Storage conversion '{effective.GetType()}' does not declare a stable replay identity."));
+
+            if (underlying.IsGenericType)
+            {
+                Type definition = underlying.GetGenericTypeDefinition();
+                if (definition == typeof(List<>) || definition == typeof(Dictionary<,>))
+                {
+                    string[] parts = underlying.GetGenericArguments().Select(argument => GetStoragePipelineReplayIdentity(argument, policy, decode)).ToArray();
+                    return ComposeMigrationIdentity(new[] { typeIdentity }.Concat(parts).ToArray());
+                }
+            }
+
+            Dictionary<Type, Conversion?> cache = decode ? ConvertFromStoredTypeCache : ConvertToStoredTypeCache;
+            if (cache.TryGetValue(underlying, out Conversion? converter) && converter is not null)
+                return ComposeMigrationIdentity(typeIdentity, converter.GetReplayIdentity()
+                    ?? throw new NotSupportedException($"Storage mapping for '{underlying}' does not declare a stable replay identity."));
+            return ComposeMigrationIdentity(typeIdentity, "native");
+        }
+
+        private static string ComposeMigrationIdentity(params string[] values) => string.Concat(values.Select(value => value.Length.ToString(CultureInfo.InvariantCulture) + ":" + value));
+
+        private (string Version, string Fingerprint) GetCurrentConversionScriptIdentity()
+        {
+            DatastoreModel.UpgradeScript script = DatastoreModel.CurrentUpgradeScript
+                ?? throw new InvalidOperationException("Batched conversion requires an active upgrade script identity.");
+            return GetConversionScriptIdentity(script);
+        }
+
+        internal (string Version, string Fingerprint) GetConversionScriptIdentity(DatastoreModel.UpgradeScript script)
+        {
+            string version = string.Join(".", script.Major.ToString(CultureInfo.InvariantCulture), script.Minor.ToString(CultureInfo.InvariantCulture), script.Patch.ToString(CultureInfo.InvariantCulture));
+            MethodInfo method = script.IdentityMethod;
+            byte[] body = method.GetMethodBody()?.GetILAsByteArray()
+                ?? throw new NotSupportedException("Batched conversion requires an upgrade script with an inspectable method body.");
+            using SHA256 sha256 = SHA256.Create();
+            string bodyHash = BitConverter.ToString(sha256.ComputeHash(body)).Replace("-", string.Empty).ToLowerInvariant();
+            string fingerprint = string.Join("|", script.Name, method.DeclaringType?.AssemblyQualifiedName ?? string.Empty,
+                method.Name, method.Module.ModuleVersionId.ToString("N"), method.MetadataToken.ToString(CultureInfo.InvariantCulture), bodyHash);
+            return (version, fingerprint);
+        }
+
+        private void EnsureBatchedConversionSupported(Property property)
+        {
+            if ((!IsMemgraph && (!IsNeo4j || Major < 5)) || property.Parent is not Entity)
+                throw new NotSupportedException("Recoverable batched conversion schema handling currently supports only Neo4j 5+ and Memgraph node properties.");
+        }
+
+        private void RunBatchedPropertyValues(Property property, Func<object, object?> convert, string signature, int batchSize)
+        {
+            if (!DatastoreModel.IsRunningBatchedUpgradeScript)
+                throw new InvalidOperationException("Batched conversion requires an active batched upgrade script.");
+            EnsureBatchedConversionSupported(property);
+            if (batchSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(batchSize));
+
+            UpgradeLock upgradeLock = UpgradeLock.CurrentFor(DatastoreModel)
+                ?? throw new InvalidOperationException("Batched conversion requires the owning model's active upgrade lock.");
+            var identity = GetCurrentConversionScriptIdentity();
+            var progress = upgradeLock.GetConversionProgress(identity.Version, identity.Fingerprint, signature);
+            string? phase = progress.Phase;
+            if (progress.IsNew || phase == "Phase1")
+                PreflightBatchedConversionSchema(property, upgradeLock);
+            if (progress.IsNew)
+            {
+                if (HasTemporaryProperty(property, progress.TemporaryProperty))
+                    throw new InvalidOperationException("The batched conversion temporary property already exists.");
+                upgradeLock.StartConversion(progress.OperationKey, identity.Version, identity.Fingerprint, signature);
+                phase = "Phase1";
+            }
+            if (phase == "Phase1")
+            {
+                RunConversionCopyPhase(property, progress.TemporaryProperty, convert, batchSize);
+                if (IsMemgraph)
+                {
+                    var schema = new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false);
+                    schema.RemoveAdoptedConversionSchema(property, upgradeLock, progress.OperationKey, identity.Version, signature);
+                }
+                else
+                {
+                    var schema = new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false);
+                    schema.RemoveAdoptedConversionIndexes(property, upgradeLock, progress.OperationKey, identity.Version, signature);
+                }
+                upgradeLock.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Phase2");
+                phase = "Phase2";
+            }
+            if (phase == "Phase2")
+            {
+                RunConversionPromotionPhase(property, progress.TemporaryProperty, batchSize);
+                upgradeLock.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Done");
+            }
+        }
+
+        private void RunConversionCopyPhase(Property property, string temporaryProperty, Func<object, object?> convert, int batchSize)
+        {
+            if (batchSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(batchSize));
+            (string Match, string Variable, string Condition) = GetMigrationPattern(property);
+            string source = $"{Variable}.`{property.Name.Replace("`", "``")}`";
+            string temporary = $"{Variable}.`{temporaryProperty.Replace("`", "``")}`";
+            string where = Condition.Length == 0 ? string.Empty : Condition + " AND ";
+            string readCypher = $"{Match} WHERE {where}{source} IS NOT NULL AND {temporary} IS NULL AND id({Variable}) > $LastId RETURN id({Variable}) AS Id, {source} AS Value ORDER BY Id LIMIT {batchSize}";
+            string writeCypher = $"UNWIND $Batch AS map {Match} WHERE {where}id({Variable}) = map['Id'] AND {source} IS NOT NULL AND {temporary} IS NULL SET {temporary} = map['New']";
+
+            long lastId = -1;
+            while (true)
+            {
+                using (NewTransaction(ReadWriteMode.ReadWrite))
+                {
+                    List<Record> records = RunConversionStatement(readCypher, new Dictionary<string, object?> { ["LastId"] = lastId }).ToList();
+                    if (records.Count == 0)
+                        break;
+
+                    var batch = new List<Dictionary<string, object?>>();
+                    long nextLastId = lastId;
+                    foreach (Record item in records)
+                    {
+                        long id = item["Id"].As<long>();
+                        nextLastId = Math.Max(nextLastId, id);
+                        object stored = item["Value"].As<object>() ?? throw new InvalidOperationException("A stored source value unexpectedly decoded to null.");
+                        object? migrated = convert(stored);
+                        if (migrated is null)
+                            throw property.ConversionFailure("during batched conversion", stored, new InvalidOperationException("A non-null source value converted to null."));
+                        batch.Add(new Dictionary<string, object?> { ["Id"] = id, ["New"] = migrated });
+                    }
+
+                    RunConversionStatement(writeCypher, new Dictionary<string, object?> { ["Batch"] = batch }).Consume();
+                    Transaction.Commit();
+                    lastId = nextLastId;
+                }
+            }
+        }
+
+        private void RunConversionPromotionPhase(Property property, string temporaryProperty, int batchSize)
+        {
+            if (batchSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(batchSize));
+            (string Match, string Variable, string Condition) = GetMigrationPattern(property);
+            string source = $"{Variable}.`{property.Name.Replace("`", "``")}`";
+            string temporary = $"{Variable}.`{temporaryProperty.Replace("`", "``")}`";
+            string where = Condition.Length == 0 ? string.Empty : Condition + " AND ";
+            string readCypher = $"{Match} WHERE {where}{temporary} IS NOT NULL AND id({Variable}) > $LastId RETURN id({Variable}) AS Id ORDER BY Id LIMIT {batchSize}";
+            string promoteCypher = $"UNWIND $Batch AS map {Match} WHERE {where}id({Variable}) = map['Id'] AND {temporary} IS NOT NULL SET {source} = {temporary} REMOVE {temporary}";
+
+            long lastId = -1;
+            while (true)
+            {
+                using (NewTransaction(ReadWriteMode.ReadWrite))
+                {
+                    List<Record> records = RunConversionStatement(readCypher, new Dictionary<string, object?> { ["LastId"] = lastId }).ToList();
+                    if (records.Count == 0)
+                        break;
+
+                    var batch = new List<Dictionary<string, object?>>();
+                    long nextLastId = lastId;
+                    foreach (Record item in records)
+                    {
+                        long id = item["Id"].As<long>();
+                        nextLastId = Math.Max(nextLastId, id);
+                        batch.Add(new Dictionary<string, object?> { ["Id"] = id });
+                    }
+
+                    RunConversionStatement(promoteCypher, new Dictionary<string, object?> { ["Batch"] = batch }).Consume();
+                    Transaction.Commit();
+                    lastId = nextLastId;
+                }
+            }
+        }
+
+        private bool HasTemporaryProperty(Property property, string temporaryProperty)
+        {
+            (string Match, string Variable, string Condition) = GetMigrationPattern(property);
+            string where = Condition.Length == 0 ? string.Empty : Condition + " AND ";
+            string temporary = $"{Variable}.`{temporaryProperty.Replace("`", "``")}`";
+            using (NewTransaction(ReadWriteMode.ReadOnly))
+            {
+                List<Record> records = RunConversionStatement($"{Match} WHERE {where}{temporary} IS NOT NULL RETURN count({Variable}) > 0 AS Exists").ToList();
+                if (records.Count != 1)
+                    throw new InvalidOperationException("The temporary-property collision check did not return exactly one result.");
+                return records[0]["Exists"].As<bool>();
+            }
+        }
+
+        private ResultCursor RunConversionStatement(string cypher, Dictionary<string, object?>? parameters = null)
+        {
+            Transaction transaction = Transaction.RunningTransaction;
+            if (!ReferenceEquals(transaction.Model, DatastoreModel))
+                throw new InvalidOperationException("Conversion statements require the owning model's transaction.");
+            return transaction.RunIdempotentStatement(cypher, parameters);
+        }
+
+        private static (string Match, string Variable, string Condition) GetMigrationPattern(Property property)
+        {
+            if (property.Parent is Entity entity)
+            {
+                if (!entity.IsVirtual)
+                    return ($"MATCH (node:{entity.Label.Name})", "node", string.Empty);
+                string[] labels = entity.GetDbNames("node");
+                if (labels.Length == 0)
+                    return ("MATCH (node)", "node", "false");
+                return ("MATCH (node)", "node", "(" + string.Join(" OR ", labels) + ")");
+            }
+
+            if (property.Parent is Relationship relationship)
+            {
+                string[] inLabels = relationship.InEntity.GetDbNames("source");
+                string[] outLabels = relationship.OutEntity.GetDbNames("target");
+                if (inLabels.Length == 0 || outLabels.Length == 0)
+                    return ("MATCH (source)-[rel:" + relationship.Neo4JRelationshipType + "]->(target)", "rel", "false");
+                string match = $"MATCH (source)-[rel:{relationship.Neo4JRelationshipType}]->(target)";
+                return (match, "rel", $"({string.Join(" OR ", inLabels)}) AND ({string.Join(" OR ", outLabels)})");
+            }
+
+            throw new NotSupportedException($"Property '{property.Name}' cannot participate in a storage migration.");
         }
 
         internal static bool IsFrameworkTimestamp(Property property)

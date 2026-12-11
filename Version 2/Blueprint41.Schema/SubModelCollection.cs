@@ -24,6 +24,7 @@ namespace Blueprint41
         }
         public SubModel New(string name, int chapter, bool isDraft, bool isLaboratory)
         {
+            Parent.EnsureSchemaMigration();
             SubModel value = new SubModel(Parent, name, chapter, isDraft, isLaboratory);
             collection.Add(name, value);
 
@@ -32,6 +33,7 @@ namespace Blueprint41
 
         new public void Remove(string name)
         {
+            Parent.EnsureSchemaMigration();
             if (name == "Main")
                 throw new InvalidOperationException("You cannot remove the 'Main' SubModel.");
 

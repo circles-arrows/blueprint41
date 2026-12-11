@@ -19,10 +19,10 @@ namespace Blueprint41.Refactoring.Schema
             EntityType = record["entityType"].As<string>();
             State = record["state"].As<string>();
             Type = record["type"].As<string>();
-            OwningConstraint = record["type"].As<string>();
+            OwningConstraint = record["owningConstraint"]?.As<string>()!;
 
             IsIndexed = true;
-            isUnique = record["owningConstraint"].As<string>() is not null;
+            isUnique = OwningConstraint is not null;
             Entity = record["labelsOrTypes"]?.As<List<object>>()?.Cast<string>()?.ToArray()!;
             Field = record["properties"]?.As<List<object>>()?.Cast<string>()?.ToArray()!;
         }

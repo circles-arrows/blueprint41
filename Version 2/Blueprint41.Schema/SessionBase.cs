@@ -146,6 +146,7 @@ namespace Blueprint41
 
         protected internal Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
+            Model.EnsureBatchedStatementAllowed(async: true);
             if (PersistenceProvider.IsVoidProvider)
             {
 #if DEBUG
@@ -170,6 +171,7 @@ namespace Blueprint41
         }
         protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
+            Model.EnsureBatchedStatementAllowed(async: false);
             if (PersistenceProvider.IsVoidProvider)
             {
 #if DEBUG

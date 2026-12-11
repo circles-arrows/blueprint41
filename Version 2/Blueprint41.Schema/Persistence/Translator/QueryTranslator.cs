@@ -850,7 +850,14 @@ namespace Blueprint41.Persistence
                     { "node", node }
                 };
 
-                runner.Run(create, parameters);
+                if (script.IsBatched)
+                {
+                    if (runner is not TransactionBase transaction || !ReferenceEquals(transaction.Model, DatastoreModel))
+                        throw new InvalidOperationException("A batched script version must be committed in the owning model's transaction.");
+                    transaction.RunIdempotentStatement(create, parameters);
+                }
+                else
+                    runner.Run(create, parameters);
             });
         }
         internal virtual bool ShouldRefreshFunctionalIds()

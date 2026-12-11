@@ -17,6 +17,7 @@ namespace Blueprint41
             get { return m_Default; }
             set
             {
+                Parent.EnsureSchemaMigration();
                 foreach (Entity entity in Parent.Entities)
                 {
                     var materialise = entity.FunctionalId;
@@ -34,6 +35,7 @@ namespace Blueprint41
         }
         public FunctionalId New(string label, string prefix, IdFormat format = IdFormat.Hash, int startFrom = 0)
         {
+            Parent.EnsureSchemaMigration();
             if (collection.Any(item => item.Value.Prefix == prefix))
                 throw new InvalidOperationException(string.Format("You cannot have multiple FunctionalIds that have the same prefix '{0}'.", prefix));
 

@@ -63,7 +63,7 @@ namespace Blueprint41.Refactoring
             driver.Counters counters;
             do
             {
-                if (Model.IsRunningUpgradeScript && TransactionBase.Current is IStatementRunner current && ReferenceEquals(TransactionBase.RunningTransaction.Model, Model))
+                if (Model.IsRunningUpgradeScript && !Model.IsRunningBatchedUpgradeScript && TransactionBase.Current is IStatementRunner current && ReferenceEquals(TransactionBase.RunningTransaction.Model, Model))
                 {
                     counters = PrivateExecute(current, cypher, parameters).Statistics();
                 }

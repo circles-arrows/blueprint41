@@ -429,6 +429,12 @@ namespace Blueprint41
             Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
             ExplicitStorageConversion = conversion;
             Volatile.Write(ref cachedStorageConversion, null);
+            ReindexTransactionKey();
+        }
+        internal void ReindexTransactionKey()
+        {
+            if (IsKey && Parent.Parent.IsRunningUpgradeScript && TransactionBase.Current is TransactionBase transaction && ReferenceEquals(transaction.Model, Parent.Parent))
+                transaction.ReindexKey(this);
         }
         internal void SetReturnTypeEntity(Entity returnType)
         {
@@ -459,6 +465,7 @@ namespace Blueprint41
             }
             set
             {
+                Parent.Parent.EnsureSchemaMigration();
                 m_MandatoryDefaultValue = value;
             }
         }
@@ -473,6 +480,7 @@ namespace Blueprint41
         /// </summary>
         void IRefactorProperty.Remove()
         {
+            Parent.Parent.EnsureSchemaMigration();
 
             if (!Parent.Properties.Any(item => item.Name == Name))
                 throw new NotSupportedException($"Property to remove with name '{Name}' does not exist.");
@@ -733,6 +741,7 @@ namespace Blueprint41
             Parent.Parent.PersistenceProvider.MigratePropertyStorageConversion(this, oldConversion, modelConversion);
             ExplicitStorageConversion = null;
             Volatile.Write(ref cachedStorageConversion, null);
+            ReindexTransactionKey();
         }
 
         void IRefactorProperty.ToCompressedString(int batchSize)
@@ -833,10 +842,14 @@ namespace Blueprint41
         {
             Parent.Parent.EnsureSchemaMigration();
 
+            if (target is null)
+                throw new ArgumentNullException(nameof(target));
             if (PropertyType != PropertyType.Attribute || SystemReturnType is null)
                 throw new NotSupportedException("Only primitive properties can have their return type converted.");
             if (ExplicitStorageConversion is not null)
                 throw new InvalidOperationException("A property-specific storage conversion cannot be combined with a CLR type conversion until the stored values are migrated.");
+            if (PersistenceProvider.IsFrameworkTimestamp(this))
+                throw new NotSupportedException("Framework timestamp properties cannot be converted to another CLR type.");
 
             Type from = SystemReturnType;
             Type to = target;
@@ -846,72 +859,21 @@ namespace Blueprint41
 
             if (!skipConversionLogic)
             {
-                Type? fromDb = Parent.Parent.PersistenceProvider.GetStoredType(from);
-                Type? toDb = Parent.Parent.PersistenceProvider.GetStoredType(to);
+                PersistenceProvider provider = Parent.Parent.PersistenceProvider;
+                if (provider.GetStoredType(from) is null || provider.GetStoredType(to) is null)
+                    throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{to.Name}' requires supported storage mappings for both types.");
 
-                string chkScript, convScript;
-                (_, _, chkScript, convScript) = specificConvertTabel.FirstOrDefault(item => item.fromType == from && (item.toType is null || item.toType == to));
-                if (chkScript is null || convScript is null)
-                    (_, _, chkScript, convScript) = genericConvertTabel.FirstOrDefault(item => item.fromType == fromDb && (item.toType is null || item.toType == toDb));
-
-                if (chkScript is null || string.IsNullOrEmpty(convScript) || chkScript == NOT_SUPPORTED || convScript == NOT_SUPPORTED)
-                    throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{to.Name}' is not supported.");
-
-                if (chkScript != NO_SCRIPT && convScript != NO_SCRIPT)
-                {
-                    foreach (var entity in Parent.GetConcreteClasses())
-                    {
-                        Parent.Parent.PersistenceProvider.Templates.Convert(template =>
-                        {
-                            template.Caller = entity;
-                            template.Property = this;
-                            template.WhereScript = chkScript;
-                            template.AssignScript = convScript;
-                        }).RunBatched();
-                    }
-                }
+                Conversion conversion = Conversion.GetConverter(from, to)
+                    ?? throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{to.Name}' is not supported.");
+                provider.MigratePropertyType(this, from, to, conversion);
             }
 
             // StaticData
             Parent.DynamicEntityPropertyConverted(this, target);
 
             this.SystemReturnType = to;
+            ReindexTransactionKey();
         }
-
-        private const string NOT_SUPPORTED = nameof(NOT_SUPPORTED);
-        private const string NO_SCRIPT     = nameof(NO_SCRIPT);
-        private const string TO_BOOL       = "toBoolean({0})";
-        private const string TO_LONG       = "toInteger({0})";
-        private const string TO_DOUBLE     = "toFloat({0})";
-        private const string TO_STRING     = "toString({0})";
-
-        private static readonly (Type fromType, Type? toType, string typeCheck, string typeConv)[] specificConvertTabel = new[] {
-            (typeof(DateTime), typeof(long),  NO_SCRIPT,     NO_SCRIPT),
-            (typeof(DateTime), typeof(ulong), NO_SCRIPT,     NO_SCRIPT),
-            (typeof(DateTime), null,          NOT_SUPPORTED, NOT_SUPPORTED),
-            (typeof(Guid),     null,          NOT_SUPPORTED, NOT_SUPPORTED),
-        };
-        private static readonly (Type fromType, Type toType, string typeCheck, string typeConv)[] genericConvertTabel = new[] {
-            // bool
-            (typeof(bool),   typeof(long),   TO_BOOL, "CASE WHEN {0} THEN toInteger(1) ELSE toInteger(0) END"),
-            (typeof(bool),   typeof(double), TO_BOOL, "CASE WHEN {0} THEN toFloat(1) ELSE toFloat(0) END"),
-            (typeof(bool),   typeof(string), TO_BOOL, TO_STRING),
-
-            // long
-            (typeof(long),   typeof(bool),   TO_LONG, "toInteger({0}) <> toInteger(0)"),
-            (typeof(long),   typeof(double), TO_LONG, TO_DOUBLE),
-            (typeof(long),   typeof(string), TO_LONG, TO_STRING),
-
-            // double
-            (typeof(double), typeof(bool),   TO_DOUBLE, "toInteger({0}) <> toInteger(0)"),
-            (typeof(double), typeof(long),   TO_DOUBLE, TO_LONG),
-            (typeof(double), typeof(string), TO_DOUBLE, TO_STRING),
-
-            // string
-            (typeof(string), typeof(bool),   TO_STRING, ""),
-            (typeof(string), typeof(long),   TO_STRING, TO_LONG),
-            (typeof(string), typeof(double), TO_STRING, TO_DOUBLE),
-        };
 
         /// <summary>
         /// Removes the property from the data model and deletes the existing data in the database

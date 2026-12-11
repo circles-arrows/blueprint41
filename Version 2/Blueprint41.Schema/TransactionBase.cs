@@ -214,6 +214,7 @@ namespace Blueprint41
 
         protected internal async Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
+            Model.EnsureBatchedStatementAllowed(async: true);
             EnsureNotInOnNew("access the database");
             if (!InTransaction)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
@@ -242,6 +243,26 @@ namespace Blueprint41
             }
         }
         protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
+        {
+            Model.EnsureBatchedStatementAllowed(async: false);
+            return RunStatementCore(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        }
+
+        internal ResultCursor RunIdempotentStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
+        {
+            // Return from the marked frame before invoking transaction events, drivers or loggers.
+            EnsureIdempotentStatementAllowed();
+            return RunStatementCore(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        }
+
+        [Idempotent, MethodImpl(MethodImplOptions.NoInlining)]
+        private void EnsureIdempotentStatementAllowed()
+        {
+            Model.EnsureBatchedStatementAllowed(async: false);
+            GC.KeepAlive(this);
+        }
+
+        private ResultCursor RunStatementCore(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
         {
             EnsureNotInOnNew("access the database");
             if (!InTransaction)
@@ -955,6 +976,40 @@ namespace Blueprint41
                 values.Add(key, item);
         }
 
+        internal IEnumerable<Dynamic.DynamicEntity> GetDynamicEntities(Entity entity)
+        {
+            if (registeredEntities.TryGetValue((entity.Name, EntityFlavor.Dynamic), out Dictionary<OGM, OGM>? values))
+                return values.Values.OfType<Dynamic.DynamicEntity>();
+            return Enumerable.Empty<Dynamic.DynamicEntity>();
+        }
+
+        internal void ReindexKey(Property property)
+        {
+            var replacements = new List<(Dictionary<object, OGM> Original, Dictionary<object, OGM> Updated)>();
+            foreach (Dictionary<object, OGM> values in entitiesByKey.Values)
+            {
+                if (!values.Values.Any(item => ReferenceEquals(item.GetEntity().Key, property)))
+                    continue;
+
+                var updated = new Dictionary<object, OGM>();
+                foreach (OGM item in values.Values.Distinct())
+                {
+                    object key = item.GetKey() ?? throw new InvalidOperationException($"A tracked entity has a null key after converting '{property.Parent.Name}.{property.Name}'.");
+                    if (updated.ContainsKey(key))
+                        throw new InvalidOperationException($"Converting key '{property.Parent.Name}.{property.Name}' produced duplicate tracked keys.");
+                    updated.Add(key, item);
+                }
+                replacements.Add((values, updated));
+            }
+
+            foreach (var replacement in replacements)
+            {
+                replacement.Original.Clear();
+                foreach (var item in replacement.Updated)
+                    replacement.Original.Add(item.Key, item.Value);
+            }
+        }
+
         internal void Register(IReplayableCollection item)
         {
             if (item is null)
@@ -1289,6 +1344,7 @@ namespace Blueprint41
 
         private readonly AsyncLocal<int> transactionEventDepth = new AsyncLocal<int>();
         private Exception? eventFailure;
+        internal bool IsInTransactionEvent => transactionEventDepth.Value != 0;
 
         private void EnsureNotInTransactionEvent(string operation)
         {

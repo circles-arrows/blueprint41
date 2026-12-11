@@ -13,12 +13,15 @@ namespace Blueprint41
     {
         internal FunctionalId(DatastoreModel parent, string label, string prefix, IdFormat format, int startFrom)
         {
+            this.parent = parent;
             Label = label;
             Prefix = prefix;
             Format = format;
             StartFrom = startFrom < 0 ? 0 : startFrom;
             Guid = parent?.GenerateGuid(label) ?? Guid.Empty;
         }
+
+        private readonly DatastoreModel? parent;
 
         #region Properties
 
@@ -56,14 +59,13 @@ namespace Blueprint41
         /// <param name="prefix">The prefix to set</param>
         public void SetPrefix(DatastoreModel.DataMigrationScope DataMigration, string prefix)
         {
+            parent?.EnsureSchemaMigration();
+            DataMigration.Model.EnsureSchemaMigration();
             Prefix = prefix;
-            DataMigration.Run(delegate ()
-            {
-                DataMigration.ExecuteCypher(
-                       $@"MATCH (fi:FunctionalId)
-                        WHERE fi.Label='{Label}'
-                        SET fi.Prefix='{Prefix}'");
-            });
+            if (DataMigration.Model.Parser.ShouldExecute)
+                Blueprint41.Blocking.Transaction.Run(
+                    "MATCH (fi:FunctionalId) WHERE fi.Label = $label SET fi.Prefix = $prefix",
+                    new Dictionary<string, object?> { ["label"] = Label, ["prefix"] = prefix }).Consume();
         }
         #region FunctionalId max value cache & apply
 

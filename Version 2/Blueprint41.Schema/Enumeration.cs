@@ -29,11 +29,12 @@ namespace Blueprint41
         public string Name { get; private set; }
         public Guid Guid { get; private set; }
 
-        public IReadOnlyList<EnumerationValue> Values { get { return values; } }
+        public IReadOnlyList<EnumerationValue> Values { get { return values.AsReadOnly(); } }
         private List<EnumerationValue> values = new List<EnumerationValue>();
 
         public Enumeration AddValue(string name, int? value = null)
         {
+            (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
 
@@ -49,6 +50,7 @@ namespace Blueprint41
         }
         public Enumeration AddValues(params string[] names)
         {
+            (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration();
             //if (Parent is null)
             //    throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
 
@@ -71,6 +73,7 @@ namespace Blueprint41
 
         void IRefactorEnumeration.RemoveValue(string name)
         {
+            (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration();
             //if (Parent is null)
             //    throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
 
@@ -78,6 +81,7 @@ namespace Blueprint41
         }
         void IRefactorEnumeration.RemoveValues(params string[] names)
         {
+            (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
 
@@ -86,6 +90,7 @@ namespace Blueprint41
         }
         void IRefactorEnumeration.Rename(string newName)
         {
+            (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
 
@@ -95,6 +100,7 @@ namespace Blueprint41
         }
         void IRefactorEnumeration.Deprecate()
         {
+            (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration();
             if (Parent is null)
                 throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
 

@@ -8,6 +8,15 @@ namespace Blueprint41.Core
         public abstract Type StorageType { get; }
 
         /// <summary>
+        /// A nonsecret, stable identity for both conversion directions, or null when replay is unsupported.
+        /// Override only when both directions are deterministic across retries, including external dependencies;
+        /// update it whenever behavior or configuration changes. External state cannot be verified by the framework.
+        /// </summary>
+        public virtual string? ReplayIdentity => null;
+
+        internal string? GetReplayIdentity() => Conversion.ComposeReplayIdentity(GetType(), ModelType, StorageType, ReplayIdentity);
+
+        /// <summary>
         /// Whether generated setters replace an assigned model value with its storage round trip.
         /// Opt in only when replacing the value is appropriate, such as for an immutable model type.
         /// </summary>

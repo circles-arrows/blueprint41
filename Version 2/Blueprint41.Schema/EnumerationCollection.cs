@@ -12,6 +12,7 @@ namespace Blueprint41
 
         public Enumeration New(string name)
         {
+            Parent.EnsureSchemaMigration();
             Enumeration value = new Enumeration(Parent, name);
             collection.Add(name, value);
 

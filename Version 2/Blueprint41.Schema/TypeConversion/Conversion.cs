@@ -47,6 +47,37 @@ namespace Blueprint41.Core
         public abstract Type FromType { get; }
         public abstract Type ToType { get; }
 
+        /// <summary>
+        /// A nonsecret, stable replay identity, or null when replay is unsupported. Override only if conversion
+        /// is deterministic across retries, including external dependencies, and change the identity whenever
+        /// behavior or configuration changes. This is an author assertion, not a verification of external state.
+        /// </summary>
+        public virtual string? ReplayIdentity => null;
+
+        internal virtual string? GetReplayIdentity()
+        {
+            if (!ReferenceEquals(GetRegisteredReplayDependency(FromType, ToType), this))
+                return null;
+            return ComposeReplayIdentity(GetType(), FromType, ToType, ReplayIdentity);
+        }
+
+        internal static string? ComposeReplayIdentity(Type converterType, Type fromType, Type toType, string? identity)
+        {
+            string? type = converterType.AssemblyQualifiedName;
+            string? from = fromType.AssemblyQualifiedName;
+            string? to = toType.AssemblyQualifiedName;
+            if (string.IsNullOrWhiteSpace(identity) || type is null || from is null || to is null)
+                return null;
+            string Part(string value) => value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + value;
+            return "conversion-v1:" + Part(type) + Part(from) + Part(to) + Part(identity!);
+        }
+
+        internal static Conversion? GetRegisteredReplayDependency(Type from, Type to)
+        {
+            Register();
+            return registeredConverters.FirstOrDefault(item => item.FromType == from && item.ToType == to);
+        }
+
         private static bool registrationsLoaded;
         private static bool conversionsInUse;
         internal abstract void RegisterConversion();

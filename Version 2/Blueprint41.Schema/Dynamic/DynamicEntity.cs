@@ -182,10 +182,19 @@ namespace Blueprint41.Dynamic
                 throw new NotSupportedException("Only primitive properties can have their return type converted.");
 
             object? oldValue;
-            if (DynamicEntityValues.TryGetValue(item.Name, out oldValue))
+            if (DynamicEntityValues.TryGetValue(item.Name, out oldValue) && oldValue is not null)
             {
-                object? newValue = Conversion.Convert(item.SystemReturnType, target, oldValue);
-                DynamicEntityValues[item.Name] = newValue;
+                try
+                {
+                    Conversion conversion = Conversion.GetConverter(item.SystemReturnType, target)
+                        ?? throw new NotSupportedException($"A conversion from '{item.SystemReturnType.Name}' to '{target.Name}' is not supported.");
+                    DynamicEntityValues[item.Name] = conversion.Convert(oldValue)
+                        ?? throw new InvalidOperationException("A non-null model value was converted to null.");
+                }
+                catch (Exception error)
+                {
+                    throw item.ConversionFailure("during type migration", oldValue, error);
+                }
             }
         }
         internal void RefactorActionPropertyRerouted(string oldname, Entity to, Property item)
@@ -206,7 +215,7 @@ namespace Blueprint41.Dynamic
         public Guid Guid { get; private set; }
         public IReadOnlyDictionary<string, object?> GetDynamicEntityValues()
         {
-            return this.DynamicEntityValues;
+            return new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(DynamicEntityValues);
         }
         public override bool TryGetMember(GetMemberBinder binder, out object? result)
         {
@@ -250,8 +259,15 @@ namespace Blueprint41.Dynamic
         {
             return TrySetMember(binder.Name, value);
         }
+        internal void EnsureStaticDataCanChange()
+        {
+            if (DynamicEntityType.StaticData.Contains(this))
+                DynamicEntityType.Parent.EnsureSchemaMigration();
+        }
+
         public bool TrySetMember(string name, object? value)
         {
+            EnsureStaticDataCanChange();
             Property? property = DynamicEntityType.Search(name);
             if (property is null)
                 return false;
@@ -334,6 +350,7 @@ namespace Blueprint41.Dynamic
 
         public void SetChanged()
         {
+            EnsureStaticDataCanChange();
             if (PersistenceState == PersistenceState.New || PersistenceState == PersistenceState.NewAndChanged)
                 PersistenceState = PersistenceState.NewAndChanged;
             else if (PersistenceState == PersistenceState.Loaded || PersistenceState == PersistenceState.LoadedAndChanged)
@@ -453,6 +470,7 @@ namespace Blueprint41.Dynamic
 
         void OGM.SetKey(object key)
         {
+            EnsureStaticDataCanChange();
             if (DynamicEntityType.Key is null)
                 throw new NotSupportedException("No key has been defined for this entity.");
 
@@ -557,6 +575,7 @@ namespace Blueprint41.Dynamic
 
         void OGM.SetData(IReadOnlyDictionary<string, object?> data)
         {
+            EnsureStaticDataCanChange();
             DynamicEntityValues.Clear();
             foreach (KeyValuePair<string, object?> item in data)
             {
@@ -574,6 +593,7 @@ namespace Blueprint41.Dynamic
 
         public void ForceDelete()
         {
+            EnsureStaticDataCanChange();
             switch (PersistenceState)
             {
                 case PersistenceState.New:
@@ -603,6 +623,7 @@ namespace Blueprint41.Dynamic
         }
         public void Delete()
         {
+            EnsureStaticDataCanChange();
             switch (PersistenceState)
             {
                 case PersistenceState.New:

@@ -14,6 +14,10 @@ namespace Blueprint41.Refactoring.Schema
         {
         }
 
+        internal SchemaInfo_Neo4jV4(DatastoreModel model, bool initialize) : base(model, initialize)
+        {
+        }
+
         protected override void Initialize()
         {
             using (DatastoreModel.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))

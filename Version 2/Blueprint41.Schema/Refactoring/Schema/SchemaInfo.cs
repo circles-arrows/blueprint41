@@ -12,10 +12,15 @@ namespace Blueprint41.Refactoring.Schema
 {
     public class SchemaInfo
     {
-        internal SchemaInfo(DatastoreModel model)
+        internal SchemaInfo(DatastoreModel model) : this(model, true)
+        {
+        }
+
+        internal SchemaInfo(DatastoreModel model, bool initialize)
         {
             DatastoreModel = model;
-            Initialize();
+            if (initialize)
+                Initialize();
         }
 
         protected virtual void Initialize()
@@ -72,6 +77,14 @@ namespace Blueprint41.Refactoring.Schema
         public IReadOnlyList<string> Labels            { get; protected set; } = null!;
         public IReadOnlyList<string> RelationshipTypes { get; protected set; } = null!;
         protected readonly DatastoreModel DatastoreModel;
+
+        protected static string[] GetConversionConstraintLabels(DriverSession session, string[] modelLabels, string propertyName)
+        {
+            string property = propertyName.Replace("`", "``");
+            string cypher = $"MATCH (node) WHERE any(label IN labels(node) WHERE label IN $labels) AND node.`{property}` IS NOT NULL UNWIND labels(node) AS label RETURN DISTINCT label";
+            return session.Run(cypher, new Dictionary<string, object?> { ["labels"] = modelLabels }).ToList()
+                .Select(record => record["label"].As<string>()).Union(modelLabels, StringComparer.Ordinal).ToArray();
+        }
 
         public IReadOnlyList<ApplyConstraintEntity> GetConstraintDifferences()
         {
@@ -169,20 +182,26 @@ namespace Blueprint41.Refactoring.Schema
         }
         internal virtual void UpdateConstraints()
         {
-            using (DatastoreModel.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
+            try
             {
-                foreach (var diff in GetConstraintDifferences())
+                using (DatastoreModel.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
                 {
-                    foreach (var action in diff.Actions)
+                    foreach (var diff in GetConstraintDifferences())
                     {
-                        foreach (var cql in action.ToCypher())
+                        foreach (var action in diff.Actions)
                         {
-                            DatastoreModel.Parser.Log(cql);
-                            Session.Run(cql).Consume();
+                            foreach (var cql in action.ToCypher())
+                            {
+                                DatastoreModel.Parser.Log(cql);
+                                Session.Run(cql).Consume();
+                            }
                         }
                     }
                 }
-                //Transaction.Commit();
+            }
+            finally
+            {
+                DatastoreModel.InvalidateSchemaInfo();
             }
         }
 
@@ -193,18 +212,30 @@ namespace Blueprint41.Refactoring.Schema
                 property.Nullable = true;
                 property.IndexType = IndexType.None;
 
-                foreach (var entity in property.Parent.GetSubclassesOrSelf())
+                try
                 {
-                    ApplyConstraintEntity applyConstraint = NewApplyConstraintEntity(entity);
-                    foreach (var action in applyConstraint.Actions.Where(c => c.Property == property.Name))
+                    foreach (var entity in property.Parent.GetSubclassesOrSelf())
                     {
-                        foreach (string query in action.ToCypher())
+                        ApplyConstraintEntity applyConstraint = NewApplyConstraintEntity(entity);
+                        foreach (var action in applyConstraint.Actions.Where(c => c.Property == property.Name))
                         {
-                            DatastoreModel.Parser.Execute(query, null, !DatastoreModel.PersistenceProvider.IsMemgraph, separateSchemaOperation: true);
+                            foreach (string query in action.ToCypher())
+                            {
+                                DatastoreModel.Parser.Execute(query, null, !DatastoreModel.PersistenceProvider.IsMemgraph, separateSchemaOperation: true);
+                            }
                         }
                     }
                 }
+                finally
+                {
+                    DatastoreModel.InvalidateSchemaInfo();
+                }
             }
+        }
+
+        internal virtual void RemoveConversionConstraints(Property property)
+        {
+            throw new NotSupportedException($"Batched constraint removal for '{property.Parent.Name}.{property.Name}' is disabled: externally managed or composite schema cannot yet be safely restored after interruption.");
         }
 
         protected virtual FunctionalIdInfo NewFunctionalIdInfo(IReadOnlyDictionary<string, object> rawRecord)                                               => new FunctionalIdInfo(rawRecord);

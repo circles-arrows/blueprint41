@@ -16,6 +16,30 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private static readonly ManualResetEventSlim entered = new ManualResetEventSlim();
         private static readonly ManualResetEventSlim resume = new ManualResetEventSlim();
         private static int scriptRuns;
+        private static bool skipConversionProgress;
+        private static bool failAfterConversionProgress;
+
+        public static void ConversionProgressScript(DatastoreModel model)
+        {
+            if (skipConversionProgress)
+                return;
+
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            Type lockType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", true)!;
+            object upgradeLock = lockType.GetMethod("CurrentFor", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, new object[] { model })!;
+            object script = typeof(DatastoreModel).GetProperty("CurrentUpgradeScript", flags)!.GetValue(model)!;
+            var identity = ((string Version, string Fingerprint))typeof(PersistenceProvider).GetMethod("GetConversionScriptIdentity", flags)!.Invoke(model.PersistenceProvider, new[] { script })!;
+            const string signature = "replay-test-operation";
+            var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(upgradeLock, new object[] { identity.Version, identity.Fingerprint, signature })!;
+            if (progress.IsNew)
+            {
+                lockType.GetMethod("StartConversion", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, identity.Version, identity.Fingerprint, signature });
+                lockType.GetMethod("SetConversionPhase", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, identity.Version, signature, "Phase2" });
+                lockType.GetMethod("SetConversionPhase", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, identity.Version, signature, "Done" });
+            }
+            if (failAfterConversionProgress)
+                throw new InvalidOperationException("Failure after completed conversion progress");
+        }
 
         public static void BlockingScript(DatastoreModel model)
         {
@@ -65,6 +89,98 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     config.WithDatabase(model.PersistenceProvider.Database);
             }))
                 return session.Run("MATCH (n:" + label + ") RETURN count(n) AS count").First()["count"].As<long>();
+        }
+
+        [Test]
+        public void ConversionProgressRejectsMissingReplayAndClearsAfterVersionCommit()
+        {
+            Connect<MockModel>().Execute(true);
+            var method = typeof(TestUpgradeLock).GetMethod(nameof(ConversionProgressScript))!;
+            try
+            {
+                failAfterConversionProgress = true;
+                var failedModel = Connect<MockModel>(teardown: false);
+                var first = Assert.Throws<InvalidOperationException>(() => ((IDatastoreUnitTesting)failedModel).Execute(true, method));
+                Assert.That(first!.ToString(), Does.Contain("Failure after completed conversion progress"));
+
+                using (DriverSession session = failedModel.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (failedModel.PersistenceProvider.Database is not null)
+                        config.WithDatabase(failedModel.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.conversionCount AS Count").First()["Count"].As<long>(), Is.EqualTo(1));
+                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+                }
+
+                failAfterConversionProgress = false;
+                skipConversionProgress = true;
+                var changedModel = Connect<MockModel>(teardown: false);
+                var mismatch = Assert.Throws<InvalidOperationException>(() => ((IDatastoreUnitTesting)changedModel).Execute(true, method));
+                Assert.That(mismatch!.ToString(), Does.Contain("missing or additional conversion operations"));
+
+                using (DriverSession session = changedModel.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (changedModel.PersistenceProvider.Database is not null)
+                        config.WithDatabase(changedModel.PersistenceProvider.Database);
+                }))
+                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+
+                skipConversionProgress = false;
+                var retryModel = Connect<MockModel>(teardown: false);
+                ((IDatastoreUnitTesting)retryModel).Execute(true, method);
+                using (DriverSession session = retryModel.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (retryModel.PersistenceProvider.Database is not null)
+                        config.WithDatabase(retryModel.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS Patch").First()["Patch"].As<long>(), Is.EqualTo(1));
+                    Assert.That(session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.conversionCount AS Count").First()["Count"].As<long?>(), Is.Null);
+                }
+            }
+            finally
+            {
+                skipConversionProgress = false;
+                failAfterConversionProgress = false;
+            }
+        }
+
+        [Test]
+        public void CommittedConversionProgressIsReconciledOnNextAcquisition()
+        {
+            Connect<MockModel>().Execute(true);
+            var model = Connect<MockModel>(teardown: false);
+            try
+            {
+                failAfterConversionProgress = true;
+                var method = typeof(TestUpgradeLock).GetMethod(nameof(ConversionProgressScript))!;
+                Assert.Throws<InvalidOperationException>(() => ((IDatastoreUnitTesting)model).Execute(true, method));
+                using (DriverSession session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.conversionCount AS Count").First()["Count"].As<long>(), Is.EqualTo(1));
+                    session.Run("MATCH (n:RefactorVersion) SET n.Patch = 1").Consume();
+                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+                }
+                failAfterConversionProgress = false;
+                var retry = Connect<MockModel>(teardown: false);
+                retry.Execute(true);
+                using (DriverSession session = retry.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (retry.PersistenceProvider.Database is not null)
+                        config.WithDatabase(retry.PersistenceProvider.Database);
+                }))
+                    Assert.That(session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) RETURN n.conversionCount AS Count").First()["Count"].As<long?>(), Is.Null);
+            }
+            finally
+            {
+                skipConversionProgress = false;
+                failAfterConversionProgress = false;
+            }
         }
 
         [Test]
