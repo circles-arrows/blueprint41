@@ -146,8 +146,11 @@ namespace Blueprint41.Refactoring.Schema
                     bool globalEdgeIndex = string.Equals(type, "global edge property", StringComparison.OrdinalIgnoreCase);
                     if (!edgePropertyIndex && !globalEdgeIndex)
                     {
-                        if (type.IndexOf("edge", StringComparison.OrdinalIgnoreCase) >= 0 && value is not null)
+                        if (type.IndexOf("edge", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                            (label is null || labels.Contains(label, StringComparer.Ordinal)))
                         {
+                            if (value is null)
+                                throw new NotSupportedException("Unsupported edge index metadata does not identify its properties.");
                             string[] unsupportedFields;
                             if (value is string unsupportedText) unsupportedFields = new[] { unsupportedText };
                             else if (value is IEnumerable<object> unsupportedValues && unsupportedValues.All(item => item is string)) unsupportedFields = unsupportedValues.Cast<string>().ToArray();

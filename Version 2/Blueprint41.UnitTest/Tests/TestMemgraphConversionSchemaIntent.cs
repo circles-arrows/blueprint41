@@ -107,6 +107,9 @@ namespace Blueprint41.UnitTest.Tests
             Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index(null, "Guid", "global edge property") }, "I:INJECTED_GUID"));
             Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index("INJECTED_GUID", new List<object> { "Guid", "Other" }, "edge-type+property") }, "I:INJECTED_GUID"));
             Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index("INJECTED_GUID", "Guid", "edge-type+property (DESC)") }, "I:INJECTED_GUID"));
+            Assert.Throws<NotSupportedException>(() => PreflightRelationship(new[] { Index("INJECTED_GUID", null, "edge-type+unknown") }, "I:INJECTED_GUID"));
+            Assert.DoesNotThrow(() => PreflightRelationship(new[] { Index("OTHER_TYPE", null, "edge-type+unknown") }, "I:INJECTED_GUID"));
+            Assert.That(PreflightRelationship(new[] { Index("INJECTED_GUID", "Other", "edge-type+unknown") }, "I:INJECTED_GUID"), Is.Empty);
         }
 
         [Test]

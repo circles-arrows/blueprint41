@@ -750,8 +750,10 @@ After:
                 throw new InvalidOperationException("Phase2 schema validation requires the active conversion identity.");
             if (IsMemgraph)
                 new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
-            else
+            else if (Major >= 5)
                 new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
+            else
+                new SchemaInfo_Neo4jV4(DatastoreModel, initialize: false).PreflightEmptySchemaConversion(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
         }
 
         private void PreflightUniqueRelationshipScope(Property property, Relationship relationship)
@@ -1000,10 +1002,11 @@ After:
 
         private void EnsureBatchedConversionSupported(Property property)
         {
+            bool neo4j4Node = IsNeo4j && Major == 4 && property.Parent is Entity;
             bool supportedNode = property.Parent is Entity && (IsMemgraph || (IsNeo4j && Major >= 5));
             bool supportedRelationship = property.Parent is Relationship && ((IsNeo4j && Major >= 5) || (IsMemgraph && RelationshipPropertyFeatures.Index));
-            if (!supportedNode && !supportedRelationship)
-                throw new NotSupportedException("Recoverable batched conversion schema handling supports Memgraph node or indexed relationship properties and Neo4j 5+ node or relationship properties.");
+            if (!neo4j4Node && !supportedNode && !supportedRelationship)
+                throw new NotSupportedException("Recoverable batched conversion schema handling supports Neo4j 4 node properties only when no applicable schema exists, Neo4j 5+ node or relationship properties, and Memgraph node or indexed relationship properties.");
         }
 
         private void RunBatchedPropertyValues(Property property, Func<object, object?> convert, string signature, int batchSize)
@@ -1027,6 +1030,8 @@ After:
                 upgradeLock.StartConversion(progress.OperationKey, identity.Version, identity.Fingerprint, signature);
                 phase = "Phase1";
             }
+            if (IsNeo4j && Major == 4 && phase == "Phase1")
+                new SchemaInfo_Neo4jV4(DatastoreModel, initialize: false).PersistEmptySchemaConversionIntent(property, upgradeLock, progress.OperationKey, identity.Version, signature);
             if (phase == "Phase1")
             {
                 RunConversionCopyPhase(property, progress.TemporaryProperty, convert, batchSize);
@@ -1036,7 +1041,7 @@ After:
                     var schema = new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false);
                     schema.RemoveAdoptedConversionSchema(property, upgradeLock, progress.OperationKey, identity.Version, signature);
                 }
-                else
+                else if (Major >= 5)
                 {
                     var schema = new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false);
                     schema.RemoveAdoptedConversionIndexes(property, upgradeLock, progress.OperationKey, identity.Version, signature);
