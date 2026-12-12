@@ -1,0 +1,69 @@
+# Batched refactor cleanup and remaining work
+
+Discussion draft: cleanup and a working first version come before broader improvements. Version 2 has not been released or installed by others, so do not add backward-compatibility code for its experimental database formats. When a format change breaks existing development or test databases, mention the breaking change and ask the user to delete and recreate the affected databases. This draft proposes a limited first implementation, not a claim that every provider and operation is supported.
+
+## Cleanup work
+
+- [ ] **Separate idempotent batched execution and recovery (`BatchedAttribute` and `IdempotentBatchRecovery`) from schema inspection and reconciliation (`SchemaInfo`).**
+  Functional value: `SchemaInfo` remains responsible for understanding and reconciling database schema, while a separate recovery concept decides how interrupted refactor actions resume. This prevents schema handling from becoming coupled to a particular conversion protocol.
+
+- [ ] **Implement `IdempotentBatchRecovery` to register each batched script and operation, persist their identities and progress, validate their order and phase on replay, and reconcile completed progress after the script version commits.**
+  Functional value: an interrupted batch can resume without silently accepting changed, missing or reordered work, and completed progress is cleared only when the committed version confirms it is safe.
+
+- [ ] **Move conversion progress and replay-manifest interpretation out of `UpgradeLock`; retain lock acquisition, renewal and ownership-checked transactions that read and write progress on `BP41DbUpgradeLock`.**
+  Functional value: independently committed batches retain durable progress without conflicting with the script's version transaction, while lock management and refactor recovery have distinct responsibilities.
+
+- [ ] **Remove provider-specific conversion schema-intent formats and their lock-node serialization and validation; use schema inspection to drop interfering definitions and `ApplyConstraints` to reconcile the model after script commit.**
+  Functional value: conversions do not maintain a second representation of the schema that the model already describes. Model-defined constraints and indexes removed for a conversion are restored by normal reconciliation rather than a separate intent format.
+
+- [ ] **Remove compatibility branches for obsolete experimental recovery formats; communicate the breaking change and ask the user to delete and recreate affected development or test databases.**
+  Functional value: the new recovery code stays free of unreleased compatibility machinery, and the user knows existing experimental data may need to be discarded.
+
+- [ ] **Rewire script execution and progress handling while preserving transactional data migrations, model reconstruction, short-lived statement guards and uncertain-commit handling.**
+  Functional value: simplifying batching does not undo existing behavior or let callbacks inherit authorization to issue batched statements.
+
+## Missing work: first working version
+
+- [ ] **Define and implement recovery transitions for committed copy pages, uniqueness checks, schema drops, promotion pages and `Done`, including replay after partial work and progress reconciliation after version commit.**
+  Functional value: an interrupted supported conversion can resume without reconverting values or applying constraints to partially converted data; already-dropped schema is handled on retry.
+
+- [ ] **Update `DatastoreModel` to clear Memgraph schema before a new batched schema script and restore model schema through reconciliation; preserve the `BP41DbUpgradeLock` constraint and exclude model-only and already-applied scripts.**
+  Functional value: the batched path uses Memgraph's existing clear-and-reconcile approach without making reconstruction destructive.
+
+- [ ] **Define the initially supported batched operations and provider cases; enable `[Batched]` discovery and `IDatastoreUnitTesting` injection, and reject unsupported operations or providers before their database changes.**
+  Functional value: the feature is accessible for supported work without requiring every refactor operation or database version to be finished first. Model-only and already-applied scripts still reconstruct the model without repeating database work.
+
+- [ ] **Connect the supported node and relationship conversion paths to ID-paged copy and promotion, retaining uniqueness and relationship-scope checks where applicable.**
+  Functional value: supported storage-policy and CLR-type conversions can run in independently committed batches and resume after interruption. Cases not yet supported remain explicitly rejected rather than silently treated as safe.
+
+- [ ] **Build the affected projects and run focused tests for successful public batched execution, an interrupted conversion and retry, version commit, schema restoration, and rejection of changed or unsupported work.**
+  Functional value: the first working path is demonstrated end to end without waiting for the full provider and framework matrix. Run database fixtures sequentially; if a required database is unavailable, ask the developer to start it.
+
+- [ ] **Update `README.md`, `ARCHITECTURE.md` and `ROADMAP.md` with the supported first-version scope and upgrade operating requirements.**
+  Functional value: developers know what works and what is not yet supported. Operators are told to stop traffic and outstanding work, take a verified backup, and treat lock expiry or takeover as non-fencing; direct driver access and external effects remain script-author responsibilities.
+
+## Future improvements
+
+- [ ] **Extend and test batched operations beyond the initial supported set, including deciding whether to support property rename.**
+  Functional value: more model changes can use independently committed, restartable batches instead of requiring ordinary scripts or remaining unsupported.
+
+- [ ] **Expand node and relationship conversion coverage across scalar, list and dictionary values, model-wide and property-level storage-policy changes, and CLR-type conversions on supported providers.**
+  Functional value: additional conversion scenarios can benefit from batching without assuming that unverified cases already work.
+
+- [ ] **Choose the Neo4j 4 batching support scope and implement and live-test the selected node, relationship and schema cases.**
+  Functional value: Neo4j 4 support becomes a deliberate, verified capability; until then, unsupported cases are rejected before conversion batches start.
+
+- [ ] **Add provider-backed failure-injection tests for partial schema drops, partial promotion, lost commit acknowledgement, progress cleanup and reconciliation, including changed or missing operation identities.**
+  Functional value: recovery confidence extends beyond the first successful interruption-and-retry scenario to less common failure boundaries.
+
+- [ ] **Expand ordinary schema and `[DataMigration]` tests for prior-write visibility, rollback, mutation and statement guards, version ordering, and model-only/already-applied reconstruction on both providers.**
+  Functional value: broader regression coverage verifies that transactional and reconstruction behavior continues to work across provider-specific boundaries.
+
+- [ ] **Test custom storage conversions through functional-ID generation, generated and dynamic keys, identity-map lookup, query parameters/results, and conversion registration, replacement and removal with schema reconciliation.**
+  Functional value: converted keys and values are verified across more persistence, query and representation-change paths.
+
+- [ ] **Write the v1 migration recipe using `Refactor.UseV1Conversions()` in the first script and add live Neo4j and Memgraph tests against data using the v1 representations.**
+  Functional value: existing v1 databases can migrate without silently changing their established stored representations; this is separate from compatibility with unreleased version 2 recovery metadata.
+
+- [ ] **Run the broader blocking/async, framework and provider test matrix and add coverage for remaining schema and recovery cases.**
+  Functional value: support claims can be expanded based on verified combinations. Continue running database fixtures sequentially.

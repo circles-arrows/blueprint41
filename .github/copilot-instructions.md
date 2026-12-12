@@ -6,6 +6,10 @@ All AI work in this repository (reading, searching, reasoning, editing, building
 
 Everything outside `Version 2` (for example `Blueprint41`, `Blueprint41.Async`, `Blueprint41.Sync`, `Blueprint41.Neo4jDriver.*`, `Blueprint41.Modeller*`, `Datastore`, `Laboratory`, the root `README.md` and `Blueprint41.sln`) is the legacy version 1 code base. Do not read it for context, do not copy patterns from it and do not modify it, unless the developer explicitly asks for it.
 
+## Version 2 backward compatibility & defensive programming
+
+Version 2 has not been released. For now, changes do not need to preserve compatibility with existing databases managed by Blueprint41 version 2. Eventually, Blueprint41 version 2 must be able to work with databases currently managed by Blueprint41 version 1.
+
 ## Project documentation
 
 Before making non-trivial changes, read:

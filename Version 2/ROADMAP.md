@@ -117,6 +117,10 @@ Expand unit tests for both Blocking and Async flavors and both Neo4j and Memgrap
 
 ## 🟢 Nice to have
 
+### Composite indexes and constraints
+
+Add model support for defining indexes and uniqueness or key constraints over multiple properties, and extend schema inspection, reconciliation and refactoring to handle those definitions. Decide the API and verify supported combinations, database versions and editions before implementing each provider path. Current reconciliation compares single-property definitions; it does not reconstruct composite definitions. Neo4j 4.4 supports composite indexes and node uniqueness and node-key constraints; current Memgraph documentation also describes composite indexes and multi-property uniqueness constraints. Capability and edition differences still need verification against the versions Blueprint41 supports.
+
 ### Type-safe queries in sessions
 
 **Goal:** allow type-safe Cypher queries to be constructed, compiled and executed in a blocking or async `Session` without requiring an ambient `Transaction`. Keep the existing transaction behavior, including OGM entity mapping and transaction lifecycle events.
