@@ -856,6 +856,8 @@ namespace Blueprint41
 
             if (from == to)
                 throw new NotSupportedException("The property is already of this type.");
+            if (skipConversionLogic && Parent.Parent.IsRunningBatchedUpgradeScript && Parent.Parent.Parser.ShouldExecute)
+                throw new NotSupportedException("Skipping conversion logic is not supported in a new batched schema script because the model change has no replayable operation.");
 
             if (!skipConversionLogic)
             {

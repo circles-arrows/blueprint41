@@ -6,6 +6,8 @@ using Blueprint41.Blocking;
 using Blueprint41.Core;
 using Blueprint41.Events;
 using Blueprint41.Persistence;
+using Blueprint41.Refactoring;
+using Blueprint41.Refactoring.Templates;
 using NUnit.Framework;
 
 namespace Blueprint41.UnitTest.Tests
@@ -124,6 +126,8 @@ namespace Blueprint41.UnitTest.Tests
             string childLabel = "BP41Child" + suffix;
             Entity parent = model.Entities.New(parentLabel).Abstract();
             Entity child = model.Entities.New(childLabel, parent);
+            var templates = (RefactorTemplates)typeof(PersistenceProvider).GetProperty("Templates", PrivateInstance)!.GetValue(model.PersistenceProvider)!;
+            SetLabelBase labelTemplate = templates.SetLabel(template => { template.Caller = child; template.Label = parentLabel; });
             object parser = typeof(DatastoreModel).GetProperty("Parser", PrivateInstance)!.GetValue(model)!;
             FieldInfo hasScript = parser.GetType().GetField("hasScript", PrivateInstance)!;
             using DriverSession session = Session(model);
@@ -148,7 +152,7 @@ namespace Blueprint41.UnitTest.Tests
                 BatchedState.SetValue(model, true);
                 TransactionBase.RequireMatchingOnBeginHandlers = false;
                 TransactionBase.OnBegin += onBegin;
-                child.Refactor.ApplyLabels();
+                typeof(SetLabelBase).GetMethod("RunReplayable", PrivateInstance)!.Invoke(labelTemplate, null);
                 Assert.That(rejected, Is.GreaterThan(0));
                 Assert.That(rejectedOnCommit, Is.GreaterThan(0));
                 Assert.That(session.Run($"MATCH (n:{childLabel}:{parentLabel}) RETURN count(n) AS Count").First()["Count"].As<long>(), Is.EqualTo(1));
@@ -164,36 +168,5 @@ namespace Blueprint41.UnitTest.Tests
             }
         }
 
-#if NEO4J
-        [Test]
-        public void UnsupportedCompositeSchemaIsNotDroppedInSimulatedMode()
-        {
-            LiveModel model = Connect();
-            if (model.PersistenceProvider.Major < 5)
-                Assert.Ignore("The composite-index fixture requires Neo4j 5 or later.");
-            string suffix = Guid.NewGuid().ToString("N");
-            string label = "BP41SchemaReplay" + suffix;
-            string index = "bp41_schema_replay_" + suffix;
-            Property property = model.Entities.New(label).AddProperty("Value", typeof(string)).Properties["Value"];
-            using DriverSession session = Session(model);
-            try
-            {
-                session.Run($"CREATE INDEX `{index}` FOR (n:{label}) ON (n.Value, n.Other)").Consume();
-                Type schemaType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo", true)!;
-#pragma warning disable SYSLIB0050
-                object schema = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(schemaType);
-#pragma warning restore SYSLIB0050
-                BatchedState.SetValue(model, true);
-                Assert.Throws<NotSupportedException>(() => Invoke(schema, "RemoveConversionConstraints", property));
-                var parameters = new Dictionary<string, object?> { ["name"] = index };
-                Assert.That(session.Run("SHOW INDEXES YIELD name WHERE name = $name RETURN count(*) AS Count", parameters).First()["Count"].As<long>(), Is.EqualTo(1));
-            }
-            finally
-            {
-                BatchedState.SetValue(model, false);
-                session.Run($"DROP INDEX `{index}` IF EXISTS").Consume();
-            }
-        }
-#endif
     }
 }

@@ -746,7 +746,32 @@ namespace Blueprint41
                     template.Label = baseClass.Label.Name;
                 });
                 if (Parent.IsRunningBatchedUpgradeScript)
-                    labelTemplate.RunReplayable();
+                {
+                    UpgradeLock upgradeLock = UpgradeLock.CurrentFor(Parent)
+                        ?? throw new InvalidOperationException("Batched label application requires the owning model's active upgrade lock.");
+                    DatastoreModel.UpgradeScript script = Parent.CurrentUpgradeScript
+                        ?? throw new InvalidOperationException("Batched label application requires an active upgrade script identity.");
+                    var scriptIdentity = Parent.PersistenceProvider.GetConversionScriptIdentity(script);
+                    string sourceLabel = Label.Name;
+                    string targetLabel = baseClass.Label.Name;
+                    string signature = "apply-label-v1:" + sourceLabel.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + sourceLabel +
+                        targetLabel.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + targetLabel;
+                    var progress = upgradeLock.Recovery.GetConversionProgress(scriptIdentity.Version, scriptIdentity.Fingerprint, signature);
+                    string? phase = progress.Phase;
+                    if (progress.IsNew)
+                    {
+                        upgradeLock.Recovery.StartConversion(progress.OperationKey, scriptIdentity.Version, scriptIdentity.Fingerprint, signature);
+                        phase = "Phase1";
+                    }
+                    if (phase == "Phase1")
+                    {
+                        labelTemplate.RunReplayable();
+                        upgradeLock.Recovery.SetConversionPhase(progress.OperationKey, scriptIdentity.Version, signature, "Phase2");
+                        phase = "Phase2";
+                    }
+                    if (phase == "Phase2")
+                        upgradeLock.Recovery.SetConversionPhase(progress.OperationKey, scriptIdentity.Version, signature, "Done");
+                }
                 else
                     labelTemplate.RunBatched();
             }

@@ -147,13 +147,14 @@ namespace Blueprint41.UnitTest.Tests
                 session.Run("CALL db.awaitIndexes(60)").Consume();
                 lockType.GetMethod("Acquire", flags)!.Invoke(upgradeLock, null);
                 owner = (string)lockType.GetField("owner", flags)!.GetValue(upgradeLock)!;
-                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(upgradeLock, new object[] { "1.2.3", "fingerprint", "signature" })!;
-                lockType.GetMethod("StartConversion", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
+                object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
+                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
+                recovery.GetType().GetMethod("StartConversion", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
                 MethodInfo getSchema = typeof(DatastoreModel).GetMethod("GetSchemaInfo", flags)!;
                 object schema = getSchema.Invoke(model, null)!;
                 MethodInfo remove = schema.GetType().GetMethod("RemoveAdoptedConversionIndexes", flags)!;
                 batched.SetValue(model, true);
-                var arguments = new object[] { property, upgradeLock, progress.OperationKey, "1.2.3", "signature" };
+                var arguments = new object[] { property, upgradeLock };
                 var rejected = Assert.Throws<TargetInvocationException>(() => remove.Invoke(schema, arguments));
                 Assert.That(rejected!.InnerException, Is.TypeOf<NotSupportedException>());
                 Assert.That(CountIndexes(session, firstIndex, secondIndex, external), Is.EqualTo(3));
@@ -180,18 +181,15 @@ namespace Blueprint41.UnitTest.Tests
                 Assert.That(CountIndexes(session, firstIndex, secondIndex), Is.EqualTo(2));
                 session.Run($"DROP CONSTRAINT `{externalConstraint}`").Consume();
 
+                MethodInfo preflight = schema.GetType().GetMethod("PreflightAdoptedConversionIndexes", flags)!;
+                var promotionArguments = new object[] { property, upgradeLock, true };
+                var promotionError = Assert.Throws<TargetInvocationException>(() => preflight.Invoke(schema, promotionArguments));
+                Assert.That(promotionError!.InnerException, Is.TypeOf<InvalidOperationException>());
                 if (interrupted)
-                {
-                    string[] labels = new[] { root, child }.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-                    string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-                    string modelPlan = string.Join(",", labels.Select(Encode)) + ":" + Encode("Value");
-                    string[] names = new[] { firstIndex, secondIndex }.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-                    string plan = "v1:" + Encode("indexes-v1\n" + modelPlan + "\n" + string.Join(",", names.Select(Encode)));
-                    lockType.GetMethod("GetOrStartConversionSchemaIntent", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, "1.2.3", "signature", plan });
                     session.Run($"DROP INDEX `{firstIndex}`").Consume();
-                }
                 remove.Invoke(schema, arguments);
                 Assert.That(CountIndexes(session, firstIndex, secondIndex), Is.EqualTo(0));
+                Assert.DoesNotThrow(() => preflight.Invoke(schema, promotionArguments));
                 remove.Invoke(schema, arguments);
                 Assert.That(CountIndexes(session, firstIndex, secondIndex), Is.EqualTo(0));
                 batched.SetValue(model, false);
@@ -263,12 +261,13 @@ namespace Blueprint41.UnitTest.Tests
                 session.Run("CALL db.awaitIndexes(60)").Consume();
                 lockType.GetMethod("Acquire", flags)!.Invoke(upgradeLock, null);
                 owner = (string)lockType.GetField("owner", flags)!.GetValue(upgradeLock)!;
-                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(upgradeLock, new object[] { "1.2.3", "fingerprint", "signature" })!;
-                lockType.GetMethod("StartConversion", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
+                object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
+                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
+                recovery.GetType().GetMethod("StartConversion", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
                 MethodInfo getSchema = typeof(DatastoreModel).GetMethod("GetSchemaInfo", flags)!;
                 object schema = getSchema.Invoke(model, null)!;
                 MethodInfo remove = schema.GetType().GetMethod("RemoveAdoptedConversionIndexes", flags)!;
-                var args = new object[] { property, upgradeLock, progress.OperationKey, "1.2.3", "signature" };
+                var args = new object[] { property, upgradeLock };
                 batched.SetValue(model, true);
                 var error = Assert.Throws<TargetInvocationException>(() => remove.Invoke(schema, args));
                 Assert.That(error!.InnerException, Is.TypeOf<NotSupportedException>());
@@ -283,11 +282,6 @@ namespace Blueprint41.UnitTest.Tests
                 session.Run($"DROP CONSTRAINT `{composite}`").Consume();
                 session.Run($"CREATE CONSTRAINT `{second}` FOR (n:{child}) REQUIRE n.Value {clause}").Consume();
                 session.Run("CALL db.awaitIndexes(60)").Consume();
-                string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-                string labels = string.Join(",", new[] { root, child }.OrderBy(value => value, StringComparer.Ordinal).Select(Encode));
-                string entries = string.Join(",", new[] { "C:" + first, "C:" + second }.OrderBy(value => value, StringComparer.Ordinal).Select(Encode));
-                string intent = "v1:" + Encode("schema-v2\n" + labels + ":" + Encode("Value") + "\n" + entries + "\n" + entries);
-                lockType.GetMethod("GetOrStartConversionSchemaIntent", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, "1.2.3", "signature", intent });
                 session.Run($"DROP CONSTRAINT `{first}`").Consume();
                 remove.Invoke(schema, args);
                 remove.Invoke(schema, args);

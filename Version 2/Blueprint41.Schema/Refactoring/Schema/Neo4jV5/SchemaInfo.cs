@@ -33,13 +33,13 @@ namespace Blueprint41.Refactoring.Schema
             }
         }
 
-        internal void RemoveAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature) =>
-            InspectAdoptedConversionIndexes(property, upgradeLock, operationKey, scriptIdentity, signature, preflightOnly: false);
+        internal void RemoveAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock) =>
+            InspectAdoptedConversionIndexes(property, upgradeLock, preflightOnly: false);
 
-        internal void PreflightAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string? operationKey = null, string? scriptIdentity = null, string? signature = null, bool validateIntent = false) =>
-            InspectAdoptedConversionIndexes(property, upgradeLock, operationKey ?? string.Empty, scriptIdentity ?? string.Empty, signature ?? string.Empty, preflightOnly: true, validateIntent: validateIntent);
+        internal void PreflightAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, bool requireEmpty = false) =>
+            InspectAdoptedConversionIndexes(property, upgradeLock, preflightOnly: true, requireEmpty: requireEmpty);
 
-        private void InspectAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature, bool preflightOnly, bool validateIntent = false)
+        private void InspectAdoptedConversionIndexes(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, bool preflightOnly, bool requireEmpty = false)
         {
             bool nodeProperty = property.Parent is Entity;
             bool relationshipProperty = property.Parent is Relationship;
@@ -77,12 +77,6 @@ namespace Blueprint41.Refactoring.Schema
                 }
             string[] expectedEntries = expected.OrderBy(value => value, StringComparer.Ordinal).ToArray();
             string entityType = nodeProperty ? "NODE" : "RELATIONSHIP";
-            string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-            string modelPlan = nodeProperty
-                ? string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name)
-                : entityType + ":" + string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
-            string expectedPlan = string.Join(",", expectedEntries.Select(Encode));
-            bool legacyIndexPlan = nodeProperty && property.IndexType == IndexType.Indexed && property.Nullable && !property.IsKey && features.Index;
             try
             {
                 using (DriverSession session = DatastoreModel.PersistenceProvider.Driver.Session(config =>
@@ -99,15 +93,10 @@ namespace Blueprint41.Refactoring.Schema
                     string[] current = ReadAdoptedConversionSchema(session, entityType, labels, constraintLabels, property.Name, expectedEntries);
                     if (preflightOnly)
                     {
-                        if (validateIntent)
-                            ValidateConversionSchemaReplay(upgradeLock.GetConversionSchemaIntent(operationKey, scriptIdentity, signature), modelPlan, expectedPlan, expectedEntries, current, legacyIndexPlan);
+                        if (requireEmpty && current.Length != 0)
+                            throw new InvalidOperationException("Conversion schema must remain absent during promotion.");
                         return;
                     }
-                    string payload = legacyIndexPlan
-                        ? "indexes-v1\n" + modelPlan + "\n" + string.Join(",", current.Select(entry => Encode(entry.Substring(2))))
-                        : (nodeProperty ? "schema-v2\n" : "schema-v3\n") + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
-                    string saved = upgradeLock.GetOrStartConversionSchemaIntent(operationKey, scriptIdentity, signature, "v1:" + Encode(payload));
-                    ValidateConversionSchemaReplay(saved, modelPlan, expectedPlan, expectedEntries, current, legacyIndexPlan);
                     foreach (string entry in current)
                     {
                         upgradeLock.Renew();
@@ -117,20 +106,6 @@ namespace Blueprint41.Refactoring.Schema
                 }
             }
             finally { DatastoreModel.InvalidateSchemaInfo(); }
-        }
-
-        private static void ValidateConversionSchemaReplay(string saved, string modelPlan, string expectedPlan, string[] expectedEntries, string[] current, bool legacyIndexPlan)
-        {
-            string[] parts = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3))).Split('\n');
-            string[] authorized;
-            if (legacyIndexPlan && parts.Length == 3 && parts[0] == "indexes-v1" && parts[1] == modelPlan)
-                authorized = parts[2].Length == 0 ? Array.Empty<string>() : parts[2].Split(',').Select(item => "I:" + Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
-            else if (parts.Length == 4 && (parts[0] == "schema-v2" || parts[0] == "schema-v3") && parts[1] == modelPlan && parts[2] == expectedPlan)
-                authorized = parts[3].Length == 0 ? Array.Empty<string>() : parts[3].Split(',').Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
-            else
-                throw new InvalidOperationException("Persisted conversion schema intent does not match the current model.");
-            if (authorized.Any(entry => !expectedEntries.Contains(entry, StringComparer.Ordinal)) || current.Any(entry => !authorized.Contains(entry, StringComparer.Ordinal)))
-                throw new InvalidOperationException("Conversion schema differs from the preflighted drop intent.");
         }
 
         private static string[] GetConversionConstraintRelationshipTypes(DriverSession session, string[] types, string propertyName)

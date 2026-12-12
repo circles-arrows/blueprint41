@@ -30,12 +30,14 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             object script = typeof(DatastoreModel).GetProperty("CurrentUpgradeScript", flags)!.GetValue(model)!;
             var identity = ((string Version, string Fingerprint))typeof(PersistenceProvider).GetMethod("GetConversionScriptIdentity", flags)!.Invoke(model.PersistenceProvider, new[] { script })!;
             const string signature = "replay-test-operation";
-            var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(upgradeLock, new object[] { identity.Version, identity.Fingerprint, signature })!;
+            object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
+            Type recoveryType = recovery.GetType();
+            var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recoveryType.GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { identity.Version, identity.Fingerprint, signature })!;
             if (progress.IsNew)
             {
-                lockType.GetMethod("StartConversion", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, identity.Version, identity.Fingerprint, signature });
-                lockType.GetMethod("SetConversionPhase", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, identity.Version, signature, "Phase2" });
-                lockType.GetMethod("SetConversionPhase", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, identity.Version, signature, "Done" });
+                recoveryType.GetMethod("StartConversion", flags)!.Invoke(recovery, new object[] { progress.OperationKey, identity.Version, identity.Fingerprint, signature });
+                recoveryType.GetMethod("SetConversionPhase", flags)!.Invoke(recovery, new object[] { progress.OperationKey, identity.Version, signature, "Phase2" });
+                recoveryType.GetMethod("SetConversionPhase", flags)!.Invoke(recovery, new object[] { progress.OperationKey, identity.Version, signature, "Done" });
             }
             if (failAfterConversionProgress)
                 throw new InvalidOperationException("Failure after completed conversion progress");
@@ -105,8 +107,9 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             var renewal = Assert.Throws<System.Reflection.TargetInvocationException>(() => lockType.GetMethod("Renew", flags)!.Invoke(upgradeLock, null));
             Assert.That(renewal!.InnerException!.Message, Does.Contain("outcome is uncertain"));
 
+            object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
             var progress = Assert.Throws<System.Reflection.TargetInvocationException>(() =>
-                lockType.GetMethod("BeginBatchedScript", flags)!.Invoke(upgradeLock, new object[] { "1.2.3", "fingerprint" }));
+                recovery.GetType().GetMethod("BeginBatchedScript", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint" }));
             Assert.That(progress!.InnerException!.Message, Does.Contain("outcome is uncertain"));
         }
 

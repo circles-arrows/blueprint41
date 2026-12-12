@@ -724,10 +724,12 @@ After:
                 type.GetGenericArguments().Any(argument => UsesModelType(argument, modelType));
         }
 
-        private void PreflightBatchedStorageConversions(IEnumerable<Property> properties, StorageConversion? oldConversion, StorageConversion? newConversion)
+        private void PreflightBatchedStorageConversions(IReadOnlyCollection<Property> properties, StorageConversion? oldConversion, StorageConversion? newConversion)
         {
             if (!DatastoreModel.IsRunningBatchedUpgradeScript || !DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
                 return;
+            if (properties.Count == 0)
+                throw new NotSupportedException("A batched model-wide storage conversion must affect at least one property so its operation is replayable.");
 
             foreach (Property property in properties)
             {
@@ -742,18 +744,16 @@ After:
                 PreflightBatchedConversionSchema(property, upgradeLock);
         }
 
-        private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock, string? operationKey = null, string? scriptIdentity = null, string? signature = null, bool validateIntent = false)
+        private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock, bool requireEmpty = false)
         {
             if (property.Parent is Relationship relationship)
                 PreflightUniqueRelationshipScope(property, relationship);
-            if (validateIntent && (operationKey is null || scriptIdentity is null || signature is null))
-                throw new InvalidOperationException("Phase2 schema validation requires the active conversion identity.");
             if (IsMemgraph)
-                new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
+                new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock, requireEmpty);
             else if (Major >= 5)
-                new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
+                new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock, requireEmpty);
             else
-                new SchemaInfo_Neo4jV4(DatastoreModel, initialize: false).PreflightEmptySchemaConversion(property, upgradeLock, operationKey, scriptIdentity, signature, validateIntent);
+                new SchemaInfo_Neo4jV4(DatastoreModel, initialize: false).PreflightEmptySchemaConversion(property, upgradeLock);
         }
 
         private void PreflightUniqueRelationshipScope(Property property, Relationship relationship)
@@ -1020,18 +1020,16 @@ After:
             UpgradeLock upgradeLock = UpgradeLock.CurrentFor(DatastoreModel)
                 ?? throw new InvalidOperationException("Batched conversion requires the owning model's active upgrade lock.");
             var identity = GetCurrentConversionScriptIdentity();
-            var progress = upgradeLock.GetConversionProgress(identity.Version, identity.Fingerprint, signature);
+            var progress = upgradeLock.Recovery.GetConversionProgress(identity.Version, identity.Fingerprint, signature);
             string? phase = progress.Phase;
-            PreflightBatchedConversionSchema(property, upgradeLock, progress.OperationKey, identity.Version, signature, phase == "Phase2");
+            PreflightBatchedConversionSchema(property, upgradeLock, phase == "Phase2");
             if (progress.IsNew)
             {
                 if (HasTemporaryProperty(property, progress.TemporaryProperty))
                     throw new InvalidOperationException("The batched conversion temporary property already exists.");
-                upgradeLock.StartConversion(progress.OperationKey, identity.Version, identity.Fingerprint, signature);
+                upgradeLock.Recovery.StartConversion(progress.OperationKey, identity.Version, identity.Fingerprint, signature);
                 phase = "Phase1";
             }
-            if (IsNeo4j && Major == 4 && phase == "Phase1")
-                new SchemaInfo_Neo4jV4(DatastoreModel, initialize: false).PersistEmptySchemaConversionIntent(property, upgradeLock, progress.OperationKey, identity.Version, signature);
             if (phase == "Phase1")
             {
                 RunConversionCopyPhase(property, progress.TemporaryProperty, convert, batchSize);
@@ -1039,20 +1037,20 @@ After:
                 if (IsMemgraph)
                 {
                     var schema = new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false);
-                    schema.RemoveAdoptedConversionSchema(property, upgradeLock, progress.OperationKey, identity.Version, signature);
+                    schema.RemoveAdoptedConversionSchema(property, upgradeLock);
                 }
                 else if (Major >= 5)
                 {
                     var schema = new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false);
-                    schema.RemoveAdoptedConversionIndexes(property, upgradeLock, progress.OperationKey, identity.Version, signature);
+                    schema.RemoveAdoptedConversionIndexes(property, upgradeLock);
                 }
-                upgradeLock.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Phase2");
+                upgradeLock.Recovery.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Phase2");
                 phase = "Phase2";
             }
             if (phase == "Phase2")
             {
                 RunConversionPromotionPhase(property, progress.TemporaryProperty, batchSize);
-                upgradeLock.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Done");
+                upgradeLock.Recovery.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Done");
             }
         }
 

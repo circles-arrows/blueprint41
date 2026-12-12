@@ -31,21 +31,13 @@ namespace Blueprint41.Refactoring.Schema
             }
         }
 
-        internal void PreflightEmptySchemaConversion(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string? operationKey, string? scriptIdentity, string? signature, bool validateIntent) =>
-            InspectEmptySchemaConversion(property, upgradeLock, operationKey, scriptIdentity, signature, persistIntent: false, validateIntent: validateIntent);
-
-        internal void PersistEmptySchemaConversionIntent(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature) =>
-            InspectEmptySchemaConversion(property, upgradeLock, operationKey, scriptIdentity, signature, persistIntent: true, validateIntent: false);
-
-        private void InspectEmptySchemaConversion(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string? operationKey, string? scriptIdentity, string? signature, bool persistIntent, bool validateIntent)
+        internal void PreflightEmptySchemaConversion(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock)
         {
             var provider = DatastoreModel.PersistenceProvider;
             if (!provider.IsNeo4j || provider.Major != 4 || property.Parent is not Entity || property.SystemReturnType is null)
                 throw new NotSupportedException("Neo4j 4 batched conversion is supported only for node properties with no applicable indexes or constraints.");
             if (!ReferenceEquals(property.Parent.Parent, DatastoreModel) || !ReferenceEquals(Blueprint41.Refactoring.UpgradeLock.CurrentFor(DatastoreModel), upgradeLock))
                 throw new InvalidOperationException("Recoverable schema checks require the owning model and active upgrade lock.");
-            if ((operationKey is null) != (scriptIdentity is null) || (operationKey is null) != (signature is null) || (validateIntent && operationKey is null))
-                throw new InvalidOperationException("Conversion schema intent requires the active operation identity.");
 
             IEntity[] entities = property.Parent.GetSubclassesOrSelf().Where(entity => !entity.IsVirtual).ToArray();
             if (entities.Any(entity => entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name && ReferenceEquals(item, property)) != 1 ||
@@ -59,26 +51,6 @@ namespace Blueprint41.Refactoring.Schema
                 suffixes.Any(suffix => !IsBareSchemaIdentifier(label + "_" + property.Name + "_" + suffix))))
                 throw new NotSupportedException("The model's schema identifiers cannot be safely recreated by ordinary Neo4j 4 reconciliation.");
 
-            var expected = new List<string>();
-            foreach (IEntity entity in entities)
-                foreach (var command in ComputeCommands(entity, property.IndexType, property.Nullable, property.IsKey, Array.Empty<ConstraintInfo>(), Array.Empty<IndexInfo>()))
-                {
-                    string? entry = command.Item1 switch
-                    {
-                        ApplyConstraintAction.CreateIndex when provider.NodePropertyFeatures.Index => "I:" + entity.Neo4jName + "_" + property.Name + "_RangeIndex",
-                        ApplyConstraintAction.CreateUniqueConstraint when provider.NodePropertyFeatures.Unique => "C:" + entity.Neo4jName + "_" + property.Name + "_UniqueConstraint",
-                        ApplyConstraintAction.CreateExistsConstraint when provider.NodePropertyFeatures.Exists => "C:" + entity.Neo4jName + "_" + property.Name + "_ExistsConstraint",
-                        _ => null
-                    };
-                    if (entry is not null)
-                        expected.Add(entry);
-                }
-            string[] expectedEntries = expected.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-            string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-            string modelPlan = string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
-            string expectedPlan = string.Join(",", expectedEntries.Select(Encode));
-
-            string[] present;
             using (DriverSession session = provider.Driver.Session(config =>
             {
                 if (provider.Database is not null)
@@ -101,29 +73,7 @@ namespace Blueprint41.Refactoring.Schema
                 if (constraints.Any(item => item.EntityType == "NODE" && HasApplicableSchema(item.Entity, item.Field)) ||
                     indexes.Any(item => item.EntityType == "NODE" && HasApplicableSchema(item.Entity, item.Field)))
                     throw new NotSupportedException("Neo4j 4 batched conversion requires no applicable node indexes or constraints; manual recovery handling is not available for this schema.");
-                present = Array.Empty<string>();
             }
-
-            if (validateIntent)
-            {
-                string saved = upgradeLock.GetConversionSchemaIntent(operationKey!, scriptIdentity!, signature!);
-                ValidateEmptySchemaReplay(saved, modelPlan, expectedPlan, present);
-            }
-            if (persistIntent)
-            {
-                string payload = "schema-v4-empty\n" + modelPlan + "\n" + expectedPlan + "\n";
-                string proposed = "v1:" + Encode(payload);
-                string saved = upgradeLock.GetOrStartConversionSchemaIntent(operationKey!, scriptIdentity!, signature!, proposed);
-                ValidateEmptySchemaReplay(saved, modelPlan, expectedPlan, present);
-            }
-        }
-
-        private static void ValidateEmptySchemaReplay(string saved, string modelPlan, string expectedPlan, string[] present)
-        {
-            string payload = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3)));
-            string expected = "schema-v4-empty\n" + modelPlan + "\n" + expectedPlan + "\n";
-            if (!string.Equals(payload, expected, StringComparison.Ordinal) || present.Length != 0)
-                throw new InvalidOperationException("Neo4j 4 conversion schema differs from the persisted empty-schema intent.");
         }
 
         private static bool MayAffectNodePropertyIndex(IReadOnlyDictionary<string, object> record, string[] labels, string propertyName)

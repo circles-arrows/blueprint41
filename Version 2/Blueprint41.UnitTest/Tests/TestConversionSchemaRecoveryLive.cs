@@ -64,36 +64,6 @@ namespace Blueprint41.UnitTest.Tests
             }
         }
 
-        [Test]
-        public void CompositeAndCanonicalLookingExternalIndexesArePreserved()
-        {
-            LiveModel model = Connect();
-            string label = "BP41Recovery" + Guid.NewGuid().ToString("N");
-            string canonical = label + "_Value_RangeIndex";
-            string external = "bp41_external_" + Guid.NewGuid().ToString("N");
-            Property property = model.Entities.New(label).AddProperty("Value", typeof(string), true, IndexType.Indexed).Properties["Value"];
-            using DriverSession session = Session(model);
-            try
-            {
-                session.Run($"CREATE INDEX `{canonical}` FOR (n:{label}) ON (n.Value)").Consume();
-                session.Run($"CREATE INDEX `{external}` FOR (n:{label}) ON (n.Value, n.Other)").Consume();
-                Type schema = typeof(SchemaInfo);
-#pragma warning disable SYSLIB0050
-                object instance = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(schema);
-#pragma warning restore SYSLIB0050
-                MethodInfo remove = schema.GetMethod("RemoveConversionConstraints", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var error = Assert.Throws<TargetInvocationException>(() => remove.Invoke(instance, new object[] { property }));
-                Assert.That(error!.InnerException, Is.TypeOf<NotSupportedException>());
-                var parameters = new Dictionary<string, object?> { ["names"] = new[] { canonical, external } };
-                var rows = session.Run("SHOW INDEXES YIELD name WHERE name IN $names RETURN count(*) AS Count", parameters).ToList();
-                Assert.That(rows.Single()["Count"].As<long>(), Is.EqualTo(2));
-            }
-            finally
-            {
-                session.Run($"DROP INDEX `{external}` IF EXISTS").Consume();
-                session.Run($"DROP INDEX `{canonical}` IF EXISTS").Consume();
-            }
-        }
     }
 }
 #endif

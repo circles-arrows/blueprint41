@@ -14,13 +14,13 @@ namespace Blueprint41.Refactoring.Schema
         internal SchemaInfo_MemgraphV1(DatastoreModel model) : base(model) { }
         internal SchemaInfo_MemgraphV1(DatastoreModel model, bool initialize) : base(model, initialize) { }
 
-        internal void RemoveAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature) =>
-            InspectAdoptedConversionSchema(property, upgradeLock, operationKey, scriptIdentity, signature, preflightOnly: false);
+        internal void RemoveAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock) =>
+            InspectAdoptedConversionSchema(property, upgradeLock, preflightOnly: false);
 
-        internal void PreflightAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string? operationKey = null, string? scriptIdentity = null, string? signature = null, bool validateIntent = false) =>
-            InspectAdoptedConversionSchema(property, upgradeLock, operationKey ?? string.Empty, scriptIdentity ?? string.Empty, signature ?? string.Empty, preflightOnly: true, validateIntent: validateIntent);
+        internal void PreflightAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, bool requireEmpty = false) =>
+            InspectAdoptedConversionSchema(property, upgradeLock, preflightOnly: true, requireEmpty: requireEmpty);
 
-        private void InspectAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, string operationKey, string scriptIdentity, string signature, bool preflightOnly, bool validateIntent = false)
+        private void InspectAdoptedConversionSchema(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock, bool preflightOnly, bool requireEmpty = false)
         {
             try
             {
@@ -56,12 +56,6 @@ namespace Blueprint41.Refactoring.Schema
                         if (kind is not null) expected.Add(kind + entity.Neo4jName);
                     }
                 string[] expectedEntries = expected.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-                string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-                string modelPlan = relationshipProperty
-                    ? "RELATIONSHIP:" + string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name)
-                    : string.Join(",", labels.Select(Encode)) + ":" + Encode(property.Name);
-                string format = relationshipProperty ? "memgraph-v2" : "memgraph-v1";
-                string expectedPlan = string.Join(",", expectedEntries.Select(Encode));
                 using (DriverSession session = DatastoreModel.PersistenceProvider.Driver.Session(config =>
                 {
                     if (DatastoreModel.PersistenceProvider.Database is not null) config.WithDatabase(DatastoreModel.PersistenceProvider.Database);
@@ -80,13 +74,10 @@ namespace Blueprint41.Refactoring.Schema
                         labels, property.Name, expectedEntries, relationshipProperty);
                     if (preflightOnly)
                     {
-                        if (validateIntent)
-                            ValidateConversionSchemaReplay(upgradeLock.GetConversionSchemaIntent(operationKey, scriptIdentity, signature), modelPlan, expectedPlan, current);
+                        if (requireEmpty && current.Length != 0)
+                            throw new InvalidOperationException("Conversion schema must remain absent during promotion.");
                         return;
                     }
-                    string payload = format + "\n" + modelPlan + "\n" + expectedPlan + "\n" + string.Join(",", current.Select(Encode));
-                    string saved = upgradeLock.GetOrStartConversionSchemaIntent(operationKey, scriptIdentity, signature, "v1:" + Encode(payload));
-                    ValidateConversionSchemaReplay(saved, modelPlan, expectedPlan, current);
                     foreach (string entry in current)
                     {
                         upgradeLock.Renew();
@@ -97,29 +88,13 @@ namespace Blueprint41.Refactoring.Schema
                             'I' => $"DROP INDEX ON :{label}({property.Name})",
                             'U' when !relationshipProperty => $"DROP CONSTRAINT ON (node:{label}) ASSERT node.{property.Name} IS UNIQUE",
                             'E' when !relationshipProperty => $"DROP CONSTRAINT ON (node:{label}) ASSERT EXISTS (node.{property.Name})",
-                            _ => throw new InvalidOperationException("Unknown schema intent entry.")
+                            _ => throw new InvalidOperationException("Unknown inspected schema entry.")
                         };
                         session.Run(query).Consume();
                     }
                 }
             }
             finally { DatastoreModel.InvalidateSchemaInfo(); }
-        }
-
-        private static void ValidateConversionSchemaReplay(string saved, string modelPlan, string expectedPlan, string[] current)
-        {
-            string[] parts = Encoding.UTF8.GetString(Convert.FromBase64String(saved.Substring(3))).Split('\n');
-            string expectedFormat = modelPlan.StartsWith("RELATIONSHIP:", StringComparison.Ordinal) ? "memgraph-v2" : "memgraph-v1";
-            if (parts.Length != 4 || parts[0] != expectedFormat || parts[1] != modelPlan || parts[2] != expectedPlan)
-                throw new InvalidOperationException("Persisted conversion schema intent does not match the current model.");
-            string[] expected = expectedPlan.Length == 0 ? Array.Empty<string>() : expectedPlan.Split(',')
-                .Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
-            string[] authorized = parts[3].Length == 0 ? Array.Empty<string>() : parts[3].Split(',')
-                .Select(item => Encoding.UTF8.GetString(Convert.FromBase64String(item))).ToArray();
-            if (authorized.Distinct(StringComparer.Ordinal).Count() != authorized.Length ||
-                authorized.Any(item => !expected.Contains(item, StringComparer.Ordinal)) ||
-                current.Any(item => !authorized.Contains(item, StringComparer.Ordinal)))
-                throw new InvalidOperationException("Conversion schema differs from the preflighted drop intent.");
         }
 
         private static string[] PreflightConversionSchema(IEnumerable<IReadOnlyDictionary<string, object>> indexes, IEnumerable<IReadOnlyDictionary<string, object>> constraints, string[] labels, string property, string[] expected, bool relationshipProperty = false)

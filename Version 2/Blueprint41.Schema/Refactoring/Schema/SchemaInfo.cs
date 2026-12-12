@@ -233,11 +233,6 @@ namespace Blueprint41.Refactoring.Schema
             }
         }
 
-        internal virtual void RemoveConversionConstraints(Property property)
-        {
-            throw new NotSupportedException($"Batched constraint removal for '{property.Parent.Name}.{property.Name}' is disabled: externally managed or composite schema cannot yet be safely restored after interruption.");
-        }
-
         protected virtual FunctionalIdInfo NewFunctionalIdInfo(IReadOnlyDictionary<string, object> rawRecord)                                               => new FunctionalIdInfo(rawRecord);
         protected virtual ConstraintInfo   NewConstraintInfo(IReadOnlyDictionary<string, object> rawRecord, PersistenceProvider persistenceProvider)   => new ConstraintInfo(rawRecord, persistenceProvider);
         protected virtual IndexInfo        NewIndexInfo(IReadOnlyDictionary<string, object> rawRecord, PersistenceProvider persistenceProvider)        => new IndexInfo(rawRecord, persistenceProvider);

@@ -10,7 +10,7 @@ namespace Blueprint41.UnitTest.Tests
     [TestFixture, NonParallelizable]
     internal class TestConversionReplayState
     {
-        private static readonly Type LockType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", true)!;
+        private static readonly Type RecoveryType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.IdempotentBatchRecovery", true)!;
         private const BindingFlags Flags = BindingFlags.Static | BindingFlags.NonPublic;
 
         private static void ScriptBody() { }
@@ -26,7 +26,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             try
             {
-                return LockType.GetMethod(method, Flags)!.Invoke(null, args);
+                return RecoveryType.GetMethod(method, Flags)!.Invoke(null, args);
             }
             catch (TargetInvocationException error) when (error.InnerException is not null)
             {
@@ -39,6 +39,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             var state = new Dictionary<string, object>
             {
+                ["conversionFormat"] = "v3",
                 ["conversionPrefix"] = "0123456789abcdef0123456789abcdef",
                 ["conversionVersion"] = "1.2.3",
                 ["conversionFingerprint"] = "script-body-A"
@@ -81,7 +82,7 @@ namespace Blueprint41.UnitTest.Tests
             if (phase != "Done")
                 Assert.Throws<InvalidOperationException>(() => Invoke("GetCommittedConversionProgress", state, 1L, 2L, 3L));
             else
-                Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 1L, 2L, 3L)!, Has.Count.EqualTo(7));
+                Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 1L, 2L, 3L)!, Has.Count.EqualTo(8));
         }
 
         [Test]
@@ -96,7 +97,7 @@ namespace Blueprint41.UnitTest.Tests
             Assert.Throws<InvalidOperationException>(() => Invoke("ValidateReplayManifest", state, "1.2.3", "script-body-A", 1));
             Assert.Throws<InvalidOperationException>(() => Invoke("ValidateReplayManifest", state, "1.2.3", "script-body-A", 0));
             Assert.Throws<InvalidOperationException>(() => Invoke("ValidateReplayManifest", state, "1.2.3", "script-body-B", 2));
-            Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 2L, 0L, 0L)!, Has.Count.EqualTo(10));
+            Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 2L, 0L, 0L)!, Has.Count.EqualTo(11));
             Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, null, null, null)!, Is.Empty);
             Assert.Throws<InvalidOperationException>(() => Invoke("GetCommittedConversionProgress", state, 1L, null, null));
             state.Remove("conversionCount");
@@ -110,7 +111,18 @@ namespace Blueprint41.UnitTest.Tests
             Assert.DoesNotThrow(() => Invoke("ValidateReplayManifest", state, "1.2.3", "script-body-A", 0));
             Assert.Throws<InvalidOperationException>(() => Invoke("ValidateReplayManifest", state, "1.2.3", "script-body-B", 0));
             Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 1L, 2L, 2L)!, Is.Empty);
-            Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 1L, 2L, 3L)!, Has.Count.EqualTo(3));
+            Assert.That((List<string>)Invoke("GetCommittedConversionProgress", state, 1L, 2L, 3L)!, Has.Count.EqualTo(4));
+        }
+
+        [Test]
+        public void UnsupportedOrMissingProgressFormatFailsClosed()
+        {
+            var state = Manifest("Done");
+            state.Remove("conversionFormat");
+            var missing = Assert.Throws<InvalidOperationException>(() => Invoke("GetCommittedConversionProgress", state, 1L, 2L, 3L));
+            Assert.That(missing!.Message, Does.Contain("Delete and recreate"));
+            state["conversionFormat"] = "v2";
+            Assert.Throws<InvalidOperationException>(() => Invoke("ValidateReplayScript", state, "1.2.3", "script-body-A"));
         }
 
         [Test]
@@ -122,21 +134,6 @@ namespace Blueprint41.UnitTest.Tests
             Assert.DoesNotThrow(() => Invoke("ValidatePhaseTransition", "Done", "Done"));
             Assert.Throws<InvalidOperationException>(() => Invoke("ValidatePhaseTransition", "Phase1", "Done"));
             Assert.Throws<InvalidOperationException>(() => Invoke("ValidatePhaseTransition", "Done", "Phase2"));
-        }
-
-        [Test]
-        public void ConversionConstraintRemovalFailsBeforeAnySchemaWork()
-        {
-            var model = new MockModel();
-            Property property = model.Entities.New("ReplayPerson").AddProperty("Name", typeof(string)).Properties["Name"];
-            Type schemaType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo", true)!;
-#pragma warning disable SYSLIB0050
-            object schema = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(schemaType);
-#pragma warning restore SYSLIB0050
-            MethodInfo remove = schemaType.GetMethod("RemoveConversionConstraints", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var error = Assert.Throws<TargetInvocationException>(() => remove.Invoke(schema, new object[] { property }));
-            Assert.That(error!.InnerException, Is.TypeOf<NotSupportedException>());
-            Assert.That(error.InnerException!.Message, Does.Contain("composite"));
         }
 
         [TestCase(null)]

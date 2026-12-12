@@ -17,11 +17,8 @@ namespace Blueprint41.UnitTest.Tests
                 AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD), DatabaseConnectionSettings.DATA_BASE);
         }
 
-        private static string Encode(string value) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value));
-        private static string Intent(bool present) => "v1:" + Encode("indexes-v1\n" + Encode("Person") + ":" + Encode("Name") + "\n" + (present ? Encode("Person_Name_RangeIndex") : string.Empty));
-
         [Test]
-        public void IntentSurvivesLockReacquisitionAndCannotBeReplaced()
+        public void OperationProgressSurvivesLockReacquisition()
         {
             if (Environment.GetEnvironmentVariable("BLUEPRINT41_RUN_LIVE_SCHEMA_INTENT_TESTS") != "1")
                 Assert.Ignore("Requires an isolated test database with no BP41DbUpgradeLock marker.");
@@ -46,10 +43,10 @@ namespace Blueprint41.UnitTest.Tests
             {
                 lockType.GetMethod("Acquire", flags)!.Invoke(first, null);
                 owner = (string)lockType.GetField("owner", flags)!.GetValue(first)!;
-                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(first, new object[] { "1.2.3", "fingerprint", "signature" })!;
-                lockType.GetMethod("StartConversion", flags)!.Invoke(first, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
-                MethodInfo save = lockType.GetMethod("GetOrStartConversionSchemaIntent", flags)!;
-                Assert.That(save.Invoke(first, new object[] { progress.OperationKey, "1.2.3", "signature", Intent(true) }), Is.EqualTo(Intent(true)));
+                object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(first)!;
+                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
+                recovery.GetType().GetMethod("StartConversion", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
+                recovery.GetType().GetMethod("SetConversionPhase", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "signature", "Phase2" });
                 lockType.GetMethod("Detach", flags)!.Invoke(first, null);
                 session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade', owner: $owner}) REMOVE n.owner, n.expiresAt", new Dictionary<string, object?> { ["owner"] = owner }).Consume();
                 released = true;
@@ -57,9 +54,10 @@ namespace Blueprint41.UnitTest.Tests
                 second = Activator.CreateInstance(lockType, flags, null, new object[] { model }, null)!;
                 lockType.GetMethod("Acquire", flags)!.Invoke(second, null);
                 owner = (string)lockType.GetField("owner", flags)!.GetValue(second)!;
-                progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(second, new object[] { "1.2.3", "fingerprint", "signature" })!;
+                recovery = lockType.GetProperty("Recovery", flags)!.GetValue(second)!;
+                progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
                 Assert.That(progress.IsNew, Is.False);
-                Assert.That(save.Invoke(second, new object[] { progress.OperationKey, "1.2.3", "signature", Intent(false) }), Is.EqualTo(Intent(true)));
+                Assert.That(progress.Phase, Is.EqualTo("Phase2"));
             }
             finally
             {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
-using System.Text;
 using NUnit.Framework;
 
 namespace Blueprint41.UnitTest.Tests
@@ -11,8 +10,6 @@ namespace Blueprint41.UnitTest.Tests
     internal class TestMemgraphConversionSchemaIntent
     {
         private static readonly Type Schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_MemgraphV1", true)!;
-        private static readonly Type Lock = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", true)!;
-        private static string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
         private static object? Invoke(Type type, string method, params object?[] args)
         {
             try { return type.GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, args); }
@@ -84,19 +81,6 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public void IntentValidatesKindsOrderingMembershipAndOriginalSubset()
-        {
-            string model = Encode("Person") + ":" + Encode("Name");
-            string Plan(string expected, string present) => "v1:" + Encode("memgraph-v1\n" + model + "\n" + expected + "\n" + present);
-            string expected = Encode("E:Person") + "," + Encode("I:Person") + "," + Encode("U:Person");
-            Assert.DoesNotThrow(() => Invoke(Lock, "ValidateConversionSchemaIntent", Plan(expected, Encode("I:Person"))));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", Plan(Encode("I:Person"), Encode("U:Person"))));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", Plan(Encode("I:Other"), "")));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", Plan(Encode("I:Person") + "," + Encode("E:Person"), "")));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", Plan(expected, Encode("I:Person") + "," + Encode("I:Person"))));
-        }
-
-        [Test]
         public void RelationshipIndexPreflightRejectsUnmodeledAndGlobalEdgeIndexes()
         {
             var edgeIndex = Index("INJECTED_GUID", "Guid", "edge-type+property");
@@ -112,45 +96,5 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(PreflightRelationship(new[] { Index("INJECTED_GUID", "Other", "edge-type+unknown") }, "I:INJECTED_GUID"), Is.Empty);
         }
 
-        [Test]
-        public void RelationshipSchemaIntentUsesItsOwnValidatedFormat()
-        {
-            string label = "BATCHED_RELATIONSHIP";
-            string property = "Value";
-            string model = "RELATIONSHIP:" + Encode(label) + ":" + Encode(property);
-            string entry = "I:" + label + "_" + property + "_RangeIndex";
-            string encodedEntry = Encode(entry);
-            string intent = "v1:" + Encode("schema-v3\n" + model + "\n" + encodedEntry + "\n" + encodedEntry);
-            Assert.DoesNotThrow(() => Invoke(Lock, "ValidateConversionSchemaIntent", intent));
-
-            string invalidKind = "v1:" + Encode("schema-v3\nNODE:" + Encode(label) + ":" + Encode(property) + "\n" + encodedEntry + "\n" + encodedEntry);
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", invalidKind));
-            string invalidSchema = "v1:" + Encode("schema-v2\n" + model + "\n" + encodedEntry + "\n" + encodedEntry);
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", invalidSchema));
-
-            string memgraphModel = "RELATIONSHIP:" + Encode(label) + ":" + Encode(property);
-            string memgraphEntry = Encode("I:" + label);
-            string memgraphIntent = "v1:" + Encode("memgraph-v2\n" + memgraphModel + "\n" + memgraphEntry + "\n" + memgraphEntry);
-            Assert.DoesNotThrow(() => Invoke(Lock, "ValidateConversionSchemaIntent", memgraphIntent));
-            string constraintIntent = "v1:" + Encode("memgraph-v2\n" + memgraphModel + "\n" + Encode("U:" + label) + "\n");
-            Assert.Throws<InvalidOperationException>(() => Invoke(Lock, "ValidateConversionSchemaIntent", constraintIntent));
+            }
         }
-
-        [Test]
-        public void ReplayAllowsOnlyOriginallyPresentSchemaAndUnchangedModelPlan()
-        {
-            string model = Encode("Person") + ":" + Encode("Name");
-            string expected = Encode("E:Person") + "," + Encode("I:Person");
-            string saved = "v1:" + Encode("memgraph-v1\n" + model + "\n" + expected + "\n" + Encode("I:Person"));
-            Assert.DoesNotThrow(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, expected, Array.Empty<string>()));
-            Assert.DoesNotThrow(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, expected, new[] { "I:Person" }));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, expected, new[] { "E:Person" }));
-            string unauthorized = "v1:" + Encode("memgraph-v1\n" + model + "\n" + expected + "\n" + Encode("I:Other"));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", unauthorized, model, expected, Array.Empty<string>()));
-            string duplicate = "v1:" + Encode("memgraph-v1\n" + model + "\n" + expected + "\n" + Encode("I:Person") + "," + Encode("I:Person"));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", duplicate, model, expected, Array.Empty<string>()));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, model, Encode("I:Person"), Array.Empty<string>()));
-            Assert.Throws<InvalidOperationException>(() => Invoke(Schema, "ValidateConversionSchemaReplay", saved, Encode("Other") + ":" + Encode("Name"), expected, Array.Empty<string>()));
-        }
-    }
-}

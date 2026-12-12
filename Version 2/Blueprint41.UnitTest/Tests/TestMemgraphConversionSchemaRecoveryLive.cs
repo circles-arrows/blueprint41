@@ -62,12 +62,13 @@ namespace Blueprint41.UnitTest.Tests
                 upgradeLock = Activator.CreateInstance(lockType, flags, null, new object[] { model }, null)!;
                 lockType.GetMethod("Acquire", flags)!.Invoke(upgradeLock, null);
                 owner = (string)lockType.GetField("owner", flags)!.GetValue(upgradeLock)!;
-                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(upgradeLock, new object[] { "1.2.3", "fingerprint", "signature" })!;
-                lockType.GetMethod("StartConversion", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
+                object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
+                var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
+                recovery.GetType().GetMethod("StartConversion", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
                 MethodInfo getSchema = typeof(DatastoreModel).GetMethod("GetSchemaInfo", flags)!;
                 object schema = getSchema.Invoke(model, null)!;
                 MethodInfo remove = schema.GetType().GetMethod("RemoveAdoptedConversionSchema", flags)!;
-                object[] args = { property, upgradeLock, progress.OperationKey, "1.2.3", "signature" };
+                object[] args = { property, upgradeLock };
                 batched.SetValue(model, true);
                 var rejected = Assert.Throws<TargetInvocationException>(() => remove.Invoke(schema, args));
                 Assert.That(rejected!.InnerException, Is.TypeOf<NotSupportedException>());
@@ -87,13 +88,12 @@ namespace Blueprint41.UnitTest.Tests
                 session.Run($"DROP CONSTRAINT ON (node:{external}) ASSERT node.Value IS UNIQUE").Consume();
 
                 string[] labels = new[] { root, child }.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+                MethodInfo preflight = schema.GetType().GetMethod("PreflightAdoptedConversionSchema", flags)!;
+                var promotionArguments = new object[] { property, upgradeLock, true };
+                var promotionError = Assert.Throws<TargetInvocationException>(() => preflight.Invoke(schema, promotionArguments));
+                Assert.That(promotionError!.InnerException, Is.TypeOf<InvalidOperationException>());
                 if (interrupted)
                 {
-                    string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-                    string plan = string.Join(",", labels.Select(Encode)) + ":" + Encode("Value");
-                    string entries = string.Join(",", labels.SelectMany(label => new[] { "E:" + label, "I:" + label, "U:" + label }).OrderBy(value => value, StringComparer.Ordinal).Select(Encode));
-                    string intent = "v1:" + Encode("memgraph-v1\n" + plan + "\n" + entries + "\n" + entries);
-                    lockType.GetMethod("GetOrStartConversionSchemaIntent", flags)!.Invoke(upgradeLock, new object[] { progress.OperationKey, "1.2.3", "signature", intent });
                     session.Run($"DROP CONSTRAINT ON (node:{root}) ASSERT EXISTS (node.Value)").Consume();
                     session.Run($"DROP INDEX ON :{child}(Value)").Consume();
                     releasedPrefix = session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade', owner: $owner}) RETURN n.conversionPrefix AS Prefix", new Dictionary<string, object?> { ["owner"] = owner }).First()["Prefix"].As<string>();
@@ -103,11 +103,14 @@ namespace Blueprint41.UnitTest.Tests
                     upgradeLock = Activator.CreateInstance(lockType, flags, null, new object[] { model }, null)!;
                     lockType.GetMethod("Acquire", flags)!.Invoke(upgradeLock, null);
                     owner = (string)lockType.GetField("owner", flags)!.GetValue(upgradeLock)!;
-                    progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))lockType.GetMethod("GetConversionProgress", flags)!.Invoke(upgradeLock, new object[] { "1.2.3", "fingerprint", "signature" })!;
+                    recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
+                    progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
                     Assert.That(progress.IsNew, Is.False);
-                    args = new object[] { property, upgradeLock, progress.OperationKey, "1.2.3", "signature" };
+                    args = new object[] { property, upgradeLock };
+                    promotionArguments = new object[] { property, upgradeLock, true };
                 }
                 remove.Invoke(schema, args);
+                Assert.DoesNotThrow(() => preflight.Invoke(schema, promotionArguments));
                 remove.Invoke(schema, args);
                 foreach (string label in labels)
                 {

@@ -152,8 +152,6 @@ namespace Blueprint41
                         throw new InvalidOperationException($"Upgrade script '{info.Name}' must have a Version attribute.");
                     if (batched && dataMigration)
                         throw new InvalidOperationException($"Upgrade script '{info.Name}' cannot be both batched and a data migration.");
-                    if (batched)
-                        throw new NotSupportedException($"The batched upgrade script mode is not implemented yet; script '{info.Name}' cannot run safely.");
                 }
                 if (attr is not null)
                 {
@@ -217,8 +215,6 @@ namespace Blueprint41
         /// <param name="unitTestScript">The unit-test script</param>
         void IDatastoreUnitTesting.Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
         {
-            if (unitTestScript?.IsDefined(typeof(BatchedAttribute), false) == true)
-                throw new NotSupportedException("Batched injected upgrade scripts are not supported.");
             Execute(upgradeDatastore, unitTestScript);
         }
         internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
@@ -290,10 +286,10 @@ namespace Blueprint41
                 if (upgradingDatabase)
                 {
                     UpgradeLock? currentLock = UpgradeLock.CurrentFor(this);
-                    if (!alreadyApplied && currentLock is not null && currentLock.HasConversionProgress)
+                    if (!alreadyApplied && currentLock is not null && currentLock.Recovery.HasConversionProgress)
                     {
                         var identity = PersistenceProvider.GetConversionScriptIdentity(script);
-                        currentLock.ValidateConversionScriptIdentity(identity.Version, identity.Fingerprint);
+                        currentLock.Recovery.ValidateConversionScriptIdentity(identity.Version, identity.Fingerprint);
                     }
                     if (PersistenceProvider.IsMemgraph && !isDataMigration && !script.IsBatched && !alreadyApplied)
                     {
@@ -311,6 +307,8 @@ namespace Blueprint41
                         
                         if (script.IsBatched)
                         {
+                            if (PersistenceProvider.IsNeo4j && PersistenceProvider.Major < 5)
+                                throw new NotSupportedException("Batched upgrade scripts are not supported on Neo4j versions earlier than 5.");
                             DatastoreModel? previousBatchedUpgrade = activeBatchedUpgradeScript.Value;
                             if (previousBatchedUpgrade is not null)
                                 throw new InvalidOperationException("Nested batched upgrade scripts are not supported.");
@@ -320,7 +318,9 @@ namespace Blueprint41
                                 if (currentLock is null)
                                     throw new InvalidOperationException("A batched upgrade script requires an active upgrade lock.");
                                 var identity = PersistenceProvider.GetConversionScriptIdentity(script);
-                                currentLock.BeginBatchedScript(identity.Version, identity.Fingerprint);
+                                currentLock.Recovery.BeginBatchedScript(identity.Version, identity.Fingerprint);
+                                if (PersistenceProvider.IsMemgraph)
+                                    ClearMemgraphSchema(batched: true);
                                 ApplyBatchedFunctionalIds();
                                 RunScriptChecked(script);
                                 InvalidateSchemaInfo();
@@ -351,10 +351,10 @@ namespace Blueprint41
                                     InvalidateSchemaInfo();
                                     Refactor.ApplyFunctionalIds();
                                 }
-                                if (currentLock is not null && (currentLock.HasConversionProgress || script.IsBatched))
+                                if (currentLock is not null && (currentLock.Recovery.HasConversionProgress || script.IsBatched))
                                 {
                                     var identity = PersistenceProvider.GetConversionScriptIdentity(script);
-                                    currentLock.ValidateConversionReplay(identity.Version, identity.Fingerprint);
+                                    currentLock.Recovery.ValidateConversionReplay(identity.Version, identity.Fingerprint);
                                 }
                                 Parser.CommitScript(script);
                                 Transaction.Commit();
@@ -368,8 +368,8 @@ namespace Blueprint41
                         }
 
                         UpgradeLock? completedLock = UpgradeLock.CurrentFor(this);
-                        if (completedLock is not null && completedLock.HasConversionProgress)
-                            completedLock.ReconcileConversionProgress(requireCommitted: true);
+                        if (completedLock is not null && completedLock.Recovery.HasConversionProgress)
+                            completedLock.Recovery.ReconcileConversionProgress(requireCommitted: true);
 
                         anyScriptRan = true;
                         scriptCommitted = true;
@@ -397,7 +397,7 @@ namespace Blueprint41
 
             if (upgradeDatastore && !PersistenceProvider.IsVoidProvider)
             {
-                if (UpgradeLock.CurrentFor(this)?.HasConversionProgress == true)
+                if (UpgradeLock.CurrentFor(this)?.Recovery.HasConversionProgress == true)
                     throw new InvalidOperationException("The upgrade has incomplete conversion progress but no matching uncommitted script was replayed.");
                 Parser.ForceScript(delegate ()
                 {
@@ -421,7 +421,7 @@ namespace Blueprint41
             }
         }
 
-        private void ClearMemgraphSchema()
+        private void ClearMemgraphSchema(bool batched = false)
         {
             Stopwatch elapsed = Stopwatch.StartNew();
             TimeSpan timeout = PersistenceProvider.AdvancedConfig?.UpgradeLockWaitTimeout ?? TimeSpan.FromHours(1);
@@ -429,8 +429,32 @@ namespace Blueprint41
             {
                 try
                 {
-                    using (PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
-                        Session.Run("CALL schema.assert({}, {BP41DbUpgradeLock: [['key']]}, {}, true) YIELD label, key RETURN *").Consume();
+                    const string query = "CALL schema.assert({}, {BP41DbUpgradeLock: [['key']]}, {}, true) YIELD label, key RETURN *";
+                    if (batched)
+                    {
+                        UpgradeLock upgradeLock = UpgradeLock.CurrentFor(this)
+                            ?? throw new InvalidOperationException("Clearing schema for a batched upgrade requires its active upgrade lock.");
+                        upgradeLock.Renew();
+                        try
+                        {
+                            using (DriverSession session = PersistenceProvider.Driver.Session(config =>
+                            {
+                                if (PersistenceProvider.Database is not null)
+                                    config.WithDatabase(PersistenceProvider.Database);
+                                config.WithDefaultAccessMode(AccessMode.Write);
+                            }))
+                                session.Run(query).Consume();
+                        }
+                        finally
+                        {
+                            InvalidateSchemaInfo();
+                        }
+                    }
+                    else
+                    {
+                        using (PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
+                            Session.Run(query).Consume();
+                    }
                     return;
                 }
                 catch (Exception ex) when (ex.GetBaseException().Message.IndexOf("Cannot get unique access to the storage", StringComparison.OrdinalIgnoreCase) >= 0)
