@@ -16,6 +16,7 @@ namespace Blueprint41.Refactoring.Schema
         protected override void Initialize(IReadOnlyDictionary<string, object> record)
         {
             //Name = record.Values["name"].As<string>();
+            EntityType = "NODE";
             IsUnique = false;
             IsMandatory = false;
             string constraintType = record["constraint type"]?.As<string>()?.ToLowerInvariant() ?? "";

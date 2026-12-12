@@ -14,10 +14,6 @@ namespace Blueprint41.Refactoring.Schema
         {
         }
 
-        internal SchemaInfo_Neo4jV4(DatastoreModel model, bool initialize) : base(model, initialize)
-        {
-        }
-
         protected override void Initialize()
         {
             using (DatastoreModel.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
@@ -29,92 +25,6 @@ namespace Blueprint41.Refactoring.Schema
                 Labels            = LoadSimpleData("CALL db.labels()", "label");
                 RelationshipTypes = LoadSimpleData("CALL db.relationshipTypes()", "relationshipType");
             }
-        }
-
-        internal void PreflightEmptySchemaConversion(Property property, Blueprint41.Refactoring.UpgradeLock upgradeLock)
-        {
-            var provider = DatastoreModel.PersistenceProvider;
-            if (!provider.IsNeo4j || provider.Major != 4 || property.Parent is not Entity || property.SystemReturnType is null)
-                throw new NotSupportedException("Neo4j 4 batched conversion is supported only for node properties with no applicable indexes or constraints.");
-            if (!ReferenceEquals(property.Parent.Parent, DatastoreModel) || !ReferenceEquals(Blueprint41.Refactoring.UpgradeLock.CurrentFor(DatastoreModel), upgradeLock))
-                throw new InvalidOperationException("Recoverable schema checks require the owning model and active upgrade lock.");
-
-            IEntity[] entities = property.Parent.GetSubclassesOrSelf().Where(entity => !entity.IsVirtual).ToArray();
-            if (entities.Any(entity => entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name && ReferenceEquals(item, property)) != 1 ||
-                entity.GetPropertiesOfBaseTypesAndSelf().Count(item => item.Name == property.Name) != 1))
-                throw new NotSupportedException("The converted property must be unambiguous on every affected label.");
-            string[] labels = entities.Select(entity => entity.Neo4jName).OrderBy(name => name, StringComparer.Ordinal).ToArray();
-            string[] suffixes = { "RangeIndex", "UniqueConstraint", "ExistsConstraint" };
-            if (labels.Length == 0 || labels.Distinct(StringComparer.Ordinal).Count() != labels.Length)
-                throw new NotSupportedException("The converted property must have distinct concrete node labels.");
-            if (!IsBareSchemaIdentifier(property.Name) || labels.Any(label => !IsBareSchemaIdentifier(label) ||
-                suffixes.Any(suffix => !IsBareSchemaIdentifier(label + "_" + property.Name + "_" + suffix))))
-                throw new NotSupportedException("The model's schema identifiers cannot be safely recreated by ordinary Neo4j 4 reconciliation.");
-
-            using (DriverSession session = provider.Driver.Session(config =>
-            {
-                if (provider.Database is not null)
-                    config.WithDatabase(provider.Database);
-                config.WithDefaultAccessMode(AccessMode.Read);
-            }))
-            {
-                upgradeLock.Renew();
-                string[] constraintLabels = GetConversionConstraintLabels(session, labels, property.Name);
-#pragma warning disable CS0618
-                List<ConstraintInfo> constraints = session.Run("CALL db.constraints()").ToList()
-                    .Where(record => MayAffectNodePropertyConversion(record["description"].As<string>(), constraintLabels, property.Name))
-                    .Select(record => NewConstraintInfo(record.RawValues, provider)).ToList();
-                List<IndexInfo> indexes = session.Run("CALL db.indexes()").ToList()
-                    .Where(record => MayAffectNodePropertyIndex(record.RawValues, constraintLabels, property.Name))
-                    .Select(record => NewIndexInfo(record.RawValues, provider)).ToList();
-#pragma warning restore CS0618
-                bool HasApplicableSchema(IEnumerable<string> schemaLabels, IEnumerable<string> fields) =>
-                    schemaLabels.Any(label => constraintLabels.Contains(label, StringComparer.Ordinal)) && fields.Contains(property.Name, StringComparer.Ordinal);
-                if (constraints.Any(item => item.EntityType == "NODE" && HasApplicableSchema(item.Entity, item.Field)) ||
-                    indexes.Any(item => item.EntityType == "NODE" && HasApplicableSchema(item.Entity, item.Field)))
-                    throw new NotSupportedException("Neo4j 4 batched conversion requires no applicable node indexes or constraints; manual recovery handling is not available for this schema.");
-            }
-        }
-
-        private static bool MayAffectNodePropertyIndex(IReadOnlyDictionary<string, object> record, string[] labels, string propertyName)
-        {
-            IEnumerable<string> entities = ReadStringList(record["labelsOrTypes"]);
-            return entities.Any(label => labels.Contains(label, StringComparer.Ordinal)) &&
-                ReadStringList(record["properties"]).Contains(propertyName, StringComparer.Ordinal);
-        }
-
-        private static IEnumerable<string> ReadStringList(object value)
-        {
-            if (value is IEnumerable<string> strings)
-                return strings;
-            if (value is IEnumerable<object> objects)
-                return objects.Select(item => item as string ?? throw new InvalidOperationException("Neo4j 4 schema metadata contains a non-string identifier."));
-            throw new InvalidOperationException("Neo4j 4 schema metadata contains an unsupported identifier list.");
-        }
-
-        private static bool MayAffectNodePropertyConversion(string description, string[] labels, string propertyName)
-        {
-            const System.Text.RegularExpressions.RegexOptions options = System.Text.RegularExpressions.RegexOptions.IgnoreCase |
-                System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Singleline;
-            if (System.Text.RegularExpressions.Regex.IsMatch(description, @"\bON\s*\(\s*\)\s*-\s*\[", options))
-                return false;
-
-            bool References(string delimiter, string identifier)
-            {
-                string escaped = System.Text.RegularExpressions.Regex.Escape(identifier);
-                string token = @"(?:`" + escaped + @"`(?=\W|$)|" + escaped + @"\b)";
-                return System.Text.RegularExpressions.Regex.IsMatch(description, delimiter + @"\s*" + token, options);
-            }
-
-            return labels.Any(label => References(":", label)) && References(@"\.", propertyName);
-        }
-
-        private static bool IsBareSchemaIdentifier(string value)
-        {
-            if (string.IsNullOrEmpty(value) || !((value[0] >= 'A' && value[0] <= 'Z') || (value[0] >= 'a' && value[0] <= 'z') || value[0] == '_'))
-                return false;
-            return value.All(character => (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') ||
-                (character >= '0' && character <= '9') || character == '_');
         }
 
         protected override long FindMaxId(FunctionalId functionalId)

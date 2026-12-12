@@ -4,8 +4,13 @@ Cleanup and a working first version come before broader improvements. Version 2 
 
 ## Cleanup work
 
+- [x] **Fix and reuse `RemoveIndexesAndContraints` for property refactors.** Use the shared removal for rename, deprecation and conversions without changing the model definition. Preserve replay after partial schema drops, lock protection, and ordinary schema reconciliation; test rename, conversion, constraints, indexes and retry on supported providers. For now, assume database schema is created by the model. Composite support is part of the `SchemaInfo` reconciliation work below.
+  Functional value: one schema-removal implementation serves property refactors, rather than maintaining a second implementation for conversions.
+  Progress: nullable, index and key settings are restored even after failure. Conversions use the shared removal with a fresh schema snapshot, and the separate inspection and drop implementation has been removed. Focused provider tests cover rename, conversion, interrupted promotion and reconciliation; Neo4j tests also interrupt a partially completed modeled-schema drop.
+
 - [x] **Separate idempotent batched execution and recovery (`BatchedAttribute` and `IdempotentBatchRecovery`) from schema inspection and reconciliation (`SchemaInfo`).**
   Functional value: `SchemaInfo` remains responsible for understanding and reconciling database schema, while a separate recovery concept decides how interrupted refactor actions resume. This prevents schema handling from becoming coupled to a particular conversion protocol.
+  Progress: recovery progress and replay validation are in `IdempotentBatchRecovery`; conversions use shared `SchemaInfo` removal.
 
 - [x] **Implement `IdempotentBatchRecovery` to register each batched script and operation, persist their identities and progress, validate their order and phase on replay, and reconcile completed progress after the script version commits.**
   Functional value: an interrupted batch can resume without silently accepting changed, missing or reordered work, and completed progress is cleared only when the committed version confirms it is safe.
@@ -46,7 +51,7 @@ Cleanup and a working first version come before broader improvements. Version 2 
 
 ## Future improvements
 
-- [ ] **Complete `SchemaInfo` reconciliation and add composite schema support.** Make reconciliation remove every database index and constraint not declared by the model, with the same model-to-database assertion semantics as Memgraph schema reconciliation, while preserving the reserved `BP41DbUpgradeLock(key)` uniqueness constraint. Add model definitions for composite indexes and uniqueness/key constraints, and update schema inspection, diffing, creation, removal and refactoring to handle them on providers and versions that support them. Verify provider-specific capabilities and limitations.
+- [ ] **Complete `SchemaInfo` reconciliation and add composite schema support.** Make reconciliation remove every database index and constraint not declared by the model, with the same model-to-database assertion semantics as Memgraph schema reconciliation, while preserving the reserved `BP41DbUpgradeLock(key)` uniqueness constraint. Add model definitions for composite indexes and uniqueness/key constraints, and update schema inspection, diffing, creation, removal and refactoring to handle them on providers and versions that support them. Implement and live-test Neo4j 4 batched schema handling and shared batch queries as part of this work.
   Functional value: the database schema converges to the model instead of retaining unmodeled definitions, and models can declare supported multi-property indexes and constraints.
 
 - [ ] **Extend and test batched operations beyond the initial supported set, including deciding whether to support property rename.**
@@ -54,9 +59,6 @@ Cleanup and a working first version come before broader improvements. Version 2 
 
 - [ ] **Expand node and relationship conversion coverage across scalar, list and dictionary values, model-wide and property-level storage-policy changes, and CLR-type conversions on supported providers.**
   Functional value: additional conversion scenarios can benefit from batching without assuming that unverified cases already work.
-
-- [ ] **Choose the Neo4j 4 batching support scope and implement and live-test the selected node, relationship and schema cases.**
-  Functional value: Neo4j 4 support becomes a deliberate, verified capability; until then, unsupported cases are rejected before conversion batches start.
 
 - [ ] **Add provider-backed failure-injection tests for partial schema drops, partial promotion, lost commit acknowledgement, progress cleanup and reconciliation, including changed or missing operation identities.**
   Functional value: recovery confidence extends beyond the first successful interruption-and-retry scenario to less common failure boundaries.

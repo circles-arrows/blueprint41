@@ -32,6 +32,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             const string signature = "replay-test-operation";
             object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
             Type recoveryType = recovery.GetType();
+            recoveryType.GetMethod("BeginBatchedScript", flags)!.Invoke(recovery, new object[] { identity.Version, identity.Fingerprint });
             var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recoveryType.GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { identity.Version, identity.Fingerprint, signature })!;
             if (progress.IsNew)
             {

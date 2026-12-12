@@ -47,7 +47,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                        .SetRowVersionField("LastModifiedOn");
 
                 Entities.New("Person", Entities["BaseEntity"])
-                       .AddProperty("Name", typeof(string));
+                       .AddProperty("Name", typeof(string), false, IndexType.Unique);
 
                 Entities.New("Movie", Entities["BaseEntity"])
                        .AddProperty("Title", typeof(string), IndexType.Unique);
@@ -81,10 +81,38 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 var model = Connect<DataModelPropertyRename>(true).ExecuteModel(true);
 
-                Assert.DoesNotThrow(() => { var a = model.Entities["Person"].Properties["FullName"]; });
+                Property renamed = model.Entities["Person"].Properties["FullName"];
+                Assert.That(renamed.Nullable, Is.False);
+                Assert.That(renamed.IndexType, Is.EqualTo(IndexType.Unique));
+                var schema = ((IDatastoreUnitTesting)model).GetSchemaInfo();
+                Assert.That(schema.Constraints.Any(item => item.Entity.Contains("Person") && item.Field.Contains("FullName") && item.IsUnique), Is.True);
+                Assert.That(schema.Constraints.Any(item => item.Entity.Contains("Person") && item.Field.Contains("Name")), Is.False);
                 Assert.That(output.GetOutput(), Contains.Substring("executing RenameProperty -> Rename property from Name to FullName"));
             }
 
+        }
+
+        private class DataModelKeyRename : DatastoreModelEx<DataModelKeyRename>
+        {
+            public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override void SubscribeEventHandlers() { }
+
+            [Version(0, 0, 0)]
+            public void CreateModel() => Entities.New("KeyRename").AddProperty("OldKey", typeof(string), true, IndexType.Unique).SetKey("OldKey");
+
+            [Version(0, 0, 1)]
+            public void RenameKey() => Entities["KeyRename"].Properties["OldKey"].Refactor.Rename("NewKey");
+        }
+
+        [Test]
+        public void RenamePreservesKeyDefinition()
+        {
+            var model = Connect<DataModelKeyRename>(true).ExecuteModel(true);
+            Property key = model.Entities["KeyRename"].Properties["NewKey"];
+            Assert.That(key.IsKey, Is.True);
+            Assert.That(key.Nullable, Is.True);
+            Assert.That(key.IndexType, Is.EqualTo(IndexType.Unique));
+            Assert.That(model.Entities["KeyRename"].Key, Is.SameAs(key));
         }
         #endregion
 

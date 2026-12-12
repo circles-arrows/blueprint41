@@ -522,13 +522,16 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
             protected override void SubscribeEventHandlers() { }
+            public static bool IncludeChild;
 
             [Version(0, 0, 0)]
             public void CreateModel()
             {
-                Entities.New("BatchedUniqueConversion")
+                Entity entity = Entities.New("BatchedUniqueConversion")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
                     .AddProperty("Value", typeof(string), false, IndexType.Unique);
+                if (IncludeChild)
+                    Entities.New("BatchedUniqueConversionChild", entity);
             }
 
             [Version(0, 0, 1), DataMigration]
@@ -757,6 +760,47 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
 
         [Test]
+        public void BatchedSchemaWorkDoesNotAuthorizeTransactionCallbacks()
+        {
+            var method = typeof(TestDataModel).GetMethod(nameof(InjectedConversionScript));
+            var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
+            var model = Connect<BatchedConversionInjectionModel>();
+            var isBatched = typeof(DatastoreModel).GetProperty("IsRunningBatchedUpgradeScript", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            bool matchingBefore = TransactionBase.RequireMatchingOnBeginHandlers;
+            int rejected = 0;
+            ReplayableStringConversion.Calls = 0;
+            Action<Transaction, Blueprint41.Events.TransactionEventArgs> onBegin = (_, __) =>
+            {
+                if (ReplayableStringConversion.Calls < 105 || !(bool)isBatched.GetValue(model)!)
+                    return;
+                var error = Assert.Throws<InvalidOperationException>(() => Transaction.Run("CREATE (:ForbiddenSchemaCallback)").Consume());
+                Assert.That(error!.Message, Does.Contain("explicitly idempotent framework operation"));
+                rejected++;
+            };
+            try
+            {
+                TransactionBase.RequireMatchingOnBeginHandlers = false;
+                TransactionBase.OnBegin += onBegin;
+                execute.Invoke(model, new object?[] { true, method });
+                Assert.That(rejected, Is.GreaterThan(0));
+                TransactionBase.OnBegin -= onBegin;
+                using (var session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                    Assert.That(session.Run("MATCH (n:ForbiddenSchemaCallback) RETURN count(n) AS count").First()["count"].As<long>(), Is.Zero);
+            }
+            finally
+            {
+                TransactionBase.OnBegin -= onBegin;
+                TransactionBase.RequireMatchingOnBeginHandlers = matchingBefore;
+                ReplayableStringConversion.Calls = 0;
+            }
+        }
+
+        [Test]
         public void InjectedAppliedBatchedScriptReconstructsModelWithoutDatabaseMutation()
         {
             var method = typeof(TestDataModel).GetMethod(nameof(InjectedUnsupportedRenameScript));
@@ -847,6 +891,79 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
             }
         }
+
+        #if NEO4J
+        [Test]
+        public void BatchedConversionRetriesPartiallyDroppedModeledSchema()
+        {
+            BatchedUniqueConversionModel.IncludeChild = true;
+            bool matchingBefore = TransactionBase.RequireMatchingOnBeginHandlers;
+            Action<Transaction, Blueprint41.Events.TransactionEventArgs>? onBegin = null;
+            const string schemaCount = "SHOW CONSTRAINTS YIELD name WHERE name IN ['BatchedUniqueConversion_Value_UniqueConstraint', 'BatchedUniqueConversionChild_Value_UniqueConstraint'] RETURN count(*) AS count";
+            try
+            {
+                var initial = Connect<BatchedUniqueConversionModel>();
+                initial.Execute(true);
+                var model = Connect<BatchedUniqueConversionModel>(teardown: false);
+                var method = typeof(TestDataModel).GetMethod(nameof(InjectedUniquePreservingConversionScript));
+                var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                    null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
+                using (var session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                    Assert.That(session.Run(schemaCount).First()["count"].As<long>(), Is.EqualTo(2));
+
+                onBegin = (_, __) =>
+                {
+                    using (var session = model.PersistenceProvider.Driver.Session(config =>
+                    {
+                        if (model.PersistenceProvider.Database is not null)
+                            config.WithDatabase(model.PersistenceProvider.Database);
+                    }))
+                        if (session.Run(schemaCount).First()["count"].As<long>() == 1)
+                            throw new InvalidOperationException("interrupt schema removal");
+                };
+                TransactionBase.RequireMatchingOnBeginHandlers = false;
+                TransactionBase.OnBegin += onBegin;
+                var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
+                Assert.That(error!.InnerException!.ToString(), Does.Contain("interrupt schema removal"));
+                TransactionBase.OnBegin -= onBegin;
+                using (var session = model.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (model.PersistenceProvider.Database is not null)
+                        config.WithDatabase(model.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run(schemaCount).First()["count"].As<long>(), Is.EqualTo(1));
+                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
+                }
+                Assert.That(model.Entities["BatchedUniqueConversion"].Properties["Value"].IndexType, Is.EqualTo(IndexType.Unique));
+                Assert.That(model.Entities["BatchedUniqueConversion"].Properties["Value"].Nullable, Is.False);
+
+                var retry = Connect<BatchedUniqueConversionModel>(teardown: false);
+                execute.Invoke(retry, new object?[] { true, method });
+                using (var session = retry.PersistenceProvider.Driver.Session(config =>
+                {
+                    if (retry.PersistenceProvider.Database is not null)
+                        config.WithDatabase(retry.PersistenceProvider.Database);
+                }))
+                {
+                    Assert.That(session.Run(schemaCount).First()["count"].As<long>(), Is.EqualTo(2));
+                    Assert.That(session.Run("MATCH (n:BatchedUniqueConversion) WHERE n.Value STARTS WITH 'stored:' RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(3));
+                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
+                }
+            }
+            finally
+            {
+                if (onBegin is not null)
+                    TransactionBase.OnBegin -= onBegin;
+                TransactionBase.RequireMatchingOnBeginHandlers = matchingBefore;
+                BatchedUniqueConversionModel.IncludeChild = false;
+            }
+        }
+#endif
 
         [Test]
         public void BatchedKeyConversionFailsClosedBeforePromotion()
@@ -1371,49 +1488,6 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 }
                 ReplayableStringConversion.Calls = 0;
                 var retry = Connect<BatchedConversionInjectionModel>(teardown: false);
-#if NEO4J || MEMGRAPH
-#if NEO4J
-                const string unexpectedIndex = "bp41_replay_unexpected";
-#endif
-                using (var session = retry.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (retry.PersistenceProvider.Database is not null)
-                        config.WithDatabase(retry.PersistenceProvider.Database);
-                }))
-                {
-#if NEO4J
-                    session.Run($"CREATE INDEX `{unexpectedIndex}` FOR (n:InjectedConversion) ON (n.Value, n.Uid)").Consume();
-#else
-                    session.Run("CREATE INDEX ON :InjectedConversion(Value, Uid)").Consume();
-#endif
-                }
-                var schemaError = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(retry, new object?[] { true, method }));
-                Assert.That(schemaError!.InnerException!.InnerException, Is.TypeOf<NotSupportedException>());
-                Assert.That(ReplayableStringConversion.Calls, Is.Zero);
-                using (var session = retry.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (retry.PersistenceProvider.Database is not null)
-                        config.WithDatabase(retry.PersistenceProvider.Database);
-                }))
-                {
-                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.EqualTo(5));
-                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
-                }
-                using (var session = retry.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (retry.PersistenceProvider.Database is not null)
-                        config.WithDatabase(retry.PersistenceProvider.Database);
-                }))
-                {
-#if NEO4J
-                    session.Run($"DROP INDEX `{unexpectedIndex}` IF EXISTS").Consume();
-#else
-                    session.Run("DROP INDEX ON :InjectedConversion(Value, Uid)").Consume();
-#endif
-                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
-                }
-                retry = Connect<BatchedConversionInjectionModel>(teardown: false);
-#endif
                 execute.Invoke(retry, new object?[] { true, method });
                 Assert.That(ReplayableStringConversion.Calls, Is.Zero);
                 using (var session = retry.PersistenceProvider.Driver.Session(config =>
@@ -1573,147 +1647,6 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         [Batched]
         public static void InjectedRemoveStringConversionScript(DatastoreModel model) =>
             ((BatchedConversionInjectionModel)model).RemoveReplayableStringConversion();
-
-        [Test]
-        public void BatchedPropertyConversionRejectsUnsupportedSchemaBeforeCopying()
-        {
-            var initial = Connect<BatchedConversionInjectionModel>();
-            initial.Execute(true);
-            using (var session = initial.PersistenceProvider.Driver.Session(config =>
-            {
-                if (initial.PersistenceProvider.Database is not null)
-                    config.WithDatabase(initial.PersistenceProvider.Database);
-            }))
-            {
-#if NEO4J
-                session.Run("CREATE INDEX BP41_CompositePropertyConversionTest FOR (n:InjectedConversion) ON (n.Value, n.GuidMap)").Consume();
-#elif MEMGRAPH
-                session.Run("CREATE CONSTRAINT ON (n:InjectedConversion) ASSERT n.Value, n.GuidMap IS UNIQUE").Consume();
-#endif
-            }
-            var method = typeof(TestDataModel).GetMethod(nameof(InjectedConversionScript));
-            var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
-                null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
-            ReplayableStringConversion.Calls = 0;
-            ReplayableStringConversion.Interrupt = false;
-            bool schemaDropped = false;
-            try
-            {
-                var model = Connect<BatchedConversionInjectionModel>(teardown: false);
-                var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
-                Assert.That(error!.InnerException!.ToString(), Does.Contain("composite").Or.Contain("reconstructable"));
-                Assert.That(ReplayableStringConversion.Calls, Is.Zero);
-                using (var session = model.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (model.PersistenceProvider.Database is not null)
-                        config.WithDatabase(model.PersistenceProvider.Database);
-                }))
-                {
-                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.Zero);
-                    Assert.That(session.Run("MATCH (n:InjectedConversion {Uid:'1'}) RETURN n.Value AS value").First()["value"].As<string>(), Is.EqualTo("1"));
-                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
-#if NEO4J
-                    session.Run("DROP INDEX BP41_CompositePropertyConversionTest IF EXISTS").Consume();
-#elif MEMGRAPH
-                    session.Run("DROP CONSTRAINT ON (n:InjectedConversion) ASSERT n.Value, n.GuidMap IS UNIQUE").Consume();
-#endif
-                    schemaDropped = true;
-                    session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
-                }
-
-                var retry = Connect<BatchedConversionInjectionModel>(teardown: false);
-                execute.Invoke(retry, new object?[] { true, method });
-                Assert.That(ReplayableStringConversion.Calls, Is.EqualTo(105));
-                using (var session = retry.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (retry.PersistenceProvider.Database is not null)
-                        config.WithDatabase(retry.PersistenceProvider.Database);
-                }))
-                {
-                    Assert.That(session.Run("MATCH (n:InjectedConversion {Uid:'1'}) RETURN n.Value AS value").First()["value"].As<string>(), Is.EqualTo("stored:1"));
-                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.Zero);
-                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
-                }
-            }
-            finally
-            {
-                if (!schemaDropped)
-                {
-                    using (var session = initial.PersistenceProvider.Driver.Session(config =>
-                    {
-                        if (initial.PersistenceProvider.Database is not null)
-                            config.WithDatabase(initial.PersistenceProvider.Database);
-                    }))
-                    {
-#if NEO4J
-                        session.Run("DROP INDEX BP41_CompositePropertyConversionTest IF EXISTS").Consume();
-#elif MEMGRAPH
-                        session.Run("DROP CONSTRAINT ON (n:InjectedConversion) ASSERT n.Value, n.GuidMap IS UNIQUE").Consume();
-#endif
-                    }
-                }
-                ReplayableStringConversion.Calls = 0;
-                ReplayableStringConversion.Interrupt = false;
-            }
-        }
-
-        [Test]
-        public void ModelWideBatchedConversionRejectsLaterUnsupportedSchemaBeforeConvertingEarlierProperties()
-        {
-            var initial = Connect<BatchedConversionInjectionModel>();
-            initial.Execute(true);
-            using (var session = initial.PersistenceProvider.Driver.Session(config =>
-            {
-                if (initial.PersistenceProvider.Database is not null)
-                    config.WithDatabase(initial.PersistenceProvider.Database);
-            }))
-            {
-#if NEO4J
-                session.Run("CREATE INDEX BP41_CompositeConversionTest FOR (n:InjectedConversion) ON (n.GuidMap, n.Value)").Consume();
-#elif MEMGRAPH
-                session.Run("CREATE CONSTRAINT ON (n:InjectedConversion) ASSERT n.GuidMap, n.Value IS UNIQUE").Consume();
-#endif
-            }
-            var method = typeof(TestDataModel).GetMethod(nameof(InjectedCollectionConversionScript));
-            var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
-                null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
-            LiveGuidStorageConversion.Calls = 0;
-            LiveGuidStorageConversion.Interrupt = false;
-            try
-            {
-                var model = Connect<BatchedConversionInjectionModel>(teardown: false);
-                var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
-                Assert.That(error!.InnerException!.ToString(), Does.Contain("composite").Or.Contain("reconstructable"));
-                Assert.That(LiveGuidStorageConversion.Calls, Is.Zero);
-                using (var session = model.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (model.PersistenceProvider.Database is not null)
-                        config.WithDatabase(model.PersistenceProvider.Database);
-                }))
-                {
-                    Assert.That(session.Run("MATCH (n:InjectedConversion {Uid:'1'}) RETURN n.Guids AS guids").First()["guids"].As<List<string>>(), Is.EqualTo(new[] { "{c5d601e0-8312-4aa3-9c44-c804720a950b}" }));
-                    Assert.That(session.Run("MATCH (n:InjectedConversion) WHERE any(k IN keys(n) WHERE k STARTS WITH '__bp41c_') RETURN count(n) AS count").First()["count"].As<long>(), Is.Zero);
-                    Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
-                }
-            }
-            finally
-            {
-                using (var session = initial.PersistenceProvider.Driver.Session(config =>
-                {
-                    if (initial.PersistenceProvider.Database is not null)
-                        config.WithDatabase(initial.PersistenceProvider.Database);
-                }))
-                {
-#if NEO4J
-                    session.Run("DROP INDEX BP41_CompositeConversionTest IF EXISTS").Consume();
-#elif MEMGRAPH
-                    session.Run("DROP CONSTRAINT ON (n:InjectedConversion) ASSERT n.GuidMap, n.Value IS UNIQUE").Consume();
-#endif
-                }
-                LiveGuidStorageConversion.Calls = 0;
-                LiveGuidStorageConversion.Interrupt = false;
-            }
-        }
 
         [Test]
         public void ModelWideBatchedConversionRemovalRejectsUnsafeNodeKeyBeforeAnyConversion()
@@ -2057,7 +1990,14 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 if (TransactionBase.Current is not null)
                 {
-                    var state = typeof(DatastoreModel).GetProperty("IsRunningBatchedUpgradeScript", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                    const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    Type lockType = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.UpgradeLock", true)!;
+                    object upgradeLock = lockType.GetMethod("CurrentFor", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, new object[] { this })!;
+                    object script = typeof(DatastoreModel).GetProperty("CurrentUpgradeScript", flags)!.GetValue(this)!;
+                    var identity = ((string Version, string Fingerprint))typeof(Blueprint41.Persistence.PersistenceProvider).GetMethod("GetConversionScriptIdentity", flags)!.Invoke(PersistenceProvider, new[] { script })!;
+                    object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(upgradeLock)!;
+                    recovery.GetType().GetMethod("BeginBatchedScript", flags)!.Invoke(recovery, new object[] { identity.Version, identity.Fingerprint });
+                    var state = typeof(DatastoreModel).GetProperty("IsRunningBatchedUpgradeScript", flags)!;
                     state.SetValue(this, true);
                     try
                     {

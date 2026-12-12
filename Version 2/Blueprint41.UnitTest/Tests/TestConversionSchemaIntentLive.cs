@@ -44,6 +44,7 @@ namespace Blueprint41.UnitTest.Tests
                 lockType.GetMethod("Acquire", flags)!.Invoke(first, null);
                 owner = (string)lockType.GetField("owner", flags)!.GetValue(first)!;
                 object recovery = lockType.GetProperty("Recovery", flags)!.GetValue(first)!;
+                recovery.GetType().GetMethod("BeginBatchedScript", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint" });
                 var progress = ((string OperationKey, string TemporaryProperty, string? Phase, bool IsNew))recovery.GetType().GetMethod("GetConversionProgress", flags)!.Invoke(recovery, new object[] { "1.2.3", "fingerprint", "signature" })!;
                 recovery.GetType().GetMethod("StartConversion", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "fingerprint", "signature" });
                 recovery.GetType().GetMethod("SetConversionPhase", flags)!.Invoke(recovery, new object[] { progress.OperationKey, "1.2.3", "signature", "Phase2" });

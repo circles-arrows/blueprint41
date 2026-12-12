@@ -40,6 +40,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Work Items", "Work Items", "{757A9202-A3E3-4E55-B662-75C1832DE1E8}"
 	ProjectSection(SolutionItems) = preProject
 		work-item-async-validation.md = work-item-async-validation.md
+		work-item-batched-refactor-cleanup.md = work-item-batched-refactor-cleanup.md
 	EndProjectSection
 EndProject
 Global

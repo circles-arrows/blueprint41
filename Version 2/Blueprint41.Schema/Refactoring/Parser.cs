@@ -40,7 +40,9 @@ namespace Blueprint41.Refactoring
             {
                 using (IStatementRunner runner = Model.PersistenceProvider.NewTransaction(ReadWriteMode.ReadWrite))
                 {
-                    driver.ResultCursor result = PrivateExecute(runner, cypher, parameters);
+                    driver.ResultCursor result = separateSchemaOperation && Model.IsRunningBatchedUpgradeScript
+                        ? ((TransactionBase)runner).RunIdempotentStatement(cypher, parameters)
+                        : PrivateExecute(runner, cypher, parameters);
                     logic?.Invoke(result);
                     Transaction.Commit();
                 }
@@ -49,7 +51,9 @@ namespace Blueprint41.Refactoring
             {
                 using (IStatementRunner runner = Model.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
                 {
-                    driver.ResultCursor result = PrivateExecute(runner, cypher, parameters);
+                    driver.ResultCursor result = separateSchemaOperation && Model.IsRunningBatchedUpgradeScript
+                        ? ((SessionBase)runner).RunIdempotentStatement(cypher, parameters)
+                        : PrivateExecute(runner, cypher, parameters);
                     logic?.Invoke(result);
                     result.Consume();
                 }

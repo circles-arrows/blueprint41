@@ -23,7 +23,7 @@ namespace Blueprint41.Refactoring.Schema
 
             string type = record["type"]?.As<string>()?.ToLowerInvariant() ?? "";
 
-            if (type.Contains("node_key"))
+            if (type.Contains("node_key") || type.Contains("relationship_key"))
                 isKey = true;
 
             if (type.Contains("uniqueness"))

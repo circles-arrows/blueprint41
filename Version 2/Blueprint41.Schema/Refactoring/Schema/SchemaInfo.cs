@@ -12,15 +12,10 @@ namespace Blueprint41.Refactoring.Schema
 {
     public class SchemaInfo
     {
-        internal SchemaInfo(DatastoreModel model) : this(model, true)
-        {
-        }
-
-        internal SchemaInfo(DatastoreModel model, bool initialize)
+        internal SchemaInfo(DatastoreModel model)
         {
             DatastoreModel = model;
-            if (initialize)
-                Initialize();
+            Initialize();
         }
 
         protected virtual void Initialize()
@@ -51,7 +46,9 @@ namespace Blueprint41.Refactoring.Schema
                 try
                 {
                     retry = false;
-                    driver.ResultCursor result = runner.Run(procedure);
+                    driver.ResultCursor result = DatastoreModel.IsRunningBatchedUpgradeScript
+                        ? runner is SessionBase session ? session.RunIdempotentStatement(procedure) : ((TransactionBase)runner).RunIdempotentStatement(procedure)
+                        : runner.Run(procedure);
                     var records = result.ToList();
 #pragma warning disable CS0618 // Type or member is obsolete
                     data = records.Select(item => processor.Invoke(item.RawValues)).ToArray();
@@ -77,14 +74,6 @@ namespace Blueprint41.Refactoring.Schema
         public IReadOnlyList<string> Labels            { get; protected set; } = null!;
         public IReadOnlyList<string> RelationshipTypes { get; protected set; } = null!;
         protected readonly DatastoreModel DatastoreModel;
-
-        protected static string[] GetConversionConstraintLabels(DriverSession session, string[] modelLabels, string propertyName)
-        {
-            string property = propertyName.Replace("`", "``");
-            string cypher = $"MATCH (node) WHERE any(label IN labels(node) WHERE label IN $labels) AND node.`{property}` IS NOT NULL UNWIND labels(node) AS label RETURN DISTINCT label";
-            return session.Run(cypher, new Dictionary<string, object?> { ["labels"] = modelLabels }).ToList()
-                .Select(record => record["label"].As<string>()).Union(modelLabels, StringComparer.Ordinal).ToArray();
-        }
 
         public IReadOnlyList<ApplyConstraintEntity> GetConstraintDifferences()
         {
@@ -207,13 +196,17 @@ namespace Blueprint41.Refactoring.Schema
 
         internal virtual void RemoveIndexesAndContraints(Property property)
         {
-            if (!property.Nullable || property.IndexType != IndexType.None)
+            if (!property.Nullable || property.IndexType != IndexType.None || property.IsKey)
             {
-                property.Nullable = true;
-                property.IndexType = IndexType.None;
-
+                bool nullable = property.Nullable;
+                IndexType indexType = property.IndexType;
+                bool isKey = property.IsKey;
                 try
                 {
+                    property.Nullable = true;
+                    property.IndexType = IndexType.None;
+                    property.IsKey = false;
+
                     foreach (var entity in property.Parent.GetSubclassesOrSelf())
                     {
                         ApplyConstraintEntity applyConstraint = NewApplyConstraintEntity(entity);
@@ -228,6 +221,9 @@ namespace Blueprint41.Refactoring.Schema
                 }
                 finally
                 {
+                    property.Nullable = nullable;
+                    property.IndexType = indexType;
+                    property.IsKey = isKey;
                     DatastoreModel.InvalidateSchemaInfo();
                 }
             }

@@ -738,22 +738,29 @@ After:
                 GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, null);
             }
 
-            UpgradeLock upgradeLock = UpgradeLock.CurrentFor(DatastoreModel)
-                ?? throw new InvalidOperationException("Batched conversion requires the owning model's active upgrade lock.");
             foreach (Property property in properties)
-                PreflightBatchedConversionSchema(property, upgradeLock);
+                PreflightBatchedConversionSchema(property);
         }
 
-        private void PreflightBatchedConversionSchema(Property property, UpgradeLock upgradeLock, bool requireEmpty = false)
+        private void PreflightBatchedConversionSchema(Property property)
         {
+            if (IsMemgraph && property.Parent is Relationship && (property.IsKey || property.IndexType == IndexType.Unique))
+                throw new NotSupportedException("Recoverable Memgraph relationship conversions support indexes only; relationship uniqueness and keys are unsupported.");
+            if (IsNeo4j && Major >= 5)
+            {
+                var features = property.Parent is Entity ? NodePropertyFeatures : RelationshipPropertyFeatures;
+                if (property.IsKey && !property.Nullable && features.Key && features.Exists)
+                    throw new NotSupportedException("Non-nullable keys cannot safely be reconstructed by current reconciliation.");
+            }
             if (property.Parent is Relationship relationship)
                 PreflightUniqueRelationshipScope(property, relationship);
-            if (IsMemgraph)
-                new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false).PreflightAdoptedConversionSchema(property, upgradeLock, requireEmpty);
-            else if (Major >= 5)
-                new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false).PreflightAdoptedConversionIndexes(property, upgradeLock, requireEmpty);
-            else
-                new SchemaInfo_Neo4jV4(DatastoreModel, initialize: false).PreflightEmptySchemaConversion(property, upgradeLock);
+        }
+
+        private void RemoveBatchedConversionSchema(Property property, UpgradeLock upgradeLock)
+        {
+            upgradeLock.Renew();
+            DatastoreModel.InvalidateSchemaInfo();
+            DatastoreModel.GetSchemaInfo().RemoveIndexesAndContraints(property);
         }
 
         private void PreflightUniqueRelationshipScope(Property property, Relationship relationship)
@@ -1002,11 +1009,10 @@ After:
 
         private void EnsureBatchedConversionSupported(Property property)
         {
-            bool neo4j4Node = IsNeo4j && Major == 4 && property.Parent is Entity;
             bool supportedNode = property.Parent is Entity && (IsMemgraph || (IsNeo4j && Major >= 5));
             bool supportedRelationship = property.Parent is Relationship && ((IsNeo4j && Major >= 5) || (IsMemgraph && RelationshipPropertyFeatures.Index));
-            if (!neo4j4Node && !supportedNode && !supportedRelationship)
-                throw new NotSupportedException("Recoverable batched conversion schema handling supports Neo4j 4 node properties only when no applicable schema exists, Neo4j 5+ node or relationship properties, and Memgraph node or indexed relationship properties.");
+            if (!supportedNode && !supportedRelationship)
+                throw new NotSupportedException("Recoverable batched conversion schema handling supports Neo4j 5+ node or relationship properties, and Memgraph node or indexed relationship properties.");
         }
 
         private void RunBatchedPropertyValues(Property property, Func<object, object?> convert, string signature, int batchSize)
@@ -1022,7 +1028,9 @@ After:
             var identity = GetCurrentConversionScriptIdentity();
             var progress = upgradeLock.Recovery.GetConversionProgress(identity.Version, identity.Fingerprint, signature);
             string? phase = progress.Phase;
-            PreflightBatchedConversionSchema(property, upgradeLock, phase == "Phase2");
+            if (phase == "Phase2")
+                RemoveBatchedConversionSchema(property, upgradeLock);
+            PreflightBatchedConversionSchema(property);
             if (progress.IsNew)
             {
                 if (HasTemporaryProperty(property, progress.TemporaryProperty))
@@ -1034,16 +1042,7 @@ After:
             {
                 RunConversionCopyPhase(property, progress.TemporaryProperty, convert, batchSize);
                 ValidateBatchedConversionUniqueness(property, progress.TemporaryProperty);
-                if (IsMemgraph)
-                {
-                    var schema = new SchemaInfo_MemgraphV1(DatastoreModel, initialize: false);
-                    schema.RemoveAdoptedConversionSchema(property, upgradeLock);
-                }
-                else if (Major >= 5)
-                {
-                    var schema = new SchemaInfo_Neo4jV5(DatastoreModel, initialize: false);
-                    schema.RemoveAdoptedConversionIndexes(property, upgradeLock);
-                }
+                RemoveBatchedConversionSchema(property, upgradeLock);
                 upgradeLock.Recovery.SetConversionPhase(progress.OperationKey, identity.Version, signature, "Phase2");
                 phase = "Phase2";
             }

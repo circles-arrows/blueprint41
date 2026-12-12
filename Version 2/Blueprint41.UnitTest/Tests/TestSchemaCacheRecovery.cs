@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.Serialization;
+using Blueprint41.Refactoring.Schema;
 using Blueprint41.UnitTest.DataStore;
 using NUnit.Framework;
 
@@ -26,6 +28,7 @@ namespace Blueprint41.UnitTest.Tests
         public void FailedReconciliationInvalidatesSchemaSnapshot()
         {
             var model = new MockModel();
+            model.Entities.New("SchemaRecovery").AddProperty("Value", typeof(string));
             object snapshot = InstallSnapshot(model);
             try
             {
@@ -43,6 +46,7 @@ namespace Blueprint41.UnitTest.Tests
         public void FailedMemgraphReconciliationInvalidatesSchemaSnapshot()
         {
             var model = new MockModel();
+            model.Entities.New("SchemaRecovery").AddProperty("Value", typeof(string));
             Type memgraph = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_MemgraphV1", true)!;
             object snapshot = InstallSnapshot(model, memgraph);
             try
@@ -58,17 +62,41 @@ namespace Blueprint41.UnitTest.Tests
             }
         }
 
+        [TestCase("NODE_KEY", "NODE")]
+        [TestCase("RELATIONSHIP_KEY", "RELATIONSHIP")]
+        public void Neo4jKeyConstraintMetadataIdentifiesKeys(string type, string entityType)
+        {
+            Blueprint41.Persistence.Driver.Configure<Neo4j.Driver.IDriver>();
+            var record = new Dictionary<string, object>
+            {
+                ["name"] = "key_constraint",
+                ["entityType"] = entityType,
+                ["type"] = type,
+                ["labelsOrTypes"] = new List<object> { "Example" },
+                ["properties"] = new List<object> { "Value" }
+            };
+            var constraint = (ConstraintInfo)Activator.CreateInstance(typeof(ConstraintInfo_Neo4jV5), BindingFlags.Instance | BindingFlags.NonPublic,
+                null, new object?[] { record, null }, null)!;
+            Assert.That(constraint.IsKey, Is.True);
+            Assert.That(constraint.EntityType, Is.EqualTo(entityType));
+            Assert.That(constraint.Field, Is.EqualTo(new[] { "Value" }));
+        }
+
         [Test]
         public void FailedConstraintRemovalInvalidatesSchemaSnapshot()
         {
             var model = new MockModel();
-            Property property = model.Entities.New("SchemaRecovery").AddProperty("Value", typeof(string), nullable: false).Properties["Value"];
+            Entity entity = model.Entities.New("SchemaRecovery").AddProperty("Value", typeof(string), false, IndexType.Unique).SetKey("Value");
+            Property property = entity.Properties["Value"];
             object snapshot = InstallSnapshot(model);
             try
             {
                 MethodInfo remove = SchemaType.GetMethod("RemoveIndexesAndContraints", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 Assert.Throws<TargetInvocationException>(() => remove.Invoke(snapshot, new object[] { property }));
                 Assert.That(Cache.GetValue(null), Is.Null);
+                Assert.That(property.Nullable, Is.False);
+                Assert.That(property.IndexType, Is.EqualTo(IndexType.Unique));
+                Assert.That(property.IsKey, Is.True);
             }
             finally
             {

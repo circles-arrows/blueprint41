@@ -54,31 +54,20 @@ namespace Blueprint41.Refactoring
             string identityProperty = ProgressProperty(operationKey, "identity");
             string signatureProperty = ProgressProperty(operationKey, "signature");
             string phaseProperty = ProgressProperty(operationKey, "phase");
-            string proposedPrefix = Guid.NewGuid().ToString("N");
 
-            (string Prefix, string? Version, string? Fingerprint, long? Count, string? StoredIdentity, string? StoredSignature, string? Phase) state =
+            (string Prefix, long Count, string? StoredIdentity, string? StoredSignature, string? Phase) state =
                 upgradeLock.WithOwnedProgressTransaction((transaction, properties) =>
                 {
-                    if (properties.Keys.Any(IsConversionProgressProperty))
-                        ValidateReplayScript(properties, scriptIdentity, scriptFingerprint);
-                    Record record = transaction.Run($$"""
-                        MATCH (n:BP41DbUpgradeLock {key: $key})
-                        SET n.conversionFormat = 'v3', n.conversionPrefix = coalesce(n.conversionPrefix, $prefix),
-                            n.conversionVersion = coalesce(n.conversionVersion, $version),
-                            n.conversionFingerprint = coalesce(n.conversionFingerprint, $fingerprint)
-                        RETURN n.conversionPrefix AS Prefix, n.conversionVersion AS Version,
-                            n.conversionFingerprint AS Fingerprint, n.conversionCount AS Count, n.{{identityProperty}} AS Identity,
-                            n.{{signatureProperty}} AS Signature, n.{{phaseProperty}} AS Phase
-                        """, new Dictionary<string, object?> { ["key"] = UpgradeLock.Key, ["prefix"] = proposedPrefix, ["version"] = scriptIdentity, ["fingerprint"] = scriptFingerprint }).ToList().Single();
-                    return (record["Prefix"].As<string>(), record["Version"].As<string?>(), record["Fingerprint"].As<string?>(), record["Count"].As<long?>(), record["Identity"].As<string?>(), record["Signature"].As<string?>(), record["Phase"].As<string?>());
+                    ValidateReplayScript(properties, scriptIdentity, scriptFingerprint);
+                    properties.TryGetValue("conversionCount", out object? count);
+                    properties.TryGetValue(identityProperty, out object? storedIdentity);
+                    properties.TryGetValue(signatureProperty, out object? storedSignature);
+                    properties.TryGetValue(phaseProperty, out object? phase);
+                    return (properties["conversionPrefix"].As<string>(), count.As<long?>() ?? 0,
+                        storedIdentity.As<string?>(), storedSignature.As<string?>(), phase.As<string?>());
                 }, "reading conversion progress");
 
-            if (state.Prefix.Length != 32 || !state.Prefix.All(Uri.IsHexDigit))
-                throw new InvalidOperationException("The persisted conversion temporary-property prefix is invalid.");
-            ValidateScriptIdentity(scriptIdentity, scriptFingerprint, state.Version, state.Fingerprint);
-            HasConversionProgress = true;
-
-            bool isNew = ValidateConversionOperation(identity, signature, sequence, state.Count ?? 0, state.StoredIdentity, state.StoredSignature, state.Phase);
+            bool isNew = ValidateConversionOperation(identity, signature, sequence, state.Count, state.StoredIdentity, state.StoredSignature, state.Phase);
             return (operationKey, "__bp41c_" + state.Prefix + "_" + operationKey, state.Phase, isNew);
         }
 

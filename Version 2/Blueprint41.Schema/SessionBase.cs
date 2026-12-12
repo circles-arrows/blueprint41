@@ -172,6 +172,24 @@ namespace Blueprint41
         protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
             Model.EnsureStatementAllowed(async: false);
+            return RunStatementCore(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        }
+
+        internal ResultCursor RunIdempotentStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
+        {
+            EnsureIdempotentStatementAllowed();
+            return RunStatementCore(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
+        }
+
+        [Idempotent, MethodImpl(MethodImplOptions.NoInlining)]
+        private void EnsureIdempotentStatementAllowed()
+        {
+            Model.EnsureStatementAllowed(async: false);
+            GC.KeepAlive(this);
+        }
+
+        private ResultCursor RunStatementCore(string cypher, Dictionary<string, object?>? parameters, string memberName, string sourceFilePath, int sourceLineNumber)
+        {
             if (PersistenceProvider.IsVoidProvider)
             {
 #if DEBUG

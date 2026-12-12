@@ -67,55 +67,5 @@ namespace Blueprint41.UnitTest.Tests
             Assert.Throws<InvalidOperationException>(() => Invoke("GetCommittedConversionProgress", manifest, 1L, 2L, 3L));
         }
 
-        [Test]
-        public void Neo4j4PreflightSelectsPotentiallyRelevantConstraintsAndExcludesRelationships()
-        {
-            Type schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV4", true)!;
-            MethodInfo mayAffect = schema.GetMethod("MayAffectNodePropertyConversion", BindingFlags.Static | BindingFlags.NonPublic)!;
-            object?[] args = { "CONSTRAINT ON ( n:Other ) ASSERT (n.Unknown) IS SOMETHING", new[] { "Person" }, "Name" };
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
-            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (n.Name2) IS SOMETHING";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
-            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (m.Name) IS UNIQUE";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
-            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (á.Name) IS UNIQUE";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
-            args[0] = "CONSTRAINT ON ()-[n:Person]-() ASSERT exists(n.Name)";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
-            args[0] = "CONSTRAINT ON ( n:`Person` ) ASSERT exists(n.`Name`)";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
-            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT exists(n.Name)";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
-            args[0] = "CONSTRAINT ON ( n:Person ) ASSERT (n.Name) IS UNIQUE";
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
+            }
         }
-
-        [Test]
-        public void Neo4j4PreflightFiltersUnrelatedIndexRecordsBeforeParsing()
-        {
-            Type schema = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV4", true)!;
-            MethodInfo mayAffect = schema.GetMethod("MayAffectNodePropertyIndex", BindingFlags.Static | BindingFlags.NonPublic)!;
-            var record = new Dictionary<string, object>
-            {
-                ["labelsOrTypes"] = new List<string> { "Other" },
-                ["properties"] = new object()
-            };
-            object?[] args = { record, new[] { "Person" }, "Name" };
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.False);
-            record["labelsOrTypes"] = new List<string> { "Person" };
-            record["properties"] = new List<string> { "Other", "Name" };
-            Assert.That((bool)mayAffect.Invoke(null, args)!, Is.True);
-        }
-
-        [TestCase("Person_Name_RangeIndex", true)]
-        [TestCase("1Person", false)]
-        [TestCase("Person`Name", false)]
-        [TestCase("Person Name", false)]
-        public void ReconciliationIdentifiersMustBeBareAscii(string name, bool expected)
-        {
-            Type type = typeof(DatastoreModel).Assembly.GetType("Blueprint41.Refactoring.Schema.SchemaInfo_Neo4jV5", true)!;
-            MethodInfo method = type.GetMethod("IsBareSchemaIdentifier", BindingFlags.Static | BindingFlags.NonPublic)!;
-            Assert.That((bool)method.Invoke(null, new object[] { name })!, Is.EqualTo(expected));
-        }
-    }
-}
