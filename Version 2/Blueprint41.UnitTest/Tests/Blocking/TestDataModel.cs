@@ -831,7 +831,16 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             try
             {
                 var model = Connect<BatchedRelationshipConversionModel>();
-                if (model.PersistenceProvider.IsMemgraph || model.PersistenceProvider.Major < 5)
+                long RelationshipIndexCount(Blueprint41.Persistence.DriverSession session)
+                {
+                    if (model.PersistenceProvider.IsMemgraph)
+                        return session.Run("SHOW INDEX INFO").ToList().LongCount(record =>
+                            record["label"]?.As<string>() == "BATCHED_RELATIONSHIP" &&
+                            record["property"]?.As<string>() == "Value" &&
+                            record["index type"]?.As<string>().StartsWith("edge-type", StringComparison.OrdinalIgnoreCase) == true);
+                    return session.Run("SHOW INDEXES YIELD name WHERE name = 'BATCHED_RELATIONSHIP_Value_RangeIndex' RETURN count(*) AS count").First()["count"].As<long>();
+                }
+                if (!model.PersistenceProvider.IsMemgraph && model.PersistenceProvider.Major < 5)
                 {
                     var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
                     Assert.That(error!.InnerException!.Message, Does.Contain("Neo4j 5+ node or relationship properties"));
@@ -856,7 +865,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 }))
                 {
                     Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE any(k IN keys(r) WHERE k STARTS WITH '__bp41c_') RETURN count(r) AS count").First()["count"].As<long>(), Is.EqualTo(100));
-                    Assert.That(session.Run("SHOW INDEXES YIELD name WHERE name = 'BATCHED_RELATIONSHIP_Value_RangeIndex' RETURN count(*) AS count").First()["count"].As<long>(), Is.EqualTo(1));
+                    Assert.That(RelationshipIndexCount(session), Is.EqualTo(1));
                     Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
                     session.Run("MATCH (n:BP41DbUpgradeLock {key: 'upgrade'}) SET n.owner = null, n.expiresAt = null").Consume();
                 }
@@ -875,7 +884,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() RETURN count(r) AS count").First()["count"].As<long>(), Is.EqualTo(105));
                     Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE r.Value STARTS WITH 'stored:' RETURN count(r) AS count").First()["count"].As<long>(), Is.EqualTo(105));
                     Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE any(k IN keys(r) WHERE k STARTS WITH '__bp41c_') RETURN count(r) AS count").First()["count"].As<long>(), Is.Zero);
-                    Assert.That(session.Run("SHOW INDEXES YIELD name WHERE name = 'BATCHED_RELATIONSHIP_Value_RangeIndex' RETURN count(*) AS count").First()["count"].As<long>(), Is.EqualTo(1));
+                    Assert.That(RelationshipIndexCount(session), Is.EqualTo(1));
                     Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(2));
                 }
             }
@@ -894,11 +903,27 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             try
             {
                 var model = Connect<BatchedRelationshipConversionModel>();
-                if (!model.PersistenceProvider.RelationshipPropertyFeatures.Unique)
-                    Assert.Ignore("The active Neo4j provider does not support relationship uniqueness constraints.");
                 var method = typeof(TestDataModel).GetMethod(nameof(InjectedUniqueRelationshipConversionScript));
                 var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
                     null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
+                if (!model.PersistenceProvider.RelationshipPropertyFeatures.Unique && !model.PersistenceProvider.IsMemgraph)
+                    Assert.Ignore("The active Neo4j provider does not support relationship uniqueness constraints.");
+                if (!model.PersistenceProvider.RelationshipPropertyFeatures.Unique)
+                {
+                    var rejected = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
+                    Assert.That(rejected!.InnerException!.Message, Does.Contain("relationship uniqueness and keys are unsupported"));
+                    using (var session = model.PersistenceProvider.Driver.Session(config =>
+                    {
+                        if (model.PersistenceProvider.Database is not null)
+                            config.WithDatabase(model.PersistenceProvider.Database);
+                    }))
+                    {
+                        Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE any(k IN keys(r) WHERE k STARTS WITH '__bp41c_') RETURN count(r) AS count").First()["count"].As<long>(), Is.Zero);
+                        Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE r.Value = '1' RETURN count(r) AS count").First()["count"].As<long>(), Is.EqualTo(1));
+                        Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+                    }
+                    return;
+                }
                 var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
                 Assert.That(error!.InnerException!.Message, Does.Contain("unique schema"));
                 using (var session = model.PersistenceProvider.Driver.Session(config =>
@@ -927,12 +952,25 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             try
             {
                 var model = Connect<BatchedRelationshipConversionModel>();
-                if (!model.PersistenceProvider.RelationshipPropertyFeatures.Unique)
-                    Assert.Ignore("The active provider does not support relationship uniqueness constraints.");
                 var method = typeof(TestDataModel).GetMethod(nameof(InjectedUniqueRelationshipConversionScript));
                 var execute = typeof(DatastoreModel).GetMethod("Execute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
                     null, new[] { typeof(bool), typeof(System.Reflection.MethodInfo) }, null)!;
                 var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
+                if (!model.PersistenceProvider.RelationshipPropertyFeatures.Unique)
+                {
+                    Assert.That(error!.InnerException!.Message, Does.Contain("relationship uniqueness and keys are unsupported"));
+                    using (var session = model.PersistenceProvider.Driver.Session(config =>
+                    {
+                        if (model.PersistenceProvider.Database is not null)
+                            config.WithDatabase(model.PersistenceProvider.Database);
+                    }))
+                    {
+                        Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE any(k IN keys(r) WHERE k STARTS WITH '__bp41c_') RETURN count(r) AS count").First()["count"].As<long>(), Is.Zero);
+                        Assert.That(session.Run("MATCH ()-[r:BATCHED_RELATIONSHIP]->() WHERE r.Value = '1' RETURN count(r) AS count").First()["count"].As<long>(), Is.EqualTo(1));
+                        Assert.That(session.Run("MATCH (n:RefactorVersion) RETURN n.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
+                    }
+                    return;
+                }
                 Assert.That(error!.InnerException!.Message, Does.Contain("cannot safely restore its constraint"));
                 using (var session = model.PersistenceProvider.Driver.Session(config =>
                 {
@@ -1058,6 +1096,28 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                             Assert.That(queryError!.Message, Does.Contain("idempotent"));
                             rollbackCallbackQueriesRejected++;
                         }
+                        var asyncSession = model.PersistenceProvider.NewAsyncSession(ReadWriteMode.ReadWrite);
+                        try
+                        {
+                            var queryError = Assert.ThrowsAsync<InvalidOperationException>(async () => await Blueprint41.Async.AsyncSession.RunAsync("CREATE (:ForbiddenRollbackCallback)"));
+                            Assert.That(queryError!.Message, Does.Contain("Asynchronous"));
+                            rollbackCallbackQueriesRejected++;
+                        }
+                        finally
+                        {
+                            asyncSession.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        }
+                        var asyncTransaction = model.PersistenceProvider.NewAsyncTransaction(ReadWriteMode.ReadWrite);
+                        try
+                        {
+                            var queryError = Assert.ThrowsAsync<InvalidOperationException>(async () => await Blueprint41.Async.AsyncTransaction.RunAsync("CREATE (:ForbiddenRollbackCallback)"));
+                            Assert.That(queryError!.Message, Does.Contain("Asynchronous"));
+                            rollbackCallbackQueriesRejected++;
+                        }
+                        finally
+                        {
+                            asyncTransaction.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        }
                     };
                 }
                 else
@@ -1072,7 +1132,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 TransactionBase.OnBegin += onBegin;
                 var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => execute.Invoke(model, new object?[] { true, method }));
                 Assert.That(error!.InnerException!.ToString(), Does.Contain(failBeforeCommit ? "version commit aborted before commit" : "version commit outcome not observed"));
-                Assert.That(rollbackCallbackQueriesRejected, Is.EqualTo(failBeforeCommit ? 1 : 0));
+                Assert.That(rollbackCallbackQueriesRejected, Is.EqualTo(failBeforeCommit ? 3 : 0));
                 TransactionBase.OnBegin -= onBegin;
                 using (var session = model.PersistenceProvider.Driver.Session(config =>
                 {
@@ -3094,8 +3154,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("LiveStorageReplacement")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique)
                     .SetKey("Uid")
-                    .AddProperty("Secret", typeof(string), storageConversion: new LivePrefixStringStorageConversion())
-                    .AddProperty("Removed", typeof(string), storageConversion: new LivePrefixStringStorageConversion());
+                    .AddProperty("Secret", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion())
+                    .AddProperty("Removed", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion());
                 Entities["LiveStorageReplacement"].Refactor.CreateNode(new
                 {
                     Uid = "replacement",
@@ -3260,6 +3320,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(Transaction.Run("MATCH (v:RefactorVersion) RETURN v.Patch AS patch").First()["patch"].As<long>(), Is.EqualTo(1));
                 Transaction.Commit();
             }
+
         }
 
         [Test]
@@ -3345,6 +3406,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.That(model.PersistenceProvider.ConvertFromStoredType(model.Entities["LiveStorageReplacement"].Properties["Secret"], "replacement:value"), Is.EqualTo("value"));
                 Transaction.Commit();
             }
+            IndexAssert.Unique("LiveStorageReplacement", "Secret", mandatory: true);
+            IndexAssert.Unique("LiveStorageReplacement", "Removed", mandatory: true);
         }
 
         public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)

@@ -790,7 +790,8 @@ namespace Blueprint41
             if (Key is null)
                 throw new NotSupportedException("No key has been defined for this entity.");
 
-            //Parent.EnsureSchemaMigration();
+            if (!Parent.IsDataMigration)
+                Parent.EnsureSchemaMigration();
 
             if (key is null)
                 throw new ArgumentNullException("key");

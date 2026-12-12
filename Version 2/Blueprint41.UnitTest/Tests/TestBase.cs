@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 using NUnit.Framework;
@@ -44,7 +45,7 @@ namespace Blueprint41.UnitTest.Tests
             using (DriverSession session = GetSession())
             {
                 string reset = "Match (n) detach delete n";
-                session.Run(reset);
+                session.Run(reset).Consume();
             }
 
             using (DriverSession session = GetSession())
@@ -52,9 +53,27 @@ namespace Blueprint41.UnitTest.Tests
 #if NEO4J
                 string clearSchema = "CALL apoc.schema.assert({},{},true) YIELD label, key RETURN *";
 #elif MEMGRAPH
+                foreach (Record constraint in session.Run("SHOW CONSTRAINT INFO").ToList())
+                {
+                    string label = constraint["label"].As<string>();
+                    string type = constraint["constraint type"].As<string>();
+                    object rawProperties = constraint["properties"];
+                    string[] properties = rawProperties is string property
+                        ? new[] { property }
+                        : rawProperties.As<List<object>>().Cast<string>().ToArray();
+                    string entity = $"node:`{label.Replace("`", "``")}`";
+                    string fields = string.Join(", ", properties.Select(property => $"node.`{property.Replace("`", "``")}`"));
+                    string drop = type switch
+                    {
+                        "unique" => $"DROP CONSTRAINT ON ({entity}) ASSERT {fields} IS UNIQUE",
+                        "exists" when properties.Length == 1 => $"DROP CONSTRAINT ON ({entity}) ASSERT EXISTS ({fields})",
+                        _ => throw new InvalidOperationException($"Cannot clear unsupported Memgraph constraint type '{type}' on '{label}'.")
+                    };
+                    session.Run(drop).Consume();
+                }
                 string clearSchema = "CALL schema.assert({},{}, {}, true) YIELD label, key RETURN *";
 #endif
-                session.Run(clearSchema);
+                session.Run(clearSchema).Consume();
             }
         }
 

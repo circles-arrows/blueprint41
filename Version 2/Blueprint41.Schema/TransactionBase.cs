@@ -217,7 +217,7 @@ namespace Blueprint41
 
         protected internal async Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
-            Model.EnsureBatchedStatementAllowed(async: true);
+            Model.EnsureStatementAllowed(async: true);
             EnsureNotInOnNew("access the database");
             if (!InTransaction)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
@@ -247,7 +247,7 @@ namespace Blueprint41
         }
         protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
-            Model.EnsureBatchedStatementAllowed(async: false);
+            Model.EnsureStatementAllowed(async: false);
             return RunStatementCore(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
         }
 
@@ -261,7 +261,7 @@ namespace Blueprint41
         [Idempotent, MethodImpl(MethodImplOptions.NoInlining)]
         private void EnsureIdempotentStatementAllowed()
         {
-            Model.EnsureBatchedStatementAllowed(async: false);
+            Model.EnsureStatementAllowed(async: false);
             GC.KeepAlive(this);
         }
 

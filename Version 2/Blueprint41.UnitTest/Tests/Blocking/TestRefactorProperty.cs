@@ -875,9 +875,9 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         public static void Unique(string actualEntity, string actualProperty, bool mandatory = false)
         {
             IndexAssert assert = new IndexAssert();
- 
+
             assert.HasIndex(actualEntity, actualProperty, INDEX);
- 
+
             if (mandatory)
                 assert.HasConstraints(actualEntity, actualProperty, MANDATORY, UNIQUE);
             else

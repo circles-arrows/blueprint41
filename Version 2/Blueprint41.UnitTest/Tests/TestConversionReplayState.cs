@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using Blueprint41.UnitTest.DataStore;
 using NUnit.Framework;
 
@@ -179,6 +180,50 @@ namespace Blueprint41.UnitTest.Tests
             finally
             {
                 state.SetValue(model, false);
+            }
+        }
+
+        [Test]
+        public async Task CapturedBatchedExecutionContextRemainsRestrictedAfterScriptScopeEnds()
+        {
+            var model = new MockModel();
+            Entity entity = model.Entities.New("CapturedContextEntity");
+            FieldInfo active = typeof(DatastoreModel).GetField("activeBatchedUpgradeScript", BindingFlags.Static | BindingFlags.NonPublic)!;
+            object asyncLocal = active.GetValue(null)!;
+            PropertyInfo value = asyncLocal.GetType().GetProperty("Value")!;
+            object? previous = value.GetValue(asyncLocal);
+            var resume = new TaskCompletionSource<bool>();
+            try
+            {
+                value.SetValue(asyncLocal, model);
+                Task<string[]> child = Task.Run(() =>
+                {
+                    resume.Task.GetAwaiter().GetResult();
+                    var transaction = (TransactionBase)Activator.CreateInstance(typeof(Blueprint41.Blocking.Transaction), BindingFlags.Instance | BindingFlags.NonPublic,
+                        null, new object?[] { model, ReadWriteMode.ReadWrite, OptimizeFor.PartialSubGraphAccess, null }, null)!;
+                    GC.SuppressFinalize(transaction);
+                    MethodInfo syncRunner = typeof(TransactionBase).GetMethod("RunStatement", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                    MethodInfo asyncRunner = typeof(TransactionBase).GetMethod("RunStatementAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                    object?[] arguments = { "RETURN 1", null, "test", "test", 0 };
+                    var sync = Assert.Throws<TargetInvocationException>(() => syncRunner.Invoke(transaction, arguments));
+                    Task asyncStatement = (Task)asyncRunner.Invoke(transaction, arguments)!;
+                    var asynchronous = Assert.Throws<InvalidOperationException>(() => asyncStatement.GetAwaiter().GetResult());
+                    var mutation = Assert.Throws<InvalidOperationException>(() => entity.AddProperty("Blocked", typeof(string)));
+                    return new[] { sync!.InnerException!.Message, asynchronous!.Message, mutation!.Message };
+                });
+                value.SetValue(asyncLocal, previous);
+                resume.SetResult(true);
+
+                string[] errors = await child;
+                Assert.That(errors[0], Does.Contain("idempotent"));
+                Assert.That(errors[1], Does.Contain("Asynchronous"));
+                Assert.That(errors[2], Does.Contain("after its batched upgrade script has ended"));
+                Assert.That(entity.Properties.Contains("Blocked"), Is.False);
+            }
+            finally
+            {
+                value.SetValue(asyncLocal, previous);
+                resume.TrySetResult(true);
             }
         }
 

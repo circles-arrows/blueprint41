@@ -460,13 +460,16 @@ namespace Blueprint41
             }
         }
 
-        internal void EnsureBatchedStatementAllowed(bool async)
+        internal void EnsureStatementAllowed(bool async)
         {
+            if (activeDataMigration.Value is DatastoreModel activeMigration && !activeMigration.IsDataMigration)
+                throw new InvalidOperationException("Database statements cannot be issued from a data-migration execution context after its script has ended.");
             if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
                 throw new InvalidOperationException("Database statements against another model are not supported in a batched upgrade script.");
             if (IsRunningBatchedInfrastructure && TransactionBase.Current is TransactionBase transaction && transaction.IsInTransactionEvent)
                 throw new InvalidOperationException("Database statements in batched upgrade transaction callbacks must be issued by an explicitly idempotent framework operation.");
-            if (!IsRunningBatchedUpgradeScript)
+            bool batchedExecutionContext = ReferenceEquals(activeBatchedUpgradeScript.Value, this);
+            if (!IsRunningBatchedUpgradeScript && (!batchedExecutionContext || IsRunningBatchedInfrastructure))
                 return;
             if (async)
                 throw new InvalidOperationException("Asynchronous statements are not supported in batched upgrade scripts.");
@@ -760,8 +763,11 @@ namespace Blueprint41
         {
             if (IsDataMigration || activeDataMigration.Value is not null)
                 throw new InvalidOperationException($"The method '{callerMethodName}' cannot be used inside a data migration block.");
-            if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
+            DatastoreModel? activeBatchedModel = activeBatchedUpgradeScript.Value;
+            if (activeBatchedModel is not null && !ReferenceEquals(activeBatchedModel, this))
                 throw new InvalidOperationException($"The method '{callerMethodName}' cannot modify another model during a batched upgrade script.");
+            if (ReferenceEquals(activeBatchedModel, this) && !IsRunningBatchedUpgradeScript && !IsRunningBatchedInfrastructure)
+                throw new InvalidOperationException($"The method '{callerMethodName}' cannot modify the model after its batched upgrade script has ended.");
             if (IsRunningBatchedUpgradeScript && Parser.ShouldExecute && !allowBatchedOperation)
                 throw new InvalidOperationException($"The method '{callerMethodName}' is not supported in a batched upgrade script; only replayable conversions and label operations are allowed.");
         }

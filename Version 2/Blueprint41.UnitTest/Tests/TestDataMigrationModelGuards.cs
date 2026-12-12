@@ -41,6 +41,65 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
+        public async Task CapturedDataMigrationContextCannotExecuteAfterScriptScopeEnds()
+        {
+            var model = new MarkedModel();
+            Entity entity = model.Entities.New("CapturedMigrationNode")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+            entity.Refactor.CreateNode(new { Uid = "static" });
+            var otherModel = new MockModel();
+            Entity otherEntity = otherModel.Entities.New("CapturedMigrationOther");
+            var scope = (DatastoreModel.DataMigrationScope)typeof(DatastoreModel)
+                .GetProperty("DataMigration", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model)!;
+            MethodInfo statementGuard = typeof(DatastoreModel).GetMethod("EnsureStatementAllowed", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            string? GetStatementGuardError(bool async)
+            {
+                try
+                {
+                    statementGuard.Invoke(model, new object[] { async });
+                    return null;
+                }
+                catch (TargetInvocationException error)
+                {
+                    return error.InnerException?.Message;
+                }
+            }
+            var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task<string?[]> child = null!;
+
+            RunMarked(model, () =>
+            {
+                child = Task.Run(async () =>
+                {
+                    await release.Task.ConfigureAwait(false);
+                    string? cypherError = null;
+                    string? matchError = null;
+                    string? blockingStatementError = GetStatementGuardError(async: false);
+                    string? asyncStatementError = GetStatementGuardError(async: true);
+                    string? mutationError = null;
+                    try { scope.ExecuteCypher("RETURN 1").Consume(); }
+                    catch (InvalidOperationException error) { cypherError = error.Message; }
+                    try { entity.Refactor.MatchNode("static"); }
+                    catch (InvalidOperationException error) { matchError = error.Message; }
+                    try { otherEntity.AddProperty("Forbidden", typeof(string)); }
+                    catch (InvalidOperationException error) { mutationError = error.Message; }
+                    return new[] { cypherError, matchError, blockingStatementError, asyncStatementError, mutationError };
+                });
+            });
+
+            release.SetResult(true);
+            string?[] errors = await child.ConfigureAwait(false);
+
+            Assert.That(errors[0], Does.Contain("[DataMigration]"));
+            Assert.That(errors[1], Does.Contain("data migration"));
+            Assert.That(errors[2], Does.Contain("after its script has ended"));
+            Assert.That(errors[3], Does.Contain("after its script has ended"));
+            Assert.That(errors[4], Does.Contain("data migration"));
+            Assert.That(otherEntity.Properties.Contains("Forbidden"), Is.False);
+            Assert.That(model.IsDataMigration, Is.False);
+        }
+
+        [Test]
         public void FluentAndRefactorMutationsAreRejectedBeforeChangingModel()
         {
             var model = new MockModel();
