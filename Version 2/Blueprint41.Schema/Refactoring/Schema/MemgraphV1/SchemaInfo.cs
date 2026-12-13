@@ -121,8 +121,9 @@ namespace Blueprint41.Refactoring.Schema
             {
                 DeleteIndexIfNoOwningConstraint(commands, indexInfo);
                 commands.Add((ApplyConstraintAction.CreateUniqueConstraint, null));
-                commands.Add((ApplyConstraintAction.CreateIndex, null));
             }
+            if (uniqueConstraint == null || indexInfo == null)
+                commands.Add((ApplyConstraintAction.CreateIndex, null));
         }
 
         private void HandleMandatoryConstraints(List<(ApplyConstraintAction, string?)> commands, bool nullable, ConstraintInfo? mandatoryConstraint)

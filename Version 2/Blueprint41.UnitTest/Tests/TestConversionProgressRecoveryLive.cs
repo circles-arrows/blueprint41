@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Blueprint41.UnitTest.Tests
 {
     [TestFixture, NonParallelizable]
-    internal class TestConversionSchemaIntentLive
+    internal class TestConversionProgressRecoveryLive
     {
         private class LiveModel : DatastoreModel<LiveModel>
         {
@@ -20,7 +20,7 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void OperationProgressSurvivesLockReacquisition()
         {
-            if (Environment.GetEnvironmentVariable("BLUEPRINT41_RUN_LIVE_SCHEMA_INTENT_TESTS") != "1")
+            if (Environment.GetEnvironmentVariable("BLUEPRINT41_RUN_LIVE_RECOVERY_TESTS") != "1")
                 Assert.Ignore("Requires an isolated test database with no BP41DbUpgradeLock marker.");
             Driver.Configure<Neo4j.Driver.IDriver>();
             LiveModel model = LiveModel.ConnectForTest();

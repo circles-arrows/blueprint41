@@ -3413,6 +3413,28 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             IndexAssert.Unique("LiveStorageReplacement", "Removed", mandatory: true);
         }
 
+#if MEMGRAPH
+        [Test]
+        public void ReconciliationRestoresUniqueConstraintAndExistingIndex()
+        {
+            var model = Connect<LiveStorageReplacementModel>().ExecuteModel(true);
+            using (var session = model.PersistenceProvider.Driver.Session(config =>
+            {
+                if (model.PersistenceProvider.Database is not null)
+                    config.WithDatabase(model.PersistenceProvider.Database);
+            }))
+                session.Run("DROP CONSTRAINT ON (node:LiveStorageReplacement) ASSERT node.Secret IS UNIQUE").Consume();
+
+            IndexAssert.Index("LiveStorageReplacement", "Secret", mandatory: true);
+            var schema = ((IDatastoreUnitTesting)model).GetSchemaInfo();
+            typeof(Blueprint41.Refactoring.Schema.SchemaInfo).GetMethod("UpdateConstraints", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(schema, null);
+            IndexAssert.Unique("LiveStorageReplacement", "Secret", mandatory: true);
+            schema = ((IDatastoreUnitTesting)model).GetSchemaInfo();
+            typeof(Blueprint41.Refactoring.Schema.SchemaInfo).GetMethod("UpdateConstraints", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(schema, null);
+            IndexAssert.Unique("LiveStorageReplacement", "Secret", mandatory: true);
+        }
+#endif
+
         public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
         {
             model.Entities["LiveMigrationSource"].Properties["Text"].Refactor.RegisterStorageConversion(

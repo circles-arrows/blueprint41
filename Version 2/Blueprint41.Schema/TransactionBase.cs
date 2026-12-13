@@ -217,8 +217,8 @@ namespace Blueprint41
 
         protected internal async Task<AsyncResultCursor> RunStatementAsync(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
-            Model.EnsureStatementAllowed(async: true);
             EnsureNotInOnNew("access the database");
+            Model.EnsureStatementAllowed(async: true);
             if (!InTransaction)
                 throw new InvalidOperationException("The current transaction was already committed or rolled back.");
             if (PersistenceProvider.IsVoidProvider)
@@ -247,6 +247,7 @@ namespace Blueprint41
         }
         protected internal ResultCursor RunStatement(string cypher, Dictionary<string, object?>? parameters = null, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0)
         {
+            EnsureNotInOnNew("access the database");
             Model.EnsureStatementAllowed(async: false);
             return RunStatementCore(cypher, parameters, memberName, sourceFilePath, sourceLineNumber);
         }
