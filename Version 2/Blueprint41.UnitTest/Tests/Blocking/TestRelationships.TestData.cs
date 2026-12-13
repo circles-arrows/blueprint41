@@ -837,13 +837,14 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 };
         }
 
-        public void Execute(Action<DatastoreModel> script)
+        public MockModel Execute(Action<DatastoreModel> script)
         {
             string name = script.Method.Name;
 
             var model = Connect<MockModel>(true, false);
 
             ((IDatastoreUnitTesting)model).Execute(true, typeof(TestRelationships).GetMethod(name));
+            return model;
         }
 
         #endregion

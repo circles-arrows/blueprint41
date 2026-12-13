@@ -194,13 +194,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             Execute(IndexAddrLine1);
 
             schema = ((IDatastoreUnitTesting)MockModel.Model).GetSchemaInfo();
-#if NEO4J
-            Assert.That(schema.Indexes.Any(index => index.IsIndexed && !index.IsUnique && index.Entity.Count == 1 && index.Entity[0] == "LIVES_IN" && index.Field.Count == 1 && index.Field[0] == "AddressLine1"));
+            Assert.That(schema.Indexes.Any(index => index.EntityType == "RELATIONSHIP" && index.IsIndexed && !index.IsUnique && index.Entity.Count == 1 && index.Entity[0] == "LIVES_IN" && index.Field.Count == 1 && index.Field[0] == "AddressLine1"));
             Assert.That(!schema.Constraints.Any(constraint => !constraint.IsMandatory && constraint.IsUnique && !constraint.IsKey && constraint.Entity.Count == 1 && constraint.Entity[0] == "LIVES_IN" && constraint.Field.Count == 1 && constraint.Field[0] == "AddressLine1"));
-#elif MEMGRAPH
-            Assert.That(!schema.Indexes.Any(index => index.IsIndexed && !index.IsUnique && index.Entity.Count == 1 && index.Entity[0] == "LIVES_IN" && index.Field.Count == 1 && index.Field[0] == "AddressLine1"));
-            Assert.That(!schema.Constraints.Any(constraint => !constraint.IsMandatory && constraint.IsUnique && !constraint.IsKey && constraint.Entity.Count == 1 && constraint.Entity[0] == "LIVES_IN" && constraint.Field.Count == 1 && constraint.Field[0] == "AddressLine1"));
-#endif
 #pragma warning restore CS0618 // Type or member is obsolete
         }
 
@@ -226,11 +221,15 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             Assert.That(ex.Message.Contains("UNIQUENESS', schema=()-[:LIVES_IN {AddressLine1}]-()"));
 
 #elif MEMGRAPH
-            Assert.DoesNotThrow(() => Execute(UniqueAddrLine1));
-            
-            schema = ((IDatastoreUnitTesting)MockModel.Model).GetSchemaInfo();
-            Assert.That(!schema.Indexes.Any(index => index.IsIndexed && !index.IsUnique && index.Entity.Count == 1 && index.Entity[0] == "LIVES_IN" && index.Field.Count == 1 && index.Field[0] == "AddressLine1"));
+            var model = Execute(UniqueAddrLine1);
+
+            schema = ((IDatastoreUnitTesting)model).GetSchemaInfo();
+            Assert.That(schema.Indexes.Any(index => index.EntityType == "RELATIONSHIP" && index.IsIndexed && !index.IsUnique && index.Entity.Count == 1 && index.Entity[0] == "LIVES_IN" && index.Field.Count == 1 && index.Field[0] == "AddressLine1"));
             Assert.That(!schema.Constraints.Any(constraint => !constraint.IsMandatory && constraint.IsUnique && !constraint.IsKey && constraint.Entity.Count == 1 && constraint.Entity[0] == "LIVES_IN" && constraint.Field.Count == 1 && constraint.Field[0] == "AddressLine1"));
+            var differences = schema.GetConstraintDifferences(model.Relations["PERSON_LIVES_IN"]);
+            var commands = differences.Actions.Where(action => action.Property == "AddressLine1").SelectMany(action => action.Commands)
+                .Where(command => command.actionEnum == Refactoring.Schema.ApplyConstraintAction.CreateIndex || command.actionEnum == Refactoring.Schema.ApplyConstraintAction.DeleteIndex || command.actionEnum == Refactoring.Schema.ApplyConstraintAction.CreateUniqueConstraint).ToArray();
+            Assert.That(commands, Is.Empty);
 #endif
 #pragma warning restore CS0618 // Type or member is obsolete
         }

@@ -72,7 +72,11 @@ namespace Blueprint41.Refactoring.Schema
             if (entity.IsAbstract && indexType == IndexType.Unique)
                 return IndexType.Indexed;
 
-            return isKey ? IndexType.Unique : indexType;
+            indexType = isKey ? IndexType.Unique : indexType;
+            if (indexType == IndexType.Unique && entity is Relationship && !DatastoreModel.PersistenceProvider.RelationshipPropertyFeatures.Unique)
+                return IndexType.Indexed;
+
+            return indexType;
         }
 
         private void ManageIndexConstraints(
