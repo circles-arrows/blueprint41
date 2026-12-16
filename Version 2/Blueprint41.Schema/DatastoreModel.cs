@@ -34,8 +34,6 @@ namespace Blueprint41
 
             Labels = new model.LabelCollection();
             RelationshipTypes = new model.RelationshipTypeCollection();
-
-            DataMigration = new DataMigrationScope(this);
         }
 
         /// <summary>
@@ -131,10 +129,7 @@ namespace Blueprint41
 
         private bool executed = false; // true when all scripts finished executing
         private bool didUpgradeDataStore = false; // true when "Execute(true)"
-        private bool datamigration = false;
-        private static readonly AsyncLocal<DatastoreModel?> activeDataMigration = new AsyncLocal<DatastoreModel?>();
-        private static readonly AsyncLocal<DatastoreModel?> activeBatchedUpgradeScript = new AsyncLocal<DatastoreModel?>();
-        internal static bool IsDataMigrationActive => activeDataMigration.Value is not null;
+        private bool datamigration = false; // true when [DataMigration]
         private readonly HashSet<Property> propertiesAddedInCurrentUpgradeScript = new HashSet<Property>();
 
         internal List<UpgradeScript> GetUpgradeScripts(MethodInfo? unitTestScript)
@@ -219,8 +214,6 @@ namespace Blueprint41
         }
         internal void Execute(bool upgradeDatastore, MethodInfo? unitTestScript)
         {
-            if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
-                throw new InvalidOperationException("A batched upgrade script cannot execute another model.");
             if (Interlocked.CompareExchange(ref isExecuting, 1, 0) != 0)
                 throw new InvalidOperationException("The model is already executing; nested or concurrent calls to 'Execute' are not allowed.");
 
@@ -309,36 +302,18 @@ namespace Blueprint41
                         {
                             if (PersistenceProvider.IsNeo4j && PersistenceProvider.Major < 5)
                                 throw new NotSupportedException("Batched upgrade scripts are not supported on Neo4j versions earlier than 5.");
-                            DatastoreModel? previousBatchedUpgrade = activeBatchedUpgradeScript.Value;
-                            if (previousBatchedUpgrade is not null)
-                                throw new InvalidOperationException("Nested batched upgrade scripts are not supported.");
-                            activeBatchedUpgradeScript.Value = this;
-                            try
-                            {
-                                if (currentLock is null)
-                                    throw new InvalidOperationException("A batched upgrade script requires an active upgrade lock.");
-                                var identity = PersistenceProvider.GetConversionScriptIdentity(script);
-                                currentLock.Recovery.BeginBatchedScript(identity.Version, identity.Fingerprint);
-                                if (PersistenceProvider.IsMemgraph)
-                                    ClearMemgraphSchema(batched: true);
-                                ApplyBatchedFunctionalIds();
-                                RunScriptChecked(script);
-                                InvalidateSchemaInfo();
-                                ApplyBatchedFunctionalIds();
-                            }
-                            finally
-                            {
-                                activeBatchedUpgradeScript.Value = previousBatchedUpgrade;
-                            }
+                            if (currentLock is null)
+                                throw new InvalidOperationException("A batched upgrade script requires an active upgrade lock.");
+                            var identity = PersistenceProvider.GetConversionScriptIdentity(script);
+                            currentLock.Recovery.BeginBatchedScript(identity.Version, identity.Fingerprint);
+                            if (PersistenceProvider.IsMemgraph)
+                                ClearMemgraphSchema(batched: true);
+                            ApplyBatchedFunctionalIds();
+                            RunScriptChecked(script);
+                            InvalidateSchemaInfo();
+                            ApplyBatchedFunctionalIds();
                         }
 
-                        DatastoreModel? previousActiveBatchedUpgrade = activeBatchedUpgradeScript.Value;
-                        if (script.IsBatched)
-                        {
-                            if (previousActiveBatchedUpgrade is not null)
-                                throw new InvalidOperationException("Nested batched upgrade scripts are not supported.");
-                            activeBatchedUpgradeScript.Value = this;
-                        }
                         IsRunningBatchedUpgradeScript = script.IsBatched;
                         try
                         {
@@ -363,8 +338,6 @@ namespace Blueprint41
                         finally
                         {
                             IsRunningBatchedUpgradeScript = false;
-                            if (script.IsBatched)
-                                activeBatchedUpgradeScript.Value = previousActiveBatchedUpgrade;
                         }
 
                         UpgradeLock? completedLock = UpgradeLock.CurrentFor(this);
@@ -485,16 +458,12 @@ namespace Blueprint41
         }
 
         internal void EnsureStatementAllowed(bool async)
-        {
-            if (activeDataMigration.Value is DatastoreModel activeMigration && !activeMigration.IsDataMigration)
-                throw new InvalidOperationException("Database statements cannot be issued from a data-migration execution context after its script has ended.");
-            if (activeBatchedUpgradeScript.Value is DatastoreModel activeModel && !ReferenceEquals(activeModel, this))
-                throw new InvalidOperationException("Database statements against another model are not supported in a batched upgrade script.");
+         {
             if (IsRunningBatchedInfrastructure && TransactionBase.Current is TransactionBase transaction && transaction.IsInTransactionEvent)
                 throw new InvalidOperationException("Database statements in batched upgrade transaction callbacks must be issued by an explicitly idempotent framework operation.");
-            bool batchedExecutionContext = ReferenceEquals(activeBatchedUpgradeScript.Value, this);
-            if (!IsRunningBatchedUpgradeScript && (!batchedExecutionContext || IsRunningBatchedInfrastructure))
+            if (!IsRunningBatchedUpgradeScript)
                 return;
+
             if (async)
                 throw new InvalidOperationException("Asynchronous statements are not supported in batched upgrade scripts.");
 
@@ -518,19 +487,12 @@ namespace Blueprint41
         private void RunScriptChecked(UpgradeScript script)
         {
             propertiesAddedInCurrentUpgradeScript.Clear();
-            DatastoreModel? previousDataMigration = activeDataMigration.Value;
             try
             {
                 IsRunningUpgradeScript = true;
                 CurrentUpgradeScript = script;
                 IsRunningBatchedUpgradeScript = script.IsBatched;
                 datamigration = script.IsDataMigration;
-                if (datamigration)
-                {
-                    if (previousDataMigration is not null)
-                        throw new InvalidOperationException("Nested data migrations are not supported.");
-                    activeDataMigration.Value = this;
-                }
                 script.Method.Invoke();
             }
             catch (Exception e)
@@ -557,7 +519,6 @@ namespace Blueprint41
             }
             finally
             {
-                activeDataMigration.Value = previousDataMigration;
                 datamigration = false;
                 IsRunningBatchedUpgradeScript = false;
                 CurrentUpgradeScript = null;
@@ -747,51 +708,29 @@ namespace Blueprint41
         }
 
         /// <summary>
-        /// Define a data-migration
+        /// Executes a hard-coded data-migration Cypher query against the graph
+        /// <para>Be aware that the parameters will be automatically converted from Blueprint41 supported DOT NET types to Neo4j types. However, it returns a raw Neo4j response and no type conversions will be executed on the data it contains.</para>
         /// </summary>
-        protected DataMigrationScope DataMigration { get; private set; }
-        public class DataMigrationScope
+        /// <param name="cypher">The query</param>
+        /// <param name="parameters">Any parameters used in the query</param>
+        /// <returns>An ExecuteResult object</returns>
+        public ResultCursor ExecuteCypher(string cypher, Dictionary<string, object?>? parameters = null)
         {
-            internal DataMigrationScope(DatastoreModel model)
-            {
-                Model = model;
-            }
-            public DatastoreModel Model { get; private set; }
+            EnsureDataMigration();
+            Dictionary<string, object?> convertedParams;
 
-            #region Global Migrations
+            if (parameters is null)
+                convertedParams = new Dictionary<string, object?>();
+            else
+                convertedParams = parameters.ToDictionary(item => item.Key, item => (item.Value is null) ? null : PersistenceProvider.ConvertToStoredType(item.Value.GetType(), item.Value));
 
-            /// <summary>
-            /// Executes a hard-coded data-migration Cypher query against the graph
-            /// <para>Be aware that the parameters will be automatically converted from Blueprint41 supported DOT NET types to Neo4j types. However, it returns a raw Neo4j response and no type conversions will be executed on the data it contains.</para>
-            /// </summary>
-            /// <param name="cypher">The query</param>
-            /// <param name="parameters">Any parameters used in the query</param>
-            /// <returns>An ExecuteResult object</returns>
-            public ResultCursor ExecuteCypher(string cypher, Dictionary<string, object?>? parameters = null)
-            {
-                Model.EnsureDataMigration();
-                Dictionary<string, object?> convertedParams;
-
-                if (parameters is null)
-                    convertedParams = new Dictionary<string, object?>();
-                else
-                    convertedParams = parameters.ToDictionary(item => item.Key, item => (item.Value is null) ? null : Model.PersistenceProvider.ConvertToStoredType(item.Value.GetType(), item.Value));
-
-                return Transaction.Run(cypher, convertedParams);
-            }
-
-            #endregion
+            return Transaction.Run(cypher, convertedParams);
         }
 
         internal void EnsureSchemaMigration([CallerMemberName] string callerMethodName = "", bool allowBatchedOperation = false)
         {
-            if (IsDataMigration || activeDataMigration.Value is not null)
+            if (IsDataMigration)
                 throw new InvalidOperationException($"The method '{callerMethodName}' cannot be used inside a data migration block.");
-            DatastoreModel? activeBatchedModel = activeBatchedUpgradeScript.Value;
-            if (activeBatchedModel is not null && !ReferenceEquals(activeBatchedModel, this))
-                throw new InvalidOperationException($"The method '{callerMethodName}' cannot modify another model during a batched upgrade script.");
-            if (ReferenceEquals(activeBatchedModel, this) && !IsRunningBatchedUpgradeScript && !IsRunningBatchedInfrastructure)
-                throw new InvalidOperationException($"The method '{callerMethodName}' cannot modify the model after its batched upgrade script has ended.");
             if (IsRunningBatchedUpgradeScript && Parser.ShouldExecute && !allowBatchedOperation)
                 throw new InvalidOperationException($"The method '{callerMethodName}' is not supported in a batched upgrade script; only replayable conversions and label operations are allowed.");
         }

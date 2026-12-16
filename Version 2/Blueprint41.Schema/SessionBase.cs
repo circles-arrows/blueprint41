@@ -158,8 +158,6 @@ namespace Blueprint41
             }
             else
             {
-                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
-
                 if (StatementRunner is null)
                     throw new InvalidOperationException("The current transaction was already committed or rolled back.");
 

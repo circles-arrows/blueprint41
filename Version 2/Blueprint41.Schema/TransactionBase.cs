@@ -233,7 +233,6 @@ namespace Blueprint41
             }
             else
             {
-                Refactoring.UpgradeLock.CurrentFor(Model)?.Renew();
                 IQueryRunner? runner = await GetStatementRunnerAsync();
 
                 if (runner is null)

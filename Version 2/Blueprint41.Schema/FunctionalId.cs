@@ -52,21 +52,6 @@ namespace Blueprint41
 
         #endregion
 
-        /// <summary>
-        /// Sets the prefix of the functional id
-        /// </summary>
-        /// <param name="DataMigration">The data-migration scope</param>
-        /// <param name="prefix">The prefix to set</param>
-        public void SetPrefix(DatastoreModel.DataMigrationScope DataMigration, string prefix)
-        {
-            parent?.EnsureSchemaMigration();
-            DataMigration.Model.EnsureSchemaMigration();
-            Prefix = prefix;
-            if (DataMigration.Model.Parser.ShouldExecute)
-                Blueprint41.Blocking.Transaction.Run(
-                    "MATCH (fi:FunctionalId) WHERE fi.Label = $label SET fi.Prefix = $prefix",
-                    new Dictionary<string, object?> { ["label"] = Label, ["prefix"] = prefix }).Consume();
-        }
         #region FunctionalId max value cache & apply
 
         internal bool wasApplied = true;

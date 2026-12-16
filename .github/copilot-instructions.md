@@ -32,6 +32,12 @@ Treat everything else as an invitation to discuss: feedback, opinions, questions
 
 When unsure whether a message is a call to action, ask.
 
+## AI test organization
+
+- Place temporary tests that check the current implementation or assumptions about its internals in `Version 2\Blueprint41.UnitTest\Tests\AI Implementation Tests`. These are development aids, not requirements; keep them easy to identify and delete when the implementation is complete. Do not change product behavior just to satisfy one without an established requirement.
+- Place tests that lock in specific requirements in `Version 2\Blueprint41.UnitTest\Tests\AI Requirement Tests` so they are easy to find and review. Tests of assumptions may also go there, but clearly identify those assumptions rather than presenting them as agreed requirements. Tests of an explicitly required implementation mechanism belong here.
+- Only full feature end-to-end tests that make no assumptions about internal state may go alongside existing tests outside these folders.
+
 ## Unit test database prerequisites
 
 If unit tests require Neo4j or Memgraph and the required database is not running, ask the user to start it. Do not look for Docker or attempt to start, configure, or otherwise manage a database yourself.

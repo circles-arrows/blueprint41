@@ -306,7 +306,7 @@ namespace Blueprint41
         /// </summary>
         public IReadOnlyList<EntityProperty> FullTextIndexProperties
         {
-            get { return fullTextIndexProperties.AsReadOnly(); }
+            get { return fullTextIndexProperties; }
         }
         private List<EntityProperty> fullTextIndexProperties = new List<EntityProperty>();
 
