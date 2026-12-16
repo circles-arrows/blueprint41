@@ -9,6 +9,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentat
 		..\.github\copilot-instructions.md = ..\.github\copilot-instructions.md
 		README.md = README.md
 		ROADMAP.md = ROADMAP.md
+		TestForConversion.md = TestForConversion.md
 		Todo v2.txt = Todo v2.txt
 	EndProjectSection
 EndProject
