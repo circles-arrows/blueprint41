@@ -13,17 +13,7 @@ namespace Blueprint41.UnitTest.Tests
         [OneTimeSetUp]
         public void RegisterCustomConversion()
         {
-            var date = new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
-            var amount = new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
-            var guid = new Blueprint41.TypeConversion.GuidToStringStorageConversion();
-            DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-            Assert.That(date.FromStorage(date.ToStorage(epoch)), Is.EqualTo(epoch));
-            Assert.That(amount.FromStorage(amount.ToStorage(1.25m)), Is.EqualTo(1.25m));
-            Assert.That(guid.FromStorage(guid.ToStorage(Guid.Empty)), Is.EqualTo(Guid.Empty));
-
-            Assert.Throws<ArgumentNullException>(() => Conversion.Register(null!));
             Conversion.Register(new TestTypeConversion());
-            Assert.Throws<InvalidOperationException>(() => Conversion.Register(new TestTypeConversion()));
         }
     }
 
@@ -63,6 +53,33 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(Conversion<long, decimal>.Convert(1234567891L), Is.EqualTo(12.34567891m));
             Assert.That(Conversion<Guid, string>.Convert(guid), Is.EqualTo(guid.ToString("B")));
             Assert.That(Conversion<string, Guid>.Convert(guid.ToString("B")), Is.EqualTo(guid));
+        }
+
+        [Test]
+        public void NullConversionRegistrationIsRejected()
+        {
+            Assert.Throws<ArgumentNullException>(() => Conversion.Register(null!));
+        }
+
+        [Test]
+        public void DuplicateConversionRegistrationIsRejected()
+        {
+            Assert.Throws<InvalidOperationException>(() => Conversion.Register(new TestTypeConversion()));
+        }
+
+        [Test]
+        public void BuiltInStorageConvertersRoundTripValues()
+        {
+            DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            Guid identifier = Guid.Empty;
+
+            var date = new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
+            var amount = new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
+            var guid = new Blueprint41.TypeConversion.GuidToStringStorageConversion();
+
+            Assert.That(date.FromStorage(date.ToStorage(epoch)), Is.EqualTo(epoch));
+            Assert.That(amount.FromStorage(amount.ToStorage(1.25m)), Is.EqualTo(1.25m));
+            Assert.That(guid.FromStorage(guid.ToStorage(identifier)), Is.EqualTo(identifier));
         }
 
         [Test]

@@ -170,7 +170,7 @@ Upgrade scripts have two kinds:
 | What | Changes the *shape* of the model: `Entities.New`, `AddProperty`, `Relations.New`, `Refactor.Rename/Merge/Convert/Deprecate/SetDefaultValue/MakeMandatory/SetFunctionalId/...`, `CreateNode` for static data. | Changes the *data* in the database: a separate `[Version(...), DataMigration]` method, typically using dynamic entities (`Refactor.CreateNode`, `Refactor.MatchNode`, `Refactor.DeleteNode`) or `DataMigration.ExecuteCypher(...)`. |
 | In-memory run (no database, or script already applied) | Always executed: this is how the model is built. | **Not executed at all.** The data to migrate is only known when a real database is attached. |
 | Upgrade run (new script, database attached) | Executed, and the refactor actions also emit Cypher, potentially in separate transactions. | Executed in the script transaction and committed with the version record. |
-| Guard | Refactor methods call `EnsureSchemaMigration()` and throw inside a data migration script. | An ambient context rejects normal model changes, including on another model. |
+| Guard | Refactor methods call `EnsureSchemaMigration()` and throw inside a data migration script. | The executing model's data-migration state rejects its normal model changes. |
 
 Rule of thumb: anything that the model or the generated code depends on must be schema migration; anything that only touches existing data belongs in a separately versioned `[DataMigration]` script. The former `DataMigration.Run` API is removed. Guards are not a security boundary: retained mutable aliases, reflection, direct driver access, separately opened sessions or transactions, and external side effects can bypass guards or transaction atomicity. Scripts must remain synchronous and sequential.
 

@@ -28,10 +28,8 @@ namespace Blueprint41.UnitTest.Tests
         public void AttributeValuesRemainInModelFormWhenNormalizationIsDisabled()
         {
             var model = new MockModel();
-            Property property = null!;
-            RunScript(model, () => property = model.Entities.New("NormalizationTest")
-                .AddProperty("Moment", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion())
-                .Properties["Moment"]);
+            ExecuteModel(model, nameof(CreateMomentModel));
+            Property property = model.Entities["NormalizationTest"].Properties["Moment"];
             DateTime input = new DateTime(2025, 1, 2, 3, 4, 5, 123, DateTimeKind.Utc).AddTicks(4567);
             Assert.That(property.NormalizeOnAssignment(input), Is.EqualTo(input));
             Assert.That(property.ConvertToStoredType(input), Is.TypeOf<string>());
@@ -100,12 +98,8 @@ namespace Blueprint41.UnitTest.Tests
         public void KeyAndEnumStringSettersNormalizeBeforeAssignment(EntityGenerationFlavor flavor)
         {
             var model = new MockModel();
-            Entity entity = null!;
-            RunScript(model, () => entity = model.Entities.New("NormalizationTest")
-                .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                .SetKey("Uid")
-                .AddProperty("State", new[] { "Mild", "Strong" }, nullable: false)
-                .AddProperty("OptionalState", new[] { "Mild", "Strong" }));
+            ExecuteModel(model, nameof(CreateEnumModel));
+            Entity entity = model.Entities["NormalizationTest"];
             GeneratorBase template = GeneratorBase.Get(flavor, "Domain_Data_Entity")!;
             var settings = new GeneratorSettings(string.Empty);
             template.Settings = flavor == EntityGenerationFlavor.Blocking ? settings.Blocking! : settings.Async!;
@@ -117,18 +111,24 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(source, Does.Contain("var normalized = Members.OptionalState.NormalizeOnAssignment(value?.ToString()); if (LazySet(Members.OptionalState, InnerData.OptionalState, normalized)) InnerData.OptionalState = normalized;"));
         }
 
-        private static void RunScript(DatastoreModel model, Action action)
+        private static void CreateMomentModel(DatastoreModel model) => model.Entities.New("NormalizationTest")
+            .AddProperty("Moment", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+
+        private static void CreateEnumModel(DatastoreModel model)
         {
-            Type scriptType = typeof(DatastoreModel).GetNestedType("UpgradeScript", BindingFlags.NonPublic)!;
-            object script = Activator.CreateInstance(scriptType, new object[] { action, 0L, 0L, 0L, "normalization test" })!;
-            try
-            {
-                typeof(DatastoreModel).GetMethod("RunScriptChecked", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(model, new[] { script });
-            }
-            catch (TargetInvocationException error) when (error.InnerException is not null)
-            {
-                throw error.InnerException;
-            }
+            model.FunctionalIds.Default = null;
+            model.Entities.New("NormalizationTest")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                .SetKey("Uid")
+                .AddProperty("State", new[] { "Mild", "Strong" }, nullable: false)
+                .AddProperty("OptionalState", new[] { "Mild", "Strong" });
+        }
+
+        private static void ExecuteModel(MockModel model, string script)
+        {
+            _ = MockModel.Model;
+            MethodInfo method = typeof(TestGeneratedSetterNormalization).GetMethod(script, BindingFlags.Static | BindingFlags.NonPublic)!;
+            ((IDatastoreUnitTesting)model).Execute(false, method);
         }
     }
 }

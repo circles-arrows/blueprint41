@@ -20,19 +20,8 @@ namespace Blueprint41.UnitTest.Tests
         public void PropertyPoliciesDoNotChangeTypeMappingsOrEachOthersGroups(bool stringFirst)
         {
             var model = new MockModel();
-            typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(model.PersistenceProvider, new object[] { new DateTimeToLongStorageConversion() });
-            Entity entity = model.Entities.New("QueryValues");
-            if (stringFirst)
-            {
-                entity.AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
-                entity.AddProperty("NumericDate", typeof(DateTime));
-            }
-            else
-            {
-                entity.AddProperty("NumericDate", typeof(DateTime));
-                entity.AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
-            }
+            ExecuteModel(model, stringFirst ? nameof(CreateTextFirstModel) : nameof(CreateNumericFirstModel));
+            Entity entity = model.Entities["QueryValues"];
 
             var state = CreateState(model);
             var original = model.PersistenceProvider.QueryTypeMappings.Single(m => m.ReturnType == typeof(DateTime));
@@ -55,8 +44,8 @@ namespace Blueprint41.UnitTest.Tests
         public void PropertyOnlyCustomValuesAndCollectionParametersUsePropertyConversion()
         {
             var model = new MockModel();
-            Entity entity = model.Entities.New("QueryAddress")
-                .AddProperty("Address", typeof(Uri), storageConversion: new TestStorageConversion.UriToStringStorageConversion());
+            ExecuteModel(model, nameof(CreateAddressModel));
+            Entity entity = model.Entities["QueryAddress"];
             Property property = entity.Properties["Address"];
             var field = new MiscResult(null!, "Address", entity, property);
             var address = new Uri("https://example.test/one");
@@ -88,8 +77,8 @@ namespace Blueprint41.UnitTest.Tests
         public void NegatedStringMembershipUsesPropertyConversion()
         {
             var model = new MockModel();
-            Entity entity = model.Entities.New("QueryValues")
-                .AddProperty("Secret", typeof(string), storageConversion: new TestStorageConversion.PrefixStringStorageConversion());
+            ExecuteModel(model, nameof(CreateSecretModel));
+            Entity entity = model.Entities["QueryValues"];
             var field = new StringResult(null!, "Secret", entity, entity.Properties["Secret"]);
             var state = CreateState(model);
             Compile(state, field.NotIn(new[] { "one", "two" }));
@@ -108,8 +97,8 @@ namespace Blueprint41.UnitTest.Tests
         public void PropertyOnlyValuesWorkThroughQueryCompilationAndDisplay()
         {
             var model = new MockModel();
-            Entity entity = model.Entities.New("QueryAddress")
-                .AddProperty("Address", typeof(Uri), storageConversion: new TestStorageConversion.UriToStringStorageConversion());
+            ExecuteModel(model, nameof(CreateAddressModel));
+            Entity entity = model.Entities["QueryAddress"];
             var current = (System.Threading.AsyncLocal<Stack<TransactionBase>?>)typeof(DisposableScope<TransactionBase>)
                 .GetField("current", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
             Stack<TransactionBase>? previous = current.Value;
@@ -139,14 +128,69 @@ namespace Blueprint41.UnitTest.Tests
         public void ComputedExpressionsDoNotInheritPropertyComparisonGroup()
         {
             var model = new MockModel();
-            Entity entity = model.Entities.New("QueryComputed")
-                .AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+            ExecuteModel(model, nameof(CreateComputedModel));
+            Entity entity = model.Entities["QueryComputed"];
             var field = new DateTimeResult(null!, "TextDate", entity, entity.Properties["TextDate"]);
             var computed = new DateTimeResult(field, t => "{base}", null, typeof(DateTime));
-            var state = CreateState(model);
-            Compile(state, new QueryCondition(computed, Operator.Equals, Parameter.New<string>("value")));
-            Assert.That(state.Errors, Has.One.Contains("not compatible"));
+            var current = (System.Threading.AsyncLocal<Stack<TransactionBase>?>)typeof(DisposableScope<TransactionBase>)
+                .GetField("current", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            Stack<TransactionBase>? previous = current.Value;
+            var transaction = (Blueprint41.Blocking.Transaction)Activator.CreateInstance(typeof(Blueprint41.Blocking.Transaction), BindingFlags.Instance | BindingFlags.NonPublic,
+                null, new object?[] { model, ReadWriteMode.ReadWrite, OptimizeFor.PartialSubGraphAccess, null }, null)!;
+            GC.SuppressFinalize(transaction);
+            current.Value = new Stack<TransactionBase>(new[] { transaction });
+            try
+            {
+                var pattern = Datastore.Query.Node.Person.Alias(out _);
+                QueryException error = Assert.Throws<QueryException>(() =>
+                    Cypher.Match(pattern)
+                        .Where(new QueryCondition(computed, Operator.Equals, Parameter.New<string>("value")))
+                        .Return(computed)
+                        .Compile())!;
+
+                Assert.That(error.ErrorMessages, Has.Some.Contains("not compatible"));
+            }
+            finally
+            {
+                current.Value = previous;
+            }
         }
+
+        private static void ExecuteModel(MockModel model, string script)
+        {
+            _ = MockModel.Model;
+            MethodInfo method = typeof(TestQueryPropertyMappings).GetMethod(script, BindingFlags.Static | BindingFlags.NonPublic)!;
+            ((IDatastoreUnitTesting)model).Execute(false, method);
+        }
+
+        private static void CreateTextFirstModel(DatastoreModel model) => CreateDateModel(model, true);
+        private static void CreateNumericFirstModel(DatastoreModel model) => CreateDateModel(model, false);
+
+        private static void CreateDateModel(DatastoreModel model, bool stringFirst)
+        {
+            typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(model.PersistenceProvider, new object[] { new DateTimeToLongStorageConversion() });
+            Entity entity = model.Entities.New("QueryValues");
+            if (stringFirst)
+            {
+                entity.AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+                entity.AddProperty("NumericDate", typeof(DateTime));
+            }
+            else
+            {
+                entity.AddProperty("NumericDate", typeof(DateTime));
+                entity.AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+            }
+        }
+
+        private static void CreateAddressModel(DatastoreModel model) => model.Entities.New("QueryAddress")
+            .AddProperty("Address", typeof(Uri), storageConversion: new TestStorageConversion.UriToStringStorageConversion());
+
+        private static void CreateSecretModel(DatastoreModel model) => model.Entities.New("QueryValues")
+            .AddProperty("Secret", typeof(string), storageConversion: new TestStorageConversion.PrefixStringStorageConversion());
+
+        private static void CreateComputedModel(DatastoreModel model) => model.Entities.New("QueryComputed")
+            .AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
 
         private static CompileState CreateState(MockModel model)
         {

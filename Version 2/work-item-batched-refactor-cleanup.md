@@ -2,6 +2,38 @@
 
 Cleanup and a working first version come before broader improvements. Version 2 has not been released or installed by others, so do not add backward-compatibility code for its experimental database formats. When a format change breaks existing development or test databases, mention the breaking change and ask the user to delete and recreate the affected databases. The first implementation is limited; not every provider and operation is supported.
 
+## Audit since `7de9d88fe50251db9f973c8f8985dfdd1802537a`
+
+This review covers the committed `Version 2` changes from that baseline through `HEAD`; it does not treat every added check, test, or documentation statement as a requirement. The conclusions below distinguish behavior needed by the supported synchronous upgrade/replay flows from behavior added only to guard hypothetical detached work.
+
+### Remove speculative post-script execution-context guards
+
+- [x] Remove the speculative post-script execution-context guards and captured-task tests. Upgrade-script methods remain synchronous; manually spawned work is not policed.
+- [x] Remove `activeDataMigration`, `IsDataMigrationActive` and cross-model migration restrictions, including `MigrationContextRejectsCrossModelChangesAndRestoresAfterFailure`. The executing model still rejects its own schema changes during a data migration.
+- [x] Remove the analogous batched cross-model and captured-context restrictions and their tests. Batched statement and model-operation checks on the executing model remain.
+- [x] Remove the async-statement-specific execution guard and its test; batched statement checks still apply to both statement entry points.
+
+- [ ] Evaluate using `isExecuting == 0` to reject model changes outside execution. Model construction itself creates the default `Main` submodel via `SubModelCollection.New` before `Execute`, so a guard at `EnsureSchemaMigration` must account for framework initialization; this does not establish a requirement to permit application changes after construction.
+  **Test cleanup:** query mapping, schema cache recovery, generated setter, replay identity, data-migration guard, storage conversion and the live recovery fixtures now build the affected test models through model-only `Execute` and injected upgrade scripts. Removed the explicit assertion allowing model mutation after script failure. A temporary execution-boundary probe (excluding constructor initialization) passed those seven non-live fixtures and the targeted Neo4j and Memgraph live fixtures; the probe was removed. This is not a full-suite verification or an implementation of the proposed guard.
+
+### Trim tests that lock in incidental behavior
+
+- [ ] Remove `StaticCollectionValuesRemainAliasedAcrossMigrationReads` unless alias-preserving mutability is intentionally part of the API contract. It asserts that a migration can mutate retained `List`/`Dictionary` aliases; the README already describes mutable static-data aliases as a guard limitation. Keep the limitation documented rather than making a test require this loophole to remain.
+- [ ] Reassess the large reflection-driven `FluentAndRefactorMutationsAreRejectedBeforeChangingModel` matrix. It manually sets the private `datamigration` flag and tests many entry points, so retain cases only where each protects an explicit caller-visible rule; prefer a few representative checks through the actual script execution path over tests coupled to private state.
+- [ ] Keep recovery tests for persisted replay identity, phase progression, committed progress, and uncertain outcomes. Those protect the feature’s independently committed batch/restart contract; they are not the speculative thread guards above. Avoid adding more tests for internal structure or duplicate provider cases without a distinct behavior to protect.
+
+### Scope and implementation discipline
+
+The history also contains independent work, including `553ece2f` (bulk async document loading by UID). Keep such work separately reviewed and accepted rather than treating it as part of batched-refactor cleanup. For a replacement implementation, identify the existing helper and call path first, define what old path is being retired, then switch callers and delete the superseded path in the same completed slice. Do not keep both implementations merely to make an intermediate state look production-ready; validate the completed behavior and the removal together.
+
+### Preventing a repeat
+
+- Before implementation, write down the user-stated requirement and observable behavior; label every additional constraint as a proposal, not a specification, until approved.
+- Trace the existing implementation and inspect callers/tests before adding a helper, guard, or new concept. State which existing code will be reused and which old code will be deleted.
+- Work in a vertical slice with an explicit end state: replacement wired, old path removed, focused tests updated, then build/test. Do not defer deletion to a vague later cleanup phase.
+- Add regression tests for a demonstrated bug or an agreed contract. Do not add tests solely to prove an assumption, preserve an implementation detail, or turn a documented limitation into a required behavior.
+- Review the final diff against the stated requirement: challenge each new guard, type, test, and unrelated file; remove anything without a clear justification. Keep generated-file changes only when they follow from the source/template change.
+
 ## Cleanup work
 
 Test references below are relative to `Blueprint41.UnitTest\Tests`. Live tests use the configured provider unless a provider restriction is noted. They demonstrate the stated scenarios, not every possible failure boundary; architectural separation and documentation claims also require source inspection.
@@ -36,7 +68,7 @@ Test references below are relative to `Blueprint41.UnitTest\Tests`. Live tests u
 
 - [x] **Rewire script execution and progress handling while preserving transactional data migrations, model reconstruction, short-lived statement guards and uncertain-commit handling.**
   **Functional value:** simplifying batching does not undo existing behavior or let callbacks inherit authorization to issue batched statements.  
-  **Tests:** `Blocking\TestDataModel.cs` — [`ModelOnlyExecutionSkipsDataScriptsAndBuildsSchemaInOrder`](Blueprint41.UnitTest\Tests\Blocking\TestDataModel.cs#L94), [`InjectedBatchedConversionRecoversAfterCommitAcknowledgementIsLost`](Blueprint41.UnitTest\Tests\Blocking\TestDataModel.cs#L1372); `TestConversionBoundaryLive.cs` — [`SimulatedBatchesRejectCallbacksAndReplayCopyPromotionAndCollisionChecks`](Blueprint41.UnitTest\Tests\TestConversionBoundaryLive.cs#L57), [`LabelBatchDoesNotAuthorizeTransactionEventQueries`](Blueprint41.UnitTest\Tests\TestConversionBoundaryLive.cs#L121); `Blocking\TestUpgradeLock.cs` — [`UncertainCommitPoisonsUpgradeLockFrameworkOperations`](Blueprint41.UnitTest\Tests\Blocking\TestUpgradeLock.cs#L98); `TestDataMigrationModelGuards.cs` — [`MigrationContextRejectsCrossModelChangesAndRestoresAfterFailure`](Blueprint41.UnitTest\Tests\TestDataMigrationModelGuards.cs#L211). Broader transactional data-migration coverage remains future work below.  
+  **Tests:** `Blocking\TestDataModel.cs` — [`ModelOnlyExecutionSkipsDataScriptsAndBuildsSchemaInOrder`](Blueprint41.UnitTest\Tests\Blocking\TestDataModel.cs#L94), [`InjectedBatchedConversionRecoversAfterCommitAcknowledgementIsLost`](Blueprint41.UnitTest\Tests\Blocking\TestDataModel.cs#L1372); `TestConversionBoundaryLive.cs` — [`SimulatedBatchesRejectCallbacksAndReplayCopyPromotionAndCollisionChecks`](Blueprint41.UnitTest\Tests\TestConversionBoundaryLive.cs#L57), [`LabelBatchDoesNotAuthorizeTransactionEventQueries`](Blueprint41.UnitTest\Tests\TestConversionBoundaryLive.cs#L121); `Blocking\TestUpgradeLock.cs` — [`UncertainCommitPoisonsUpgradeLockFrameworkOperations`](Blueprint41.UnitTest\Tests\Blocking\TestUpgradeLock.cs#L98). Broader transactional data-migration coverage remains future work below.
 
 ## First working version
 
