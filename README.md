@@ -2,7 +2,7 @@
 
 Blueprint41 is a .NET Object Graph Mapper (OGM) for the graph databases **Neo4j** (v4 and v5) and **Memgraph**. It lets you work with a graph database through strongly typed C# objects and a strongly typed Cypher query builder, while the database schema evolves safely through versioned upgrade scripts written in C#.
 
-This folder contains version 2 of Blueprint41. The solution is `Blueprint41 version 2.sln`. Everything outside this folder is the legacy version 1 code base.
+This folder contains version 2 of Blueprint41. The solution is `Blueprint41 V2.sln`. But the content of folder 'Version 1' is the legacy version 1 code base.
 
 ## What is new in version 2
 

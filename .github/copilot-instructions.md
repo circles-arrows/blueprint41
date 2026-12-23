@@ -1,10 +1,10 @@
 # Copilot Instructions
 
-## Scope: only work in the "Version 2" folder
+## Scope: Exclude the `Version 1` folder
 
-All AI work in this repository (reading, searching, reasoning, editing, building and testing) must only consider the `Version 2` folder and its content. The solution is `Version 2\Blueprint41 version 2.sln`.
+All AI work in this repository (reading, searching, reasoning, editing, building and testing) must exclude the `Version 1` folder and its content. The solution is `Blueprint41 V2.sln`.
 
-Everything outside `Version 2` (for example `Blueprint41`, `Blueprint41.Async`, `Blueprint41.Sync`, `Blueprint41.Neo4jDriver.*`, `Blueprint41.Modeller*`, `Datastore`, `Laboratory`, the root `README.md` and `Blueprint41.sln`) is the legacy version 1 code base. Do not read it for context, do not copy patterns from it and do not modify it, unless the developer explicitly asks for it.
+Everything inside `Version 1` is the legacy version 1 code base. Do not read it for context, do not copy patterns from it and do not modify it, unless the developer explicitly asks for it. The repository-root `README.md` describes version 2.
 
 ## Version 2 backward compatibility & defensive programming
 
@@ -14,9 +14,9 @@ Version 2 has not been released. For now, changes do not need to preserve compat
 
 Before making non-trivial changes, read:
 
-- `Version 2\README.md` for a functional overview of what the solution does.
-- `Version 2\ARCHITECTURE.md` for the design goals, the projects, the core concepts, how they work together and the key classes per concept.
-- `Version 2\ROADMAP.md` for planned work and open decisions.
+- `README.md` for a functional overview of what the solution does.
+- `ARCHITECTURE.md` for the design goals, the projects, the core concepts, how they work together and the key classes per concept.
+- `ROADMAP.md` for planned work and open decisions.
 
 Keep these documents up to date when a change alters the functionality, the project structure or one of the described concepts, or completes a roadmap item.
 
@@ -34,8 +34,8 @@ When unsure whether a message is a call to action, ask.
 
 ## AI test organization
 
-- Place temporary tests that check the current implementation or assumptions about its internals in `Version 2\Blueprint41.UnitTest\Tests\AI Implementation Tests`. These are development aids, not requirements; keep them easy to identify and delete when the implementation is complete. Do not change product behavior just to satisfy one without an established requirement.
-- Place tests that lock in specific requirements in `Version 2\Blueprint41.UnitTest\Tests\AI Requirement Tests` so they are easy to find and review. Tests of assumptions may also go there, but clearly identify those assumptions rather than presenting them as agreed requirements. Tests of an explicitly required implementation mechanism belong here.
+- Place temporary tests that check the current implementation or assumptions about its internals in `Blueprint41.UnitTest\Tests\AI Implementation Tests`. These are development aids, not requirements; keep them easy to identify and delete when the implementation is complete. Do not change product behavior just to satisfy one without an established requirement.
+- Place tests that lock in specific requirements in `Blueprint41.UnitTest\Tests\AI Requirement Tests` so they are easy to find and review. Tests of assumptions may also go there, but clearly identify those assumptions rather than presenting them as agreed requirements. Tests of an explicitly required implementation mechanism belong here.
 - Only full feature end-to-end tests that make no assumptions about internal state may go alongside existing tests outside these folders.
 
 ## Unit test database prerequisites

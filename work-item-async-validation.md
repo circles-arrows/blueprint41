@@ -36,7 +36,7 @@ This document is the single source of truth for the work and is updated as the w
 - Update this document after each verified surface, or small group of surfaces, not only at the end, so no work is lost when a session ends.
 - Every conclusion needs evidence: the call chain with file paths and member names (and line numbers where useful). "Probably fine" is a `To verify`, not an `Async`.
 - Generated `.cs` files next to `.tt` templates are output: report findings against the template (`Blueprint41.OGM\DatastoreTemplates\Async\*.tt`, `Blueprint41.Query\DatastoreTemplates\*.tt`). The generated test code (`Blueprint41.UnitTest\Manipulation\Async`) can be used to read concrete examples.
-- Stay inside the `Version 2` folder.
+- Exclude the `Version 1` folder and its contents.
 - At the end of each session, add an entry to the progress log and stop for review (step 5).
 
 ## 3. Definitions
@@ -88,7 +88,7 @@ Areas to scan. This is a checklist of *where to look*, not a list of findings.
 
 ## 5. Surface inventory
 
-Paths are relative to `Version 2`. Line numbers are taken from the 2026-12-01 scan.
+Paths are relative to the repository root. Line numbers are taken from the 2026-12-01 scan.
 
 **Session and transaction lifecycle**
 
