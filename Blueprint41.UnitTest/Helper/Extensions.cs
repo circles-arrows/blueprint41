@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 using Blueprint41.UnitTest.Tests;
 using NUnit.Framework;
 
+using Async = Blueprint41.UnitTest.Tests.Async;
+using Blocking = Blueprint41.UnitTest.Tests.Blocking;
+
 namespace Blueprint41.UnitTest
 {
     public static class Extensions

@@ -1,0 +1,422 @@
+#nullable disable
+#pragma warning disable S101 // Types should be named in PascalCase
+#pragma warning disable CS8981 // Names should not be lower type only
+#pragma warning disable IDE0130 // Namespace does not match folder structure
+#pragma warning disable VSSpell001 // Spell Check
+
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+using Blueprint41;
+using Blueprint41.Core;
+using Blueprint41.Events;
+using Blueprint41.Query;
+using Blueprint41.DatastoreTemplates;
+using q = Datastore.Query;
+using node = Datastore.Query.Node;
+using dst = Blueprint41.DatastoreTemplates;
+
+namespace Datastore.Manipulation.Sync
+{
+    public interface IInvoiceOriginalData : IDocumentOriginalData
+    {
+    }
+
+    [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
+    [System.Diagnostics.DebuggerTypeProxy(typeof(Invoice.DebuggerView))]
+    public partial class Invoice : OGM<Invoice, Invoice.InvoiceData, System.String>, IDocument, IBaseEntity, IInvoiceOriginalData
+    {
+        #region Initialize
+
+
+        [Obsolete]
+        static Invoice()
+        {
+            Datastore.Manipulation.Sync.Register.Types();
+            Datastore.Manipulation.Async.Register.Types();
+        }
+
+
+        protected override void RegisterGeneratedStoredQueries()
+        {
+            #region LoadByKeys
+            
+            RegisterQuery(nameof(LoadByKeys), (query, alias) => query.
+                Where(alias.Uid.In(Parameter.New<System.String>(Param0))));
+
+            #endregion
+
+            #region LoadByUid
+
+            RegisterQuery(nameof(LoadByUid), (query, alias) => query.
+                Where(alias.Uid == Parameter.New<System.String>(Param0)));
+
+            #endregion
+
+            AdditionalGeneratedStoredQueries();
+        }
+        public static Invoice LoadByUid(System.String uid)
+        {
+            return FromQuery(nameof(LoadByUid), new Parameter(Param0, uid)).FirstOrDefault();
+        }
+        partial void AdditionalGeneratedStoredQueries();
+
+        public static Dictionary<System.String, Invoice> LoadByKeys(IEnumerable<System.String> uids)
+        {
+            return FromQuery(nameof(LoadByKeys), new Parameter(Param0, uids.ToArray(), typeof(System.String))).ToDictionary(item=> item.Uid, item => item);
+        }
+
+        protected static void RegisterQuery(string name, Func<IMatchQuery, q.InvoiceAlias, IWhereQuery> query)
+        {
+            q.InvoiceAlias alias;
+
+            IMatchQuery matchQuery = Cypher.Match(q.Node.Invoice.Alias(out alias, "node"));
+            IWhereQuery partial = query.Invoke(matchQuery, alias);
+            ICompiled compiled = partial.Return(alias).Compile();
+
+            RegisterQuery(name, compiled);
+        }
+        public new static Invoice Load(System.String key) => OGM<Invoice, Invoice.InvoiceData, System.String>.Load(key);
+        public new static Invoice Load(System.String key, bool locked) => OGM<Invoice, Invoice.InvoiceData, System.String>.Load(key, locked);
+
+        public new static List<Invoice> GetAll() => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAll();
+        public new static List<Invoice> GetAll(int page, int pageSize, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAll(page, pageSize, orderBy);
+        public new static List<Invoice> GetAll(int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.GetAll(page, pageSize, ascending, orderBy);
+
+        public new static List<Invoice> LoadWhere(ICompiledQuery query) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query);
+        public new static List<Invoice> LoadWhere(ICompiledQuery query, params IParameter[] parameters) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query, parameters);
+        public new static List<Invoice> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query, parameters, page, pageSize, orderBy);
+        public new static List<Invoice> LoadWhere(ICompiledQuery query, IParameter[] parameters, int page, int pageSize, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.LoadWhere(query, parameters, page, pageSize, ascending, orderBy);
+
+        public new static List<Invoice> Search(string text, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.Search(text, properties);
+        public new static List<Invoice> Search(string text, int page = 0, int pageSize = 0, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.Search(text, page, pageSize, properties);
+        public new static List<Invoice> Search(string text, int page = 0, int pageSize = 0, bool ascending = true, params Property[] properties) => OGM<Invoice, Invoice.InvoiceData, System.String>.Search(text, page, pageSize, ascending, properties);
+
+        public new static List<Invoice> FromQuery(string name, params IParameter[] parameters) => OGM<Invoice, Invoice.InvoiceData, System.String>.FromQuery(name, parameters);
+        public new static List<Invoice> FromQuery(string name, IParameter[] parameters, int page, int size, bool ascending = true, params Property[] orderBy) => OGM<Invoice, Invoice.InvoiceData, System.String>.FromQuery(name, parameters, page, size, ascending, orderBy);
+        public override string ToString()
+        {
+            return $"Invoice {{ Uid: {((object)InnerData.Uid)?.ToString() ?? "null"}, Title: {(PersistenceState == PersistenceState.HasUid || PersistenceState == PersistenceState.DoesntExist ? "<not loaded>" : InnerData.Title ?? "null")} }}";
+        }
+
+        internal sealed class DebuggerView
+        {
+            private readonly Invoice entity;
+            public DebuggerView(Invoice entity) => this.entity = entity;
+            public PersistenceState PersistenceState => entity.PersistenceState;
+            public string Title => entity.InnerData.Title;
+            public string Uid => entity.InnerData.Uid;
+            public System.DateTime LastModifiedOn => entity.InnerData.LastModifiedOn;
+            public string NodeType => entity.InnerData.NodeType;
+        }
+
+        public override int GetHashCode()
+        {
+            return base.GetHashCode();
+        }
+
+        protected override void LazySet()
+        {
+            base.LazySet();
+            if (PersistenceState == PersistenceState.NewAndChanged || PersistenceState == PersistenceState.LoadedAndChanged)
+            {
+                if (ReferenceEquals(InnerData, OriginalData))
+                    OriginalData = new InvoiceData(InnerData);
+            }
+        }
+
+
+        #endregion
+
+        #region Validations
+
+        protected override void ValidateSave()
+        {
+            bool isUpdate = (PersistenceState != PersistenceState.New && PersistenceState != PersistenceState.NewAndChanged);
+
+            if (InnerData.Title is null)
+                throw new PersistenceException(string.Format("Cannot save Invoice with key '{0}' because the Title cannot be null.", this.Uid?.ToString() ?? "<null>"));
+        }
+
+        protected override void ValidateDelete()
+        {
+        }
+
+        #endregion
+
+        #region Inner Data
+
+        public class InvoiceData : Data<InvoiceData, System.String>
+        {
+            public InvoiceData()
+            {
+
+            }
+
+            public InvoiceData(InvoiceData data)
+            {
+                Title = data.Title;
+                Uid = data.Uid;
+                LastModifiedOn = data.LastModifiedOn;
+            }
+
+
+            #region Initialize Collections
+
+            protected override void InitializeCollections()
+            {
+                NodeType = "Invoice";
+
+            }
+            public string NodeType { get; private set; }
+            sealed public override System.String GetKey() { return Uid; }
+            sealed protected override void SetKey(System.String key) { Uid = key; base.SetKey(key); }
+
+            #endregion
+            #region Map Data
+
+            sealed public override IDictionary<string, object> MapTo()
+            {
+                IDictionary<string, object> dictionary = new Dictionary<string, object>();
+                dictionary.Add("Title",  Title);
+                dictionary.Add("Uid",  Uid);
+                dictionary.Add("LastModifiedOn",  Entity.RowVersion.ConvertToStoredType(LastModifiedOn));
+                return dictionary;
+            }
+
+            sealed public override void MapFrom(IReadOnlyDictionary<string, object> properties)
+            {
+                object value;
+                if (properties.TryGetValue("Title", out value))
+                    Title = (string)value;
+                if (properties.TryGetValue("Uid", out value))
+                    Uid = (string)value;
+                if (properties.TryGetValue("LastModifiedOn", out value))
+                    LastModifiedOn = (System.DateTime)Entity.RowVersion.ConvertFromStoredType(value);
+            }
+
+            #endregion
+
+            #region Members for interface IInvoice
+
+
+            #endregion
+            #region Members for interface IDocument
+
+            public string Title { get; set; }
+
+            #endregion
+            #region Members for interface IBaseEntity
+
+            public string Uid { get; set; }
+            public System.DateTime LastModifiedOn { get; set; }
+
+            #endregion
+        }
+
+        #endregion
+
+        #region Outer Data
+
+        #region Members for interface IInvoice
+
+
+        #endregion
+        #region Members for interface IDocument
+
+        public string Title { get { LazyGet(); return InnerData.Title; } set { var normalized = Members.Title.NormalizeOnAssignment(value); if (LazySet(Members.Title, InnerData.Title, normalized)) InnerData.Title = normalized; } }
+
+        #endregion
+        #region Members for interface IBaseEntity
+
+        public string Uid { get { return InnerData.Uid; } }
+        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized; } }
+        protected override DateTime GetRowVersion() { return LastModifiedOn; }
+        protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }
+
+        #endregion
+
+        #region Virtual Node Type
+        
+        public string NodeType  { get { return InnerData.NodeType; } }
+        
+        #endregion
+
+        #endregion
+
+        #region Relationship Properties
+
+        private static readonly Parameter key = Parameter.New<string>("key");
+        private static readonly Parameter moment = Parameter.New<DateTime>("moment");
+
+        #endregion
+
+        #region Reflection
+
+        private static InvoiceMembers members = null;
+        public static InvoiceMembers Members
+        {
+            get
+            {
+                if (members is null)
+                {
+                    lock (typeof(Invoice))
+                    {
+                        if (members is null)
+                            members = new InvoiceMembers();
+                    }
+                }
+                return members;
+            }
+        }
+        public class InvoiceMembers
+        {
+            internal InvoiceMembers() { }
+
+            #region Members for interface IInvoice
+
+            #endregion
+
+            #region Members for interface IDocument
+
+            public EntityProperty Title { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Document"].Properties["Title"];
+            #endregion
+
+            #region Members for interface IBaseEntity
+
+            public EntityProperty Uid { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["BaseEntity"].Properties["Uid"];
+            public EntityProperty LastModifiedOn { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["BaseEntity"].Properties["LastModifiedOn"];
+            #endregion
+
+        }
+
+        private static InvoiceFullTextMembers fullTextMembers = null;
+        public static InvoiceFullTextMembers FullTextMembers
+        {
+            get
+            {
+                if (fullTextMembers is null)
+                {
+                    lock (typeof(Invoice))
+                    {
+                        if (fullTextMembers is null)
+                            fullTextMembers = new InvoiceFullTextMembers();
+                    }
+                }
+                return fullTextMembers;
+            }
+        }
+
+        public class InvoiceFullTextMembers
+        {
+            internal InvoiceFullTextMembers() { }
+
+        }
+
+        sealed protected override Entity GetEntity()
+        {
+            if (entity is null)
+            {
+                lock (typeof(Invoice))
+                {
+                    if (entity is null)
+                        entity = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Invoice"];
+                }
+            }
+            return entity;
+        }
+        public override EntityFlavor Flavor => EntityFlavor.Blocking;
+
+        private static InvoiceEvents events = null;
+        public static InvoiceEvents Events
+        {
+            get
+            {
+                if (events is null)
+                {
+                    lock (typeof(Invoice))
+                    {
+                        if (events is null)
+                            events = new InvoiceEvents();
+                    }
+                }
+                return events;
+            }
+        }
+        public class InvoiceEvents
+        {
+
+            #region OnNew
+
+            private bool onNewIsRegistered = false;
+
+            private dst.EventHandler<Invoice, EntityEventArgs> onNew;
+            public event dst.EventHandler<Invoice, EntityEventArgs> OnNew
+            {
+                add
+                {
+                    lock (this)
+                    {
+                        if (!onNewIsRegistered)
+                        {
+                            Entity.Events.OnNewBlocking -= onNewProxy;
+                            Entity.Events.OnNewBlocking += onNewProxy;
+                            onNewIsRegistered = true;
+                        }
+                        onNew += value;
+                    }
+                }
+                remove
+                {
+                    lock (this)
+                    {
+                        onNew -= value;
+                        if (onNew is null && onNewIsRegistered)
+                        {
+                            Entity.Events.OnNewBlocking -= onNewProxy;
+                            onNewIsRegistered = false;
+                        }
+                    }
+                }
+            }
+            
+            private void onNewProxy(object sender, EntityEventArgs args)
+            {
+                dst.EventHandler<Invoice, EntityEventArgs> handler = onNew;
+                if (handler is not null)
+                    handler.Invoke((Invoice)sender, args);
+            }
+
+            #endregion
+
+        }
+
+        #endregion
+
+        #region IInvoiceOriginalData
+
+        public IInvoiceOriginalData OriginalVersion { get { return this; } }
+
+        #region Members for interface IInvoice
+
+
+        #endregion
+        #region Members for interface IDocument
+
+        IDocumentOriginalData IDocument.OriginalVersion { get { return this; } }
+
+        string IDocumentOriginalData.Title { get { return OriginalData.Title; } }
+
+        #endregion
+        #region Members for interface IBaseEntity
+
+        IBaseEntityOriginalData IBaseEntity.OriginalVersion { get { return this; } }
+
+        string IBaseEntityOriginalData.Uid { get { return OriginalData.Uid; } }
+        System.DateTime IBaseEntityOriginalData.LastModifiedOn { get { return OriginalData.LastModifiedOn; } }
+
+        #endregion
+        #endregion
+    }
+}

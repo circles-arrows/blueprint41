@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 
 using Blueprint41.DatastoreTemplates;
@@ -11,18 +12,19 @@ namespace UnitTest.Generation
         static void Main(string[] args)
         {
             string? folder = Path.GetDirectoryName(typeof(Program).Assembly.Location);
-            while (folder != null && !File.Exists(Path.Combine(folder, "Blueprint41.sln")))
+            while (folder != null && !File.Exists(Path.Combine(folder, "Blueprint41 V2.sln")))
                 folder = Path.GetDirectoryName(folder);
 
             if (folder is null)
-                throw new InvalidOperationException("Blueprint41.sln not found");
+                throw new InvalidOperationException("'Blueprint41 V2.sln' not found");
 
             folder = Path.Combine(folder, "Blueprint41.UnitTest");
 
             Generator.Execute<MockModel>(
                 new GeneratorSettings(
                     folder,
-                    "Datastore"
+                    "Datastore",
+                    EntityGenerationFlavor.Both
                 )
             );
         }
