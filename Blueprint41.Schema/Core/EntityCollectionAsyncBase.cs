@@ -229,12 +229,24 @@ namespace Blueprint41.Core
                 return trans;
             }
         }
-        internal RelationshipPersistenceProvider RelationshipPersistenceProvider => RunningTransaction.RelationshipPersistenceProvider;
+        internal RelationshipPersistenceProvider RelationshipPersistenceProvider
+        {
+            get
+            {
+                // Dynamic entities of a model-only run have no transaction, the provider is only needed to construct the action.
+                if (Parent is DynamicEntity { ShouldExecute: false } dynamicParent)
+                    return dynamicParent.GetEntity().Parent.PersistenceProvider.RelationshipPersistenceProvider;
+
+                return RunningTransaction.RelationshipPersistenceProvider;
+            }
+        }
 
         private protected void ExecuteAction(RelationshipAction action)
         {
             if (Parent is OgmClass || (Parent is DynamicEntity && ((DynamicEntity)Parent).ShouldExecute))
                 Transaction?.Register(action);
+            else if (Parent is DynamicEntity)
+                action.ExecuteInMemory(this); // model-only run: apply the change in memory only
         }
         private protected void ExecuteAction(LinkedList<RelationshipAction> actions)
         {
