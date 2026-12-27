@@ -18,6 +18,16 @@ namespace Blueprint41.DatastoreTemplates
         public GeneratorResultItems EntityResult { get; set; }
         public GeneratorResultItems RelationshipResult { get; set; }
         public GeneratorResultItems NodeResult { get; set; }
+
+        public IReadOnlyList<string> Logs => _logs;
+        public void Log(string text, params object[] arguments)
+        {
+            if (arguments is null || arguments.Length == 0)
+                _logs.Add(text);
+            else
+                _logs.Add(string.Format(text, arguments));
+        }
+        private List<string> _logs = new List<string>();
     }
 
     public class GeneratorResultItems

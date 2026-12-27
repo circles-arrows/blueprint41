@@ -33,6 +33,7 @@ namespace Blueprint41.DatastoreTemplates
                         t4.Settings = flavor;
                         t4.DALModel = entity;
                         t4.Datastore = model;
+                        t4.SetLog(generatorResult.Log);
                         string content = t4.TransformText();
                         generatorResult.EntityResult.Add(flavor.Flavor, entity.Name, content);
                     }
@@ -43,6 +44,7 @@ namespace Blueprint41.DatastoreTemplates
                         t4.Settings = flavor;
                         t4.DALModel = entity;
                         t4.Datastore = model;
+                        t4.SetLog(generatorResult.Log);
                         string nodeContent = t4.TransformText();
                         generatorResult.NodeResult.Add(flavor.Flavor, $"{entity.Name}Node", nodeContent);
                     }
@@ -55,6 +57,7 @@ namespace Blueprint41.DatastoreTemplates
                         t4.Settings = flavor;
                         t4.DALModel = entity;
                         t4.Datastore = model;
+                        t4.SetLog(generatorResult.Log);
                         string content = t4.TransformText();
                         generatorResult.EntityResult.Add(flavor.Flavor, entity.Name, content);
                     }
@@ -65,6 +68,7 @@ namespace Blueprint41.DatastoreTemplates
                         t4.Settings = flavor;
                         t4.DALModel = entity;
                         t4.Datastore = model;
+                        t4.SetLog(generatorResult.Log);
                         string nodeContent = t4.TransformText();
                         generatorResult.NodeResult.Add(flavor.Flavor, $"{entity.Name}Node", nodeContent);
                     }
@@ -82,6 +86,7 @@ namespace Blueprint41.DatastoreTemplates
                         t4.Settings = flavor;
                         t4.DALRelation = relation;
                         t4.Datastore = model;
+                        t4.SetLog(generatorResult.Log);
                         string content = t4.TransformText();
                         generatorResult.EntityResult.Add(flavor.Flavor, relation.Name, content);
                     }
@@ -92,6 +97,7 @@ namespace Blueprint41.DatastoreTemplates
                         t4.Settings = flavor;
                         t4.DALRelation = relation;
                         t4.Datastore = model;
+                        t4.SetLog(generatorResult.Log);
                         string relContent = t4.TransformText();
                         generatorResult.RelationshipResult.Add(flavor.Flavor, relation.Name, relContent);
                     }
@@ -107,6 +113,7 @@ namespace Blueprint41.DatastoreTemplates
                     register.Settings = flavor;
                     register.DALModel = null;
                     register.Datastore = model;
+                    register.SetLog(generatorResult.Log);
                     string registerContent = register.TransformText();
                     generatorResult.EntityResult.Add(flavor.Flavor, "_Register", registerContent);
                 }

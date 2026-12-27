@@ -110,10 +110,9 @@ namespace Blueprint41.DatastoreTemplates
         public GeneratorFlavorSettings? AsyncSettings { get; set; }
         public GeneratorFlavorSettings? AnySettings { get; set; }
 
-        public void Log(string text, params object[] arguments)
-        {
-            throw new NotImplementedException();
-        }
+        public void Log(string text, params object[] arguments) => _log?.Invoke(text, arguments);
+        internal void SetLog(Action<string, object[]> log) => _log = log;
+        private Action<string, object[]>? _log = null;
 
         public GeneratorBase()
         {
