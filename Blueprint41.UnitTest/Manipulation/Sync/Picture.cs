@@ -225,13 +225,13 @@ namespace Datastore.Manipulation.Sync
         #endregion
         #region Members for interface IDocument
 
-        public string Title { get { LazyGet(); return InnerData.Title; } set { var normalized = Members.Title.NormalizeOnAssignment(value); if (LazySet(Members.Title, InnerData.Title, normalized)) InnerData.Title = normalized; } }
+        public string Title { get { LazyGet(); return InnerData.Title; } set { var normalized = value; if (LazySet(Members.Title, InnerData.Title, ref normalized)) InnerData.Title = normalized; } }
 
         #endregion
         #region Members for interface IBaseEntity
 
         public string Uid { get { return InnerData.Uid; } }
-        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized; } }
+        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = value; if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, ref normalized)) InnerData.LastModifiedOn = normalized; } }
         protected override DateTime GetRowVersion() { return LastModifiedOn; }
         protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }
 

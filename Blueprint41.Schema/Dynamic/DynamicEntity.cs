@@ -267,17 +267,16 @@ namespace Blueprint41.Dynamic
 
         public bool TrySetMember(string name, object? value)
         {
-            EnsureStaticDataCanChange();
             Property? property = DynamicEntityType.Search(name);
+            if (property is not null && property.IsKey && DynamicEntityType.FunctionalId is not null && !DynamicEntityType.Parent.IsRunningUpgradeScript)
+                throw new InvalidOperationException("A functional ID key can only be set in an upgrade script.");
+
+            EnsureStaticDataCanChange();
             if (property is null)
                 return false;
 
             if (property.IsKey)
-            {
-                if (DynamicEntityType.FunctionalId is not null && !DynamicEntityType.Parent.IsRunningUpgradeScript)
-                    throw new InvalidOperationException("A functional ID key can only be set in an upgrade script.");
                 KeyCheck();
-            }
             else
                 LazySet();
 

@@ -517,12 +517,9 @@ After:
                 throw new InvalidOperationException("A property-specific storage conversion must be configured by its owning datastore model.");
             ValidateStorageConversion(conversion, nameof(conversion));
             if (property.PropertyType != PropertyType.Attribute || property.SystemReturnType is null)
-                throw new NotSupportedException("Storage conversions can only be assigned to scalar attribute properties.");
+                throw new NotSupportedException("Storage conversions can only be assigned to attribute properties.");
             if (property.SystemReturnType != conversion.ModelType)
                 throw new ArgumentException($"The conversion model type '{conversion.ModelType}' does not match property '{property.Name}' type '{property.SystemReturnType}'.", nameof(conversion));
-            if (property.SystemReturnType.IsGenericType &&
-                (property.SystemReturnType.GetGenericTypeDefinition() == typeof(List<>) || property.SystemReturnType.GetGenericTypeDefinition() == typeof(Dictionary<,>)))
-                throw new NotSupportedException("Property-specific storage conversions apply to scalar properties, not collection elements or dictionaries.");
             if (IsFrameworkTimestamp(property))
                 throw new InvalidOperationException($"Framework timestamp property '{property.Parent.Name}.{property.Name}' has a fixed storage representation.");
         }

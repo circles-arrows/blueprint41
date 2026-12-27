@@ -2609,14 +2609,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write("; } set { var normalized = Members.");
+            this.Write("; } set { KeySet(Members.");
             
             #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
-            this.Write(".NormalizeOnAssignment(value); KeySet(() => InnerData.");
+            this.Write(", value, normalized => InnerData.");
             
             #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -2657,14 +2657,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write("; } set { var normalized = Members.");
-            
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".NormalizeOnAssignment(value); if (LazySet(Members.");
+            this.Write("; } set { var normalized = value; if (LazySet(Members.");
             
             #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -2678,7 +2671,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(", normalized)) InnerData.");
+            this.Write(", ref normalized)) InnerData.");
             
             #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3079,14 +3072,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write("); } set { var normalized = Members.");
-            
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".NormalizeOnAssignment(value?.ToString()); if (LazySet(Members.");
+            this.Write("); } set { var normalized = value?.ToString(); if (LazySet(Members.");
             
             #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3100,7 +3086,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(", normalized)) InnerData.");
+            this.Write(", ref normalized)) InnerData.");
             
             #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3153,14 +3139,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(") ?? default; } set { var normalized = Members.");
-            
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".NormalizeOnAssignment(value.ToString()); if (LazySet(Members.");
+            this.Write(") ?? default; } set { var normalized = value.ToString(); if (LazySet(Members.");
             
             #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3174,7 +3153,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(", normalized)) InnerData.");
+            this.Write(", ref normalized)) InnerData.");
             
             #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3214,14 +3193,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write("; } set { var normalized = Members.");
-            
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".NormalizeOnAssignment(value); if (LazySet(Members.");
+            this.Write("; } set { var normalized = value; if (LazySet(Members.");
             
             #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3235,7 +3207,7 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(", normalized)) InnerData.");
+            this.Write(", ref normalized)) InnerData.");
             
             #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));

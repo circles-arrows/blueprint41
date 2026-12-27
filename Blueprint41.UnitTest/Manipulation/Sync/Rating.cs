@@ -258,15 +258,15 @@ namespace Datastore.Manipulation.Sync
 
         #region Members for interface IRating
 
-        public string Code { get { LazyGet(); return InnerData.Code; } set { var normalized = Members.Code.NormalizeOnAssignment(value); if (LazySet(Members.Code, InnerData.Code, normalized)) InnerData.Code = normalized; } }
-        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = Members.Name.NormalizeOnAssignment(value); if (LazySet(Members.Name, InnerData.Name, normalized)) InnerData.Name = normalized; } }
-        public string Description { get { LazyGet(); return InnerData.Description; } set { var normalized = Members.Description.NormalizeOnAssignment(value); if (LazySet(Members.Description, InnerData.Description, normalized)) InnerData.Description = normalized; } }
+        public string Code { get { LazyGet(); return InnerData.Code; } set { var normalized = value; if (LazySet(Members.Code, InnerData.Code, ref normalized)) InnerData.Code = normalized; } }
+        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = value; if (LazySet(Members.Name, InnerData.Name, ref normalized)) InnerData.Name = normalized; } }
+        public string Description { get { LazyGet(); return InnerData.Description; } set { var normalized = value; if (LazySet(Members.Description, InnerData.Description, ref normalized)) InnerData.Description = normalized; } }
 
         #endregion
         #region Members for interface IBaseEntity
 
         public string Uid { get { return InnerData.Uid; } }
-        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized; } }
+        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = value; if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, ref normalized)) InnerData.LastModifiedOn = normalized; } }
         protected override DateTime GetRowVersion() { return LastModifiedOn; }
         protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }
 

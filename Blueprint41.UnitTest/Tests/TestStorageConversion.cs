@@ -17,6 +17,9 @@ namespace Blueprint41.UnitTest.Tests
     [NonParallelizable]
     internal class TestStorageConversion
     {
+        internal static T NormalizeOnAssignment<T>(Property property, T value)
+            => (T)typeof(Property).GetMethod("NormalizeOnAssignment", BindingFlags.Instance | BindingFlags.NonPublic)!.MakeGenericMethod(typeof(T)).Invoke(property, new object?[] { value })!;
+
         internal sealed class UriToStringStorageConversion : StorageConversion<Uri, string>
         {
             public override string ToStorage(Uri value) => value.AbsoluteUri;
@@ -100,14 +103,14 @@ namespace Blueprint41.UnitTest.Tests
             EntityProperty property = model.Entities.New("Example").AddProperty("Moment", typeof(DateTime)).Properties["Moment"];
             DateTime value = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc).AddTicks(1234);
             Assert.That(property.GetStoredType(), Is.Null);
-            Assert.That(property.NormalizeOnAssignment(value), Is.EqualTo(value));
+            Assert.That(NormalizeOnAssignment(property, value), Is.EqualTo(value));
 
             ((IRefactorGlobal)model).RegisterStorageConversion(new DateTimeToLongStorageConversion());
             Assert.That(property.GetStoredType(), Is.EqualTo(typeof(long?)));
-            Assert.That(property.NormalizeOnAssignment(value), Is.EqualTo(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)));
+            Assert.That(NormalizeOnAssignment(property, value), Is.EqualTo(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)));
             property.Refactor.RegisterStorageConversion(new DateTimeToStringStorageConversion());
             Assert.That(property.GetStoredType(), Is.EqualTo(typeof(string)));
-            Assert.That(property.NormalizeOnAssignment(value), Is.EqualTo(value));
+            Assert.That(NormalizeOnAssignment(property, value), Is.EqualTo(value));
             Assert.That(property.ConvertFromStoredType(property.ConvertToStoredType(value)), Is.EqualTo(value));
         }
 
@@ -116,7 +119,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void PropertyConversionFailuresIncludePropertyValueAndOriginalExceptionScript(DatastoreModel model)
         {
-            Property property = model.Entities.New("Example").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
+            Property property = model.Entities.New("Example").AddProperty("Secret", typeof(string), nullable: false, storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
             PersistenceException failure = Assert.Throws<PersistenceException>(() => property.ConvertFromStoredType("unprefixed"))!;
             Assert.That(failure.Message, Does.Contain("Example.Secret").And.Contain("unprefixed").And.Contain("model representation"));
             Assert.That(failure.Data["Value"], Is.EqualTo("unprefixed"));
@@ -147,7 +150,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void DynamicMappingReportsConversionFailuresWithPropertyContextScript(DatastoreModel model)
         {
-            Entity entity = model.Entities.New("Example").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion());
+            Entity entity = model.Entities.New("Example").AddProperty("Secret", typeof(string), nullable: false, storageConversion: new PrefixStringStorageConversion());
             var dynamicEntity = (OGM)Activator.CreateInstance(typeof(Blueprint41.Dynamic.DynamicEntity), BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new object?[] { null, entity, false, null }, null)!;
 
@@ -423,7 +426,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void ReflectedPropertyUsesPropertyOnlyStorageConversionScript(DatastoreModel model)
         {
             Property property = model.Entities.New("Example")
-                .AddProperty("LastModifiedOn", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion())
+                .AddProperty("LastModifiedOn", typeof(DateTime), nullable: false, storageConversion: new DateTimeToStringStorageConversion())
                 .Properties["LastModifiedOn"];
             Assert.That(model.PersistenceProvider.GetStoredType(typeof(DateTime)), Is.Null);
             Type detailType = typeof(Data).GetNestedType("PropertyDetail", BindingFlags.NonPublic)!;
@@ -593,10 +596,10 @@ namespace Blueprint41.UnitTest.Tests
             DateTime moment = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
             Uri uri = new Uri("https://example.test/secret");
             Entity entity = model.Entities.New("Converted")
-                .AddProperty("Address", typeof(Uri), storageConversion: new UriToStringStorageConversion())
+                .AddProperty("Address", typeof(Uri), nullable: false, storageConversion: new UriToStringStorageConversion())
                 .AddProperty("Secret", typeof(string), nullable: true, storageConversion: new PrefixStringStorageConversion())
                 .AddProperty("ModelMoment", typeof(DateTime))
-                .AddProperty("Moment", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion());
+                .AddProperty("Moment", typeof(DateTime), nullable: false, storageConversion: new DateTimeToStringStorageConversion());
             Property address = entity.Properties["Address"];
             Property secret = entity.Properties["Secret"];
             Property modelMoment = entity.Properties["ModelMoment"];
@@ -629,7 +632,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void QueryTypeMappingsUsePropertyStorageTypesForCustomClrTypesScript(DatastoreModel model)
         {
-            Property address = model.Entities.New("Converted").AddProperty("Address", typeof(Uri), storageConversion: new UriToStringStorageConversion()).Properties["Address"];
+            Property address = model.Entities.New("Converted").AddProperty("Address", typeof(Uri), nullable: false, storageConversion: new UriToStringStorageConversion()).Properties["Address"];
             object translator = typeof(PersistenceProvider).GetProperty("Translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
             var state = (CompileState)Activator.CreateInstance(typeof(CompileState), BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new object[] { model.PersistenceProvider.SupportedTypeMappings, translator }, null)!;
@@ -650,7 +653,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void PropertyStorageConversionDoesNotOverrideDefaultQueryMappingScript(DatastoreModel model)
         {
-            Property property = model.Entities.New("Converted").AddProperty("CreatedAt", typeof(DateTime), storageConversion: new DateTimeToStringStorageConversion()).Properties["CreatedAt"];
+            Property property = model.Entities.New("Converted").AddProperty("CreatedAt", typeof(DateTime), nullable: false, storageConversion: new DateTimeToStringStorageConversion()).Properties["CreatedAt"];
             object translator = typeof(PersistenceProvider).GetProperty("Translator", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model.PersistenceProvider)!;
             var state = (CompileState)Activator.CreateInstance(typeof(CompileState), BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new object[] { model.PersistenceProvider.QueryTypeMappings, translator }, null)!;
@@ -685,12 +688,12 @@ namespace Blueprint41.UnitTest.Tests
             Entity timestampEntity = model.Entities.New("Timestamped").AddProperty("Modified", typeof(DateTime));
             timestampEntity.SetRowVersionField("Modified");
             Assert.Throws<InvalidOperationException>(() => timestampEntity.Properties["Modified"].Refactor.RegisterStorageConversion(new DateTimeToLongStorageConversion()));
-            Assert.Throws<ArgumentException>(() => model.Entities.New("Invalid").AddProperty("Value", typeof(string), storageConversion: new UriToStringStorageConversion()));
+            Assert.Throws<ArgumentException>(() => model.Entities.New("Invalid").AddProperty("Value", typeof(string), nullable: false, storageConversion: new UriToStringStorageConversion()));
         }
 
         private static void RejectMismatchedPropertyConversionScript(DatastoreModel model)
         {
-            EntityProperty property = model.Entities.New("ScriptAdded").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
+            EntityProperty property = model.Entities.New("ScriptAdded").AddProperty("Secret", typeof(string), nullable: false, storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
             property.Refactor.RegisterStorageConversion(new UriToStringStorageConversion());
         }
 
@@ -705,7 +708,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void RemovePropertyStorageConversionScript(DatastoreModel model)
         {
-            EntityProperty property = model.Entities.New("NativeOrExplicit").AddProperty("Secret", typeof(string), storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
+            EntityProperty property = model.Entities.New("NativeOrExplicit").AddProperty("Secret", typeof(string), nullable: false, storageConversion: new PrefixStringStorageConversion()).Properties["Secret"];
             Assert.DoesNotThrow(() => property.Refactor.RemoveStorageConversion());
             Assert.That(model.PersistenceProvider.ConvertToStoredType(property, "value"), Is.EqualTo("value"));
         }

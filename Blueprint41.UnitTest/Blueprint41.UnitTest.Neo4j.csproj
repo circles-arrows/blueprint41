@@ -37,7 +37,6 @@
 
   <ItemGroup>
     <Folder Include="Tests\AI Implementation Tests\" />
-    <Folder Include="Tests\AI Requirement Tests\" />
   </ItemGroup>
 
 </Project>

@@ -708,7 +708,7 @@ if (!DALModel.IsAbstract)
                 else
                 {
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { return InnerData.<#= attr.Name #>; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value); KeySet(() => InnerData.<#= attr.Name #> = normalized); } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { return InnerData.<#= attr.Name #>; } set { KeySet(Members.<#= attr.Name #>, value, normalized => InnerData.<#= attr.Name #> = normalized); } }
 <#
                 }
             }
@@ -716,7 +716,7 @@ if (!DALModel.IsAbstract)
             {
                 string setter = (attr.HideSetter) ? "private set" : "set";
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { var normalized = value; if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
         protected override DateTime GetRowVersion() { return <#= attr.Name #>; }
         protected override void SetRowVersion(DateTime? value) { <#= attr.Name #> = value ?? DateTime.MinValue; }
 <#
@@ -800,20 +800,20 @@ if (!DALModel.IsAbstract)
                     if (attr.Nullable)
                     {
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>); } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value?.ToString()); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>); } set { var normalized = value?.ToString(); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                     }
                     else
                     {
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>) ?? default; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value.ToString()); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>) ?? default; } set { var normalized = value.ToString(); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                     }
                 }
                 else
                 {
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { var normalized = Members.<#= attr.Name #>.NormalizeOnAssignment(value); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, normalized)) InnerData.<#= attr.Name #> = normalized; } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return InnerData.<#= attr.Name #>; } set { var normalized = value; if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                 }
             }

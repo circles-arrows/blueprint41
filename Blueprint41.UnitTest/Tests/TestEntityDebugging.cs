@@ -73,7 +73,7 @@ namespace Blueprint41.UnitTest.Tests
                 Entities.New("UrlLookup")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique)
                     .SetKey("Uid")
-                    .AddProperty("Address", typeof(Uri), storageConversion: new TestStorageConversion.UriToStringStorageConversion());
+                    .AddProperty("Address", typeof(Uri), nullable: false, storageConversion: new TestStorageConversion.UriToStringStorageConversion());
 
                 Entity mixedBase = Entities.New("MixedKeyBase")
                     .Abstract(true)
@@ -102,11 +102,11 @@ namespace Blueprint41.UnitTest.Tests
             {
                 var sources = result.EntityResult.Items(flavor);
                 Assert.That(sources["MixedKeyBase"], Does.Contain("string Uid { get; }").And.Not.Contain("string Uid { get; set; }"));
-                Assert.That(sources["GeneratedKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid"));
-                Assert.That(sources["UuidKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(() => InnerData.Uid"));
-                Assert.That(sources["ManualKeyChild"], Does.Contain("Members.Uid.NormalizeOnAssignment(value); KeySet(() => InnerData.Uid = normalized)"));
+                Assert.That(sources["GeneratedKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(Members.Uid"));
+                Assert.That(sources["UuidKeyChild"], Does.Contain("public string Uid { get { return InnerData.Uid; } }").And.Not.Contain("KeySet(Members.Uid"));
+                Assert.That(sources["ManualKeyChild"], Does.Contain("KeySet(Members.Uid, value, normalized => InnerData.Uid = normalized)"));
                 Assert.That(sources["ManualKeyBase"], Does.Contain("string Uid { get; set; }"));
-                Assert.That(sources["ManualOnlyChild"], Does.Contain("Members.Uid.NormalizeOnAssignment(value); KeySet(() => InnerData.Uid = normalized)"));
+                Assert.That(sources["ManualOnlyChild"], Does.Contain("KeySet(Members.Uid, value, normalized => InnerData.Uid = normalized)"));
                 Assert.That(sources["GuidLookup"], Does.Contain("GetKey() { return Id; }").And.Contain("Id = key; base.SetKey(key);"));
                 Assert.That(sources["NumericLookup"], Does.Contain("GetKey() { return Id; }").And.Contain("Id = key; base.SetKey(key);"));
             }

@@ -173,24 +173,24 @@ namespace Blueprint41.UnitTest.Tests
             Entity entity = model.Entities.New("QueryValues");
             if (stringFirst)
             {
-                entity.AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+                entity.AddProperty("TextDate", typeof(DateTime), nullable: false, storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
                 entity.AddProperty("NumericDate", typeof(DateTime));
             }
             else
             {
                 entity.AddProperty("NumericDate", typeof(DateTime));
-                entity.AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+                entity.AddProperty("TextDate", typeof(DateTime), nullable: false, storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
             }
         }
 
         private static void CreateAddressModel(DatastoreModel model) => model.Entities.New("QueryAddress")
-            .AddProperty("Address", typeof(Uri), storageConversion: new TestStorageConversion.UriToStringStorageConversion());
+            .AddProperty("Address", typeof(Uri), nullable: false, storageConversion: new TestStorageConversion.UriToStringStorageConversion());
 
         private static void CreateSecretModel(DatastoreModel model) => model.Entities.New("QueryValues")
-            .AddProperty("Secret", typeof(string), storageConversion: new TestStorageConversion.PrefixStringStorageConversion());
+            .AddProperty("Secret", typeof(string), nullable: false, storageConversion: new TestStorageConversion.PrefixStringStorageConversion());
 
         private static void CreateComputedModel(DatastoreModel model) => model.Entities.New("QueryComputed")
-            .AddProperty("TextDate", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+            .AddProperty("TextDate", typeof(DateTime), nullable: false, storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
 
         private static CompileState CreateState(MockModel model)
         {

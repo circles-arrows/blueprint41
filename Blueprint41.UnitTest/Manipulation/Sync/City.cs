@@ -248,9 +248,9 @@ namespace Datastore.Manipulation.Sync
 
         #region Members for interface ICity
 
-        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = Members.Name.NormalizeOnAssignment(value); if (LazySet(Members.Name, InnerData.Name, normalized)) InnerData.Name = normalized; } }
-        public string State { get { LazyGet(); return InnerData.State; } set { var normalized = Members.State.NormalizeOnAssignment(value); if (LazySet(Members.State, InnerData.State, normalized)) InnerData.State = normalized; } }
-        public string Country { get { LazyGet(); return InnerData.Country; } set { var normalized = Members.Country.NormalizeOnAssignment(value); if (LazySet(Members.Country, InnerData.Country, normalized)) InnerData.Country = normalized; } }
+        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = value; if (LazySet(Members.Name, InnerData.Name, ref normalized)) InnerData.Name = normalized; } }
+        public string State { get { LazyGet(); return InnerData.State; } set { var normalized = value; if (LazySet(Members.State, InnerData.State, ref normalized)) InnerData.State = normalized; } }
+        public string Country { get { LazyGet(); return InnerData.Country; } set { var normalized = value; if (LazySet(Members.Country, InnerData.Country, ref normalized)) InnerData.Country = normalized; } }
         public EntityCollection<Restaurant> Restaurants { get { return InnerData.Restaurants; } }
         private void ClearRestaurants(DateTime? moment)
         {
@@ -261,7 +261,7 @@ namespace Datastore.Manipulation.Sync
         #region Members for interface IBaseEntity
 
         public string Uid { get { return InnerData.Uid; } }
-        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized; } }
+        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = value; if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, ref normalized)) InnerData.LastModifiedOn = normalized; } }
         protected override DateTime GetRowVersion() { return LastModifiedOn; }
         protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }
 

@@ -259,7 +259,7 @@ namespace Datastore.Manipulation.Async
 
         #region Members for interface IPerson
 
-        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = Members.Name.NormalizeOnAssignment(value); if (LazySet(Members.Name, InnerData.Name, normalized)) InnerData.Name = normalized; } }
+        public string Name { get { LazyGet(); return InnerData.Name; } set { var normalized = value; if (LazySet(Members.Name, InnerData.Name, ref normalized)) InnerData.Name = normalized; } }
         public Task<EntityCollectionAsync<IDocument>> DocumentsAsync() { return InnerData.Documents.LoadAsync(); }
         public async Task<IEnumerable<Picture>> Documents_PictureAsync() { return (await InnerData.Documents.LoadAsync()).Where(item => item is Picture).Cast<Picture>(); }
         public async Task<IEnumerable<Invoice>> Documents_InvoiceAsync() { return (await InnerData.Documents.LoadAsync()).Where(item => item is Invoice).Cast<Invoice>(); }
@@ -317,7 +317,7 @@ namespace Datastore.Manipulation.Async
         #region Members for interface IBaseEntity
 
         public string Uid { get { return InnerData.Uid; } }
-        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized; } }
+        public System.DateTime LastModifiedOn { get { LazyGet(); return InnerData.LastModifiedOn; } set { var normalized = value; if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, ref normalized)) InnerData.LastModifiedOn = normalized; } }
         protected override DateTime GetRowVersion() { return LastModifiedOn; }
         protected override void SetRowVersion(DateTime? value) { LastModifiedOn = value ?? DateTime.MinValue; }
 

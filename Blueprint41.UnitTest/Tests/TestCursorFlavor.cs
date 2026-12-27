@@ -63,8 +63,8 @@ namespace Blueprint41.UnitTest.Tests
                 var person = new SyncModel.Person();
                 Assert.That(typeof(SyncModel.Person).GetProperty(nameof(SyncModel.Person.Uid))!.SetMethod, Is.Null);
                 Assert.That(typeof(SyncModel.IBaseEntity).GetProperty(nameof(SyncModel.IBaseEntity.Uid))!.SetMethod, Is.Null);
-                MethodInfo keySet = typeof(OGM<SyncModel.Person, SyncModel.Person.PersonData, string>).GetMethod("KeySet", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => keySet.Invoke(person, new object[] { (Action)(() => { }) }));
+                MethodInfo keySet = typeof(OGM<SyncModel.Person, SyncModel.Person.PersonData, string>).GetMethod("KeySet", BindingFlags.Instance | BindingFlags.NonPublic)!.MakeGenericMethod(typeof(string));
+                TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => keySet.Invoke(person, new object[] { SyncModel.Person.Members.Uid, "explicit", (Action<string>)(_ => { }) }));
                 Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
                 Assert.That(error.InnerException!.Message, Does.Contain("functional ID"));
             }
@@ -82,8 +82,8 @@ namespace Blueprint41.UnitTest.Tests
                 var person = new AsyncModel.Person();
                 Assert.That(typeof(AsyncModel.Person).GetProperty(nameof(AsyncModel.Person.Uid))!.SetMethod, Is.Null);
                 Assert.That(typeof(AsyncModel.IBaseEntity).GetProperty(nameof(AsyncModel.IBaseEntity.Uid))!.SetMethod, Is.Null);
-                MethodInfo keySet = typeof(OGM<AsyncModel.Person, AsyncModel.Person.PersonData, string>).GetMethod("KeySet", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => keySet.Invoke(person, new object[] { (Action)(() => { }) }));
+                MethodInfo keySet = typeof(OGM<AsyncModel.Person, AsyncModel.Person.PersonData, string>).GetMethod("KeySet", BindingFlags.Instance | BindingFlags.NonPublic)!.MakeGenericMethod(typeof(string));
+                TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => keySet.Invoke(person, new object[] { AsyncModel.Person.Members.Uid, "explicit", (Action<string>)(_ => { }) }));
                 Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
                 Assert.That(error.InnerException!.Message, Does.Contain("functional ID"));
             }

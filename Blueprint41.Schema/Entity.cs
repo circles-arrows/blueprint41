@@ -1,3 +1,5 @@
+// Ignore Spelling: nullable
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -171,15 +173,11 @@ namespace Blueprint41
         /// </summary>
         /// <param name="name">The property name</param>
         /// <param name="type">The property type</param>
-        public Entity AddProperty(string name, Type type)
+        /// <param name="indexType">The index type</param>
+        public Entity AddProperty(string name, Type type, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
-            return AddProperty(name, type, true, IndexType.None);
-        }
-        public Entity AddProperty(string name, Type type, StorageConversion storageConversion)
-        {
-            Parent.EnsureSchemaMigration();
-            return AddProperty(name, type, true, IndexType.None, storageConversion);
+            return AddProperty(name, type, true, indexType);
         }
         /// <summary>
         /// Add an enumeration property to the entity
@@ -188,16 +186,12 @@ namespace Blueprint41
         /// <param name="enumeration">The possible enumeration values the property can hold</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type, defaults to 'None'</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public Entity AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public Entity AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
-            if (storageConversion is not null)
-                value.SetStorageConversion(storageConversion);
-
             Properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
@@ -213,16 +207,12 @@ namespace Blueprint41
         /// <param name="enumeration">The possible enumeration values the property can hold</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type, defaults to 'None'</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public Entity AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public Entity AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, typeof(string), nullable, indexType, enumeration);
-            if (storageConversion is not null)
-                value.SetStorageConversion(storageConversion);
-
             Properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
@@ -236,16 +226,9 @@ namespace Blueprint41
         /// </summary>
         /// <param name="name">The property name</param>
         /// <param name="type">The property type</param>
+        /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public Entity AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null)
-        {
-            Parent.EnsureSchemaMigration();
-            return AddProperty(name, type, true, indexType, storageConversion);
-        }
-        /// <summary>
-        /// Add a property to the entity
-        /// </summary>
+        /// <param name="storageConversion">An optional conversion that controls how this property's values are stored in the database. It overrides any model-wide conversion registered for the property type. Pass <c>null</c> to use the model-wide conversion, or the native representation if none is registered.</param>
         public Entity AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             Parent.EnsureSchemaMigration();
@@ -255,7 +238,9 @@ namespace Blueprint41
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, type, nullable, indexType);
-            if (storageConversion is not null) value.SetStorageConversion(storageConversion);
+            if (storageConversion is not null)
+                value.SetStorageConversion(storageConversion);
+
             Properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
@@ -815,7 +800,8 @@ namespace Blueprint41
             if (Key is null)
                 throw new NotSupportedException("No key has been defined for this entity.");
 
-            if (!Parent.IsDataMigration)
+            // Matching is a lookup, so static data stays readable after execution; changing the match is still guarded.
+            if (!Parent.IsDataMigration && !Parent.HasExecuted)
                 Parent.EnsureSchemaMigration();
 
             if (key is null)

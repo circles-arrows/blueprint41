@@ -193,16 +193,7 @@ namespace Blueprint41
         /// <summary>
         /// The return type of the property (without nullability)
         /// </summary>
-        public Type? SystemReturnType
-        {
-            get => systemReturnType;
-            private set
-            {
-                systemReturnType = value;
-                Volatile.Write(ref cachedStorageConversion, null);
-            }
-        }
-        private Type? systemReturnType;
+        public Type? SystemReturnType { get; private set; }
 
         /// <summary>
         /// The return type of the property (with nullability)
@@ -409,7 +400,7 @@ namespace Blueprint41
         }
 
         /// <summary>Round-trips an assigned value when the effective conversion opts in to normalization.</summary>
-        public T NormalizeOnAssignment<T>(T value)
+        internal T NormalizeOnAssignment<T>(T value)
         {
             if (!PersistenceProvider.IsFrameworkTimestamp(this) && !(ResolveStorageConversion()?.NormalizeOnAssignment ?? false))
                 return value;
@@ -419,7 +410,6 @@ namespace Blueprint41
         internal void SetParentEntity(Entity parent)
         {
             Parent = parent;
-            Volatile.Write(ref cachedStorageConversion, null);
         }
         internal void SetStorageConversion(StorageConversion conversion)
         {
@@ -428,7 +418,6 @@ namespace Blueprint41
                 throw new ArgumentNullException(nameof(conversion));
             Parent.Parent.PersistenceProvider.ValidatePropertyStorageConversion(this, conversion);
             ExplicitStorageConversion = conversion;
-            Volatile.Write(ref cachedStorageConversion, null);
             ReindexTransactionKey();
         }
         internal void ReindexTransactionKey()
@@ -740,7 +729,6 @@ namespace Blueprint41
 
             Parent.Parent.PersistenceProvider.MigratePropertyStorageConversion(this, oldConversion, modelConversion);
             ExplicitStorageConversion = null;
-            Volatile.Write(ref cachedStorageConversion, null);
             ReindexTransactionKey();
         }
 

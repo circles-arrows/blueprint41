@@ -339,9 +339,11 @@ namespace Blueprint41.Core
             else if (PersistenceState == PersistenceState.Loaded || PersistenceState == PersistenceState.Persisted)
                 PersistenceState = PersistenceState.LoadedAndChanged;
         }
-        internal protected bool LazySet<T>(Property property, T previousValue, T assignValue) => LazySet<T>(property, previousValue, assignValue, TransactionBase.RunningTransaction.TransactionDate);
-        internal protected bool LazySet<T>(Property property, T previousValue, T assignValue, DateTime? moment)
+        internal protected bool LazySet<T>(Property property, T previousValue, ref T assignValue) => LazySet<T>(property, previousValue, ref assignValue, TransactionBase.RunningTransaction.TransactionDate);
+        internal protected bool LazySet<T>(Property property, T previousValue, ref T assignValue, DateTime? moment)
         {
+            assignValue = property.NormalizeOnAssignment(assignValue);
+
             if (previousValue is null && assignValue is null)
                 return false;
 
@@ -576,7 +578,7 @@ namespace Blueprint41.Core
             OriginalData = InnerData;
         }
 
-        protected void KeySet(Action set)
+        protected void KeySet<T>(Property property, T value, Action<T> set)
         {
             if (Entity.FunctionalId is not null)
                 throw new InvalidOperationException("A functional ID key cannot be set on a generated entity.");
@@ -588,7 +590,7 @@ namespace Blueprint41.Core
                 throw new InvalidOperationException("You cannot set the key multiple times.");
 
             if (set is not null)
-                set.Invoke();
+                set.Invoke(property.NormalizeOnAssignment(value));
 
             if (InnerData.HasKey)
             {

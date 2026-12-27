@@ -20,7 +20,7 @@ namespace Blueprint41.UnitTest.Tests
         public void AttributeSettersNormalizeBeforeChangeTracking(EntityGenerationFlavor flavor)
         {
             string source = Generator.Execute<MockModel>(new GeneratorSettings(string.Empty)).EntityResult.Items(flavor)["Person"];
-            Assert.That(source, Does.Contain("var normalized = Members.Name.NormalizeOnAssignment(value); if (LazySet(Members.Name, InnerData.Name, normalized)) InnerData.Name = normalized;"));
+            Assert.That(source, Does.Contain("var normalized = value; if (LazySet(Members.Name, InnerData.Name, ref normalized)) InnerData.Name = normalized;"));
             Assert.That(source, Does.Not.Contain("LazySet(Members.Name, InnerData.Name, value)"));
         }
 
@@ -31,7 +31,7 @@ namespace Blueprint41.UnitTest.Tests
             ExecuteModel(model, nameof(CreateMomentModel));
             Property property = model.Entities["NormalizationTest"].Properties["Moment"];
             DateTime input = new DateTime(2025, 1, 2, 3, 4, 5, 123, DateTimeKind.Utc).AddTicks(4567);
-            Assert.That(property.NormalizeOnAssignment(input), Is.EqualTo(input));
+            Assert.That(TestStorageConversion.NormalizeOnAssignment(property, input), Is.EqualTo(input));
             Assert.That(property.ConvertToStoredType(input), Is.TypeOf<string>());
 
             var blocking = new Datastore.Manipulation.Sync.Person.PersonData { Name = "  unchanged  ", LastModifiedOn = input };
@@ -47,12 +47,12 @@ namespace Blueprint41.UnitTest.Tests
         public void RowVersionSettersApplyFrameworkNormalization(EntityGenerationFlavor flavor)
         {
             string source = Generator.Execute<MockModel>(new GeneratorSettings(string.Empty)).EntityResult.Items(flavor)["Person"];
-            Assert.That(source, Does.Contain("var normalized = Members.LastModifiedOn.NormalizeOnAssignment(value); if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, normalized)) InnerData.LastModifiedOn = normalized;"));
+            Assert.That(source, Does.Contain("var normalized = value; if (LazySet(Members.LastModifiedOn, InnerData.LastModifiedOn, ref normalized)) InnerData.LastModifiedOn = normalized;"));
             Assert.That(source, Does.Contain("Entity.RowVersion.ConvertToStoredType(LastModifiedOn)"));
             Assert.That(source, Does.Contain("LastModifiedOn = (System.DateTime)Entity.RowVersion.ConvertFromStoredType(value)"));
             DateTime input = new DateTime(2025, 1, 2, 3, 4, 5, 123, DateTimeKind.Utc).AddTicks(4567);
             DateTime expected = new DateTime(2025, 1, 2, 3, 4, 5, 123, DateTimeKind.Utc);
-            Assert.That(MockModel.Model.Entities["BaseEntity"].Properties["LastModifiedOn"].NormalizeOnAssignment(input), Is.EqualTo(expected));
+            Assert.That(TestStorageConversion.NormalizeOnAssignment(MockModel.Model.Entities["BaseEntity"].Properties["LastModifiedOn"], input), Is.EqualTo(expected));
         }
 
         [TestCase(EntityGenerationFlavor.Blocking)]
@@ -106,13 +106,13 @@ namespace Blueprint41.UnitTest.Tests
             template.DALModel = entity;
             template.Datastore = model;
             string source = template.TransformText();
-            Assert.That(source, Does.Contain("var normalized = Members.Uid.NormalizeOnAssignment(value); KeySet(() => InnerData.Uid = normalized);"));
-            Assert.That(source, Does.Contain("var normalized = Members.State.NormalizeOnAssignment(value.ToString()); if (LazySet(Members.State, InnerData.State, normalized)) InnerData.State = normalized;"));
-            Assert.That(source, Does.Contain("var normalized = Members.OptionalState.NormalizeOnAssignment(value?.ToString()); if (LazySet(Members.OptionalState, InnerData.OptionalState, normalized)) InnerData.OptionalState = normalized;"));
+            Assert.That(source, Does.Contain("KeySet(Members.Uid, value, normalized => InnerData.Uid = normalized);"));
+            Assert.That(source, Does.Contain("var normalized = value.ToString(); if (LazySet(Members.State, InnerData.State, ref normalized)) InnerData.State = normalized;"));
+            Assert.That(source, Does.Contain("var normalized = value?.ToString(); if (LazySet(Members.OptionalState, InnerData.OptionalState, ref normalized)) InnerData.OptionalState = normalized;"));
         }
 
         private static void CreateMomentModel(DatastoreModel model) => model.Entities.New("NormalizationTest")
-            .AddProperty("Moment", typeof(DateTime), storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+            .AddProperty("Moment", typeof(DateTime), nullable: false, storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
 
         private static void CreateEnumModel(DatastoreModel model)
         {

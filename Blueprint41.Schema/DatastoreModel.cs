@@ -729,6 +729,8 @@ namespace Blueprint41
 
         internal void EnsureSchemaMigration([CallerMemberName] string callerMethodName = "", bool allowBatchedOperation = false)
         {
+            if (HasExecuted)
+                throw new InvalidOperationException($"The method '{callerMethodName}' cannot change the model after it has been executed; make schema changes in an upgrade script.");
             if (IsDataMigration)
                 throw new InvalidOperationException($"The method '{callerMethodName}' cannot be used inside a data migration block.");
             if (IsRunningBatchedUpgradeScript && Parser.ShouldExecute && !allowBatchedOperation)
