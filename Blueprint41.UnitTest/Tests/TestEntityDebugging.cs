@@ -36,8 +36,7 @@ namespace Blueprint41.UnitTest.Tests
                 Refactor.RegisterStorageConversion(new GuidToStringStorageConversion());
                 Refactor.RegisterStorageConversion(new DecimalToLongStorageConversion());
                 Entity parent = Entities.New("DisplayBase")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string));
                 Entity child = Entities.New("DisplayChild", parent)
                     .AddProperty("Title", typeof(string), IndexType.Unique);
@@ -51,46 +50,38 @@ namespace Blueprint41.UnitTest.Tests
                     .AddProperty("ZCode", typeof(string), IndexType.Indexed)
                     .AddProperty("ACode", typeof(string), IndexType.Indexed);
                 Entities.New("DisplayKeyOnly")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Number", typeof(int))
                     .AddUnidentifiedProperties("ExtraData");
                 Entities.New("NumericLookup")
-                    .AddProperty("Id", typeof(int), false, IndexType.Unique)
-                    .SetKey("Id")
+                    .AddProperty("Id", typeof(int), false, IndexType.Unique).SetKey()
                     .AddProperty("Code", typeof(string), false, IndexType.Unique);
                 Entities["NumericLookup"].Refactor.CreateNode(new { Id = 42, Code = "answer" });
                 Entities.New("GuidLookup")
-                    .AddProperty("Id", typeof(Guid), false, IndexType.Unique)
-                    .SetKey("Id")
+                    .AddProperty("Id", typeof(Guid), false, IndexType.Unique).SetKey()
                     .AddProperty("Code", typeof(string), false, IndexType.Unique);
                 Entities["GuidLookup"].Refactor.CreateNode(new { Id = new Guid("01234567-89ab-cdef-0123-456789abcdef"), Code = "known" });
                 Entities.New("DecimalLookup")
-                    .AddProperty("Id", typeof(decimal), false, IndexType.Unique)
-                    .SetKey("Id")
+                    .AddProperty("Id", typeof(decimal), false, IndexType.Unique).SetKey()
                     .AddProperty("Code", typeof(string), false, IndexType.Unique);
                 Entities["DecimalLookup"].Refactor.CreateNode(new { Id = 1.25m, Code = "fraction" });
                 Entities.New("UrlLookup")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Address", typeof(Uri), nullable: false, storageConversion: new TestStorageConversion.UriToStringStorageConversion());
 
                 Entity mixedBase = Entities.New("MixedKeyBase")
                     .Abstract(true)
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entity mixedIntermediate = Entities.New("MixedKeyIntermediate", mixedBase).Abstract(true);
                 FunctionalId sequence = FunctionalIds.New("KeyTest", "K", IdFormat.Hash);
                 Entities.New("GeneratedKeyChild", sequence, mixedIntermediate);
                 Entities.New("ManualKeyChild", mixedIntermediate);
                 Entity manualBase = Entities.New("ManualKeyBase")
                     .Abstract(true)
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entities.New("ManualOnlyChild", manualBase);
                 Entities.New("UuidKeyChild", FunctionalIds.UUID)
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
             }
         }
 

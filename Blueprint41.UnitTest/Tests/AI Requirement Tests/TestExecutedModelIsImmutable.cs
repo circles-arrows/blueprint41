@@ -26,7 +26,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void CreateModel(DatastoreModel model)
         {
             Entity entity = model.Entities.New("ImmutableLookup")
-                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                 .AddProperty("Name", typeof(string))
                 .HasStaticData();
             entity.Refactor.CreateNode(new { Uid = "1", Name = "First" });

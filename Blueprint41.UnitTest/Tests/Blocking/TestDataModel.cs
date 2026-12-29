@@ -129,7 +129,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Entities.New("InjectedReplayBase").Abstract();
                 Entities.New("InjectedReplayChild", Entities["InjectedReplayBase"])
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
             }
 
             [Version(0, 0, 1), DataMigration]
@@ -215,7 +215,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion());
                 Entities.New("InjectedConversion")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Value", typeof(string), true, ChangeSchema ? IndexType.None : IndexType.Indexed)
                     .AddProperty("Guids", typeof(List<Guid>))
                     .AddProperty("GuidMap", typeof(Dictionary<string, Guid?>));
@@ -271,7 +271,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateModel()
             {
                 Entity entity = Entities.New("BatchedUniqueConversion")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Value", typeof(string), false, IndexType.Unique);
                 if (IncludeChild)
                     Entities.New("BatchedUniqueConversionChild", entity);
@@ -291,7 +291,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion());
                 Entities.New("BatchedTypeConversion")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Value", typeof(string));
             }
 
@@ -309,7 +309,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 0)]
             public void CreateModel()
             {
-                var node = Entities.New("BatchedRelationshipNode").AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                var node = Entities.New("BatchedRelationshipNode").AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Relations.New(node, node, "BatchedRelationship", "BATCHED_RELATIONSHIP")
                     .SetOutProperty("Related", PropertyType.Collection)
                     .AddProperty("Value", typeof(string), true, UseUniqueRelationshipIndex ? IndexType.Unique : IndexType.Indexed);
@@ -1218,12 +1218,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntityWithRowVersion")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("PersonInheritedBase", Entities["BaseEntityWithRowVersion"])
                        .AddProperty("Name", typeof(string));
@@ -1262,20 +1260,17 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
 
                 Entities.New("Address")
                         .AddProperty("Name", typeof(string))
-                        .AddProperty("LastModifiedOn", typeof(string))
-                        .SetRowVersionField("LastModifiedOn");
+                        .AddProperty("LastModifiedOn", typeof(string)).SetRowVersionField();
             }
         }
 
@@ -1305,14 +1300,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .AddProperty("ModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn")
-                       .SetRowVersionField("ModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField()
+                       .AddProperty("ModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -1345,12 +1337,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false)
+                       .AddProperty("Uid", typeof(string), false).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
             }
         }
 
@@ -1369,12 +1359,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Assert.IsTrue(Entities["BaseEntity"].Properties["Uid"].IsKey);
                 Assert.IsTrue(Entities["BaseEntity"].Properties["Uid"].IndexType == IndexType.Unique);
@@ -1396,14 +1384,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                       .AddProperty("Uid2", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                       .AddProperty("Uid2", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .SetKey("Uid2")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
             }
         }
 
@@ -1455,13 +1440,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void Initialize()
             {
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .AddProperty("Name", typeof(string))
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -1481,13 +1464,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void Initialize()
             {
                 Entities.New("BaseEntity")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string))
                     .Abstract(true)
                     .Virtual(true)
-                    .SetKey("Uid")
-                    .AddProperty("LastModifiedOn", typeof(DateTime))
-                    .SetRowVersionField("LastModifiedOn");
+                    .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person")
                     .AddProperty("Name", typeof(string));
@@ -1540,10 +1521,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("AccountType")
                    .Summary("The type of an Account")
                    .HasStaticData(true)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty();
 
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "6", Name = "Account" });
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "81", Name = "MTMSAccount" });
@@ -1561,8 +1540,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     .Example("Active, Inactive, Blacklisted")
                     //.HasStaticData(true)
                     .AddProperty("OrderBy", typeof(string))
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string), false, IndexType.Unique);
 
                 Entities["ContactStatus"].Refactor.CreateNode(new { Uid = "1", Name = "Active", OrderBy = "1" });
@@ -1570,8 +1548,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities["ContactStatus"].Refactor.CreateNode(new { Uid = "3", Name = "Blacklisted", OrderBy = "10" });
 
                 Entities.New("ReferenceType")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string), false)
                     .AddProperty("Fields", typeof(List<string>));
 
@@ -1661,8 +1638,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("ContactStatus")
                     .HasStaticData(true)
                     .AddProperty("OrderBy", typeof(string))
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string), false, IndexType.Unique);
 
                 Entities["ContactStatus"].Refactor.CreateNode(new { Uid = "1", Name = "Active", OrderBy = "1" });
@@ -1730,8 +1706,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("ContactStatus")
                     .HasStaticData(true)
                     .AddProperty("OrderBy", typeof(string))
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Label", typeof(string), false, IndexType.Unique);
 
                 Entities["ContactStatus"].Refactor.CreateNode(new { Uid = "1", Name = "Active", OrderBy = "1" });
@@ -1769,8 +1744,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("ContactStatus")
                     .HasStaticData(true)
                     .AddProperty("OrderBy", typeof(string))
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string), false, IndexType.Unique);
 
                 Entities["ContactStatus"].Refactor.CreateNode(new { Uid = "1", Name = "Active", OrderBy = "1" });
@@ -1815,12 +1789,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -1894,10 +1866,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("AccountType")
                    .Summary("The type of an Account")
                    .HasStaticData(true)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty();
 
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "6", Name = "Account" });
             }
@@ -1946,10 +1916,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("AccountType")
                    .Summary("The type of an Account")
                    .HasStaticData(true)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty();
 
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "6", Name = "Account" });
             }
@@ -2074,11 +2042,9 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateModel()
             {
                 Entities.New("ConvertedStaticKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion())
-                    .SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion()).SetKey();
                 Entities.New("ConvertedDynamicKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion())
-                    .SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion()).SetKey();
                 Entities["ConvertedStaticKey"].Refactor.CreateNode(new { Uid = "static" });
             }
 
@@ -2113,15 +2079,15 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateModel()
             {
                 Entities.New("StaticStorageKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entities.New("StaticTypeKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entities.New("SameScriptKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entities.New("SameScriptTypeKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entities.New("DynamicTypeKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Entities["StaticStorageKey"].Refactor.CreateNode(new { Uid = "key" });
                 Entities["StaticTypeKey"].Refactor.CreateNode(new { Uid = "42" });
                 Entities["SameScriptKey"].Refactor.CreateNode(new { Uid = "same" });
@@ -2207,8 +2173,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateModel()
             {
                 Entities.New("LiveStorageMigration")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Secret", typeof(string));
                 Entities["LiveStorageMigration"].Refactor.CreateNode(new { Uid = "live", Secret = "value" });
             }
@@ -2233,8 +2198,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateModel()
             {
                 Entities.New("LiveStorageReplacement")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Secret", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion())
                     .AddProperty("Removed", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion());
                 Entities["LiveStorageReplacement"].Refactor.CreateNode(new
@@ -2281,14 +2245,12 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion());
                 Entities.New("LiveMigrationSource")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Text", typeof(string))
                     .AddProperty("Guids", typeof(List<Guid>))
                     .AddProperty("GuidMap", typeof(Dictionary<string, Guid?>));
                 Entities.New("LiveMigrationTarget")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid");
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Relations.New(Entities["LiveMigrationSource"], Entities["LiveMigrationTarget"], "LIVE_MIGRATION", "LIVE_MIGRATION")
                     .SetOutProperty("Sources", PropertyType.Collection)
                     .AddProperty("Guid", typeof(Guid))
@@ -2331,12 +2293,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     .Abstract(true).Virtual(true)
                     .AddProperty("Inherited", typeof(string));
                 Entities.New("TypeSource", Entities["VirtualTypeBase"])
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                    .SetKey("Uid")
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Moment", typeof(DateTime))
                     .AddProperty("Number", typeof(string))
                     .AddProperty("AlreadyConverted", typeof(string));
-                Entities.New("TypeTarget").AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid");
+                Entities.New("TypeTarget").AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Relations.New(Entities["VirtualTypeBase"], Entities["TypeTarget"], "TYPE_CONVERSION", "TYPE_CONVERSION")
                     .SetOutProperty("Sources", PropertyType.Collection)
                     .AddProperty("Enabled", typeof(string));
@@ -2583,10 +2544,8 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 Entities.New("AccountType")
                    .Summary("The type of an Account")
                    .HasStaticData(true)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty();
 
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "6", Name = "Account" });
             }
@@ -2644,18 +2603,14 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 Entities.New("BaseOne")
                   .Abstract(true)
                   .Virtual(true)
-                  .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                  .SetKey("Uid")
-                  .AddProperty("LastModifiedOn", typeof(DateTime))
-                  .SetRowVersionField("LastModifiedOn");
+                  .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                  .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("BaseTwo")
                   .Abstract(true)
                   .Virtual(true)
-                  .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                  .SetKey("Uid")
-                  .AddProperty("LastModifiedOn", typeof(DateTime))
-                  .SetRowVersionField("LastModifiedOn"); ;
+                  .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                  .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Child", Entities["BaseOne"])
                    .AddProperty("Name", typeof(string), false);
@@ -2685,10 +2640,8 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 Entities.New("BaseOne")
                   .Abstract(true)
                   .Virtual(true)
-                  .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                  .SetKey("Uid")
-                  .AddProperty("LastModifiedOn", typeof(DateTime))
-                  .SetRowVersionField("LastModifiedOn");
+                  .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                  .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("BaseTwo", Entities["BaseOne"]);
 
@@ -2735,10 +2688,8 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 Entities.New("AccountType", accountId)
                    .Summary("The type of an Account")
                    .HasStaticData(true)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty();
 
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "6", Name = "Account" });
 
@@ -2780,20 +2731,16 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("Account")
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .AddProperty("CopyName", typeof(string))
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty()
+                   .AddProperty("CopyName", typeof(string));
 
                 Entities.New("AccountType")
                    .Summary("The type of an Account")
                    .HasStaticData(true)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false, IndexType.Unique)
-                   .AddProperty("CopyName", typeof(string))
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false, IndexType.Unique).SetFullTextProperty()
+                   .AddProperty("CopyName", typeof(string));
 
                 Entities["AccountType"].Refactor.CreateNode(new { Uid = "6", Name = "Account" });
             }
@@ -2838,10 +2785,8 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("Account")
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false).SetFullTextProperty();
             }
 
             [Version(0, 0, 1)]
@@ -2889,10 +2834,8 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("Account")
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid")
-                   .AddProperty("Name", typeof(string), false)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                   .AddProperty("Name", typeof(string), false).SetFullTextProperty();
 
                 Assert.AreEqual(Entities["Account"].FunctionalId, FunctionalIds.Default);
             }
@@ -2930,12 +2873,10 @@ public static void FailDuringLaterStorageMigrationPage(DatastoreModel model)
                 FunctionalId account = FunctionalIds.New("Account", "A_", IdFormat.Hash);
 
                 Entities.New("BaseAccount", account)
-                   .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                   .SetKey("Uid");
+                   .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
 
                 Entities.New("Account", Entities["BaseAccount"])
-                   .AddProperty("Name", typeof(string), false)
-                   .SetFullTextProperty("Name");
+                   .AddProperty("Name", typeof(string), false).SetFullTextProperty();
 
                 Assert.AreEqual(Entities["Account"].FunctionalId, account);
             }

@@ -118,8 +118,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             model.FunctionalIds.Default = null;
             model.Entities.New("NormalizationTest")
-                .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                .SetKey("Uid")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                 .AddProperty("State", new[] { "Mild", "Strong" }, nullable: false)
                 .AddProperty("OptionalState", new[] { "Mild", "Strong" });
         }

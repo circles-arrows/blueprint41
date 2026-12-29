@@ -29,7 +29,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void CheckFluentAndRefactorMutations(DatastoreModel model)
         {
             Entity entity = model.Entities.New("GuardEntity")
-                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                 .AddProperty("Name", typeof(string)).AddProperty("Choice", new[] { "One" });
             Entity other = model.Entities.New("GuardOther");
             Relationship relation = model.Relations.New(entity, other, "GUARD_REL")
@@ -47,14 +47,14 @@ namespace Blueprint41.UnitTest.Tests
                     () => entity.AddProperty("Extra", typeof(string)),
                     () => entity.AddProperty("Extra", new[] { "A" }),
                     () => entity.AddProperty("Extra", enumeration),
-                    () => entity.SetFullTextProperty("Name"), () => entity.RemoveFullTextProperty("Name"),
+                    () => entity.Properties["Name"].SetFullTextProperty(), () => entity.Properties["Name"].RemoveFullTextProperty(),
                     () => entity.AddUnidentifiedProperties("Extra"), () => entity.RemoveUnidentifiedProperties(),
-                    () => entity.Abstract(), () => entity.Virtual(), () => entity.SetKey("Uid"),
-                    () => entity.SetNodeType("Name"), () => entity.SetRowVersionField("Name"),
+                    () => entity.Abstract(), () => entity.Virtual(), () => entity.Properties["Uid"].SetKey(),
+                    () => entity.Properties["Name"].SetNodeType(), () => entity.Properties["Name"].SetRowVersionField(),
                     () => entity.Summary("Changed"), () => entity.Example("Changed"), () => entity.HasStaticData(),
                     () => relation.AddTimeDependence(), () => relation.AddProperty("Extra", typeof(string)),
                     () => relation.AddProperty("Extra", new[] { "A" }), () => relation.AddProperty("Extra", enumeration),
-                    () => relation.SetFullTextProperty("Value"), () => relation.RemoveFullTextProperty("Value"),
+                    () => relation.Properties["Value"].SetFullTextProperty(), () => relation.Properties["Value"].RemoveFullTextProperty(),
                     () => enumeration.AddValue("Two"), () => enumeration.AddValues("Two"),
                     () => enumeration.Refactor.RemoveValue("One"), () => enumeration.Refactor.RemoveValues("One"),
                     () => enumeration.Refactor.Rename("Other"), () => enumeration.Refactor.Deprecate(),
@@ -94,7 +94,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void CheckMigrationStaticData(DatastoreModel model)
         {
             Entity entity = model.Entities.New("GuardEntity")
-                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey("Uid")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                 .AddProperty("Name", typeof(string));
             DynamicEntity staticNode = entity.Refactor.CreateNode(new { Uid = "static", Name = "Original" });
             FieldInfo flag = typeof(DatastoreModel).GetField("datamigration", BindingFlags.Instance | BindingFlags.NonPublic)!;

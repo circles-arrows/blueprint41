@@ -30,13 +30,15 @@ You describe the data model (entities, properties, relationships, interfaces, en
 public void Script_0_0_0()
 {
     Entities.New("Person", Entities["BaseEntity"])
-        .AddProperty("Name", typeof(string), false);
+        .AddProperty("Name", typeof(string), false).SetFullTextProperty();
 
     Relations.New(Entities["Person"], Entities["Movie"], "ACTED_IN", "ACTORS")
         .SetInProperty("ActedInMovies", PropertyType.Collection)
         .SetOutProperty("Actors", PropertyType.Collection);
 }
 ```
+
+Modifiers placed directly after `AddProperty`, `SetInProperty` or `SetOutProperty` (such as `.SetKey()` or `.SetFullTextProperty()`) apply to the property that was just declared; entity and relationship modifiers can follow them in the same chain.
 
 ### 2. Automatic schema and data upgrades
 

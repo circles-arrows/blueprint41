@@ -39,12 +39,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                       .Abstract(true)
-                       .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .Abstract()
+                       .Virtual()
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string), false, IndexType.Unique);
@@ -98,7 +96,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             protected override void SubscribeEventHandlers() { }
 
             [Version(0, 0, 0)]
-            public void CreateModel() => Entities.New("KeyRename").AddProperty("OldKey", typeof(string), true, IndexType.Unique).SetKey("OldKey");
+            public void CreateModel() => Entities.New("KeyRename").AddProperty("OldKey", typeof(string), true, IndexType.Unique).SetKey();
 
             [Version(0, 0, 1)]
             public void RenameKey() => Entities["KeyRename"].Properties["OldKey"].Refactor.Rename("NewKey");
@@ -132,12 +130,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -177,12 +173,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -224,12 +218,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -291,12 +283,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -371,12 +361,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Scene", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string), IndexType.Unique)
@@ -458,12 +446,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -477,9 +463,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                        .AddProperty("Number", typeof(bool));
 
                 Entities.New("Genre", Entities["BaseEntity"])
-                    .AddProperty("Name", typeof(string), IndexType.Unique)
-                    .HasStaticData(true)
-                    .SetFullTextProperty("Name");
+                    .AddProperty("Name", typeof(string), IndexType.Unique).SetFullTextProperty()
+                    .HasStaticData(true);
 
                 Entities["Genre"].Refactor.CreateNode(new { Uid = "7", Name = "Action" });
                 Entities["Genre"].Refactor.CreateNode(new { Uid = "8", Name = "Adventure" });
@@ -560,12 +545,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string));
@@ -579,9 +562,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                        .AddProperty("Number", typeof(int));
 
                 Entities.New("Genre", Entities["BaseEntity"])
-                    .AddProperty("Name", typeof(string), IndexType.Unique)
-                    .HasStaticData(true)
-                    .SetFullTextProperty("Name");
+                    .AddProperty("Name", typeof(string), IndexType.Unique).SetFullTextProperty()
+                    .HasStaticData(true);
 
                 Entities["Genre"].Refactor.CreateNode(new { Uid = "7", Name = "Action" });
                 Entities["Genre"].Refactor.CreateNode(new { Uid = "8", Name = "Adventure" });
@@ -634,12 +616,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string))
@@ -708,12 +688,10 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 FunctionalIds.Default = FunctionalIds.New("Shared", "0", IdFormat.Numeric, 0);
 
                 Entities.New("BaseEntity")
-                       .AddProperty("Uid", typeof(string), false, IndexType.Unique)
+                       .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                        .Abstract(true)
                        .Virtual(true)
-                       .SetKey("Uid")
-                       .AddProperty("LastModifiedOn", typeof(DateTime))
-                       .SetRowVersionField("LastModifiedOn");
+                       .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
                 Entities.New("Person", Entities["BaseEntity"])
                        .AddProperty("Name", typeof(string))
@@ -732,9 +710,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     .SetOutProperty("Actors", PropertyType.Collection);
 
                 Entities.New("Genre", Entities["BaseEntity"])
-                    .AddProperty("Name", typeof(string), IndexType.Unique)
-                    .HasStaticData(true)
-                    .SetFullTextProperty("Name");
+                    .AddProperty("Name", typeof(string), IndexType.Unique).SetFullTextProperty()
+                    .HasStaticData(true);
 
                 Relations.New(Entities["Movie"], Entities["Genre"], "MOVIE_HAS", "MOVIE_HAS")
                     .SetInProperty("MovieGenre", PropertyType.Lookup)

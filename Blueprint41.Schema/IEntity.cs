@@ -54,18 +54,6 @@ namespace Blueprint41
         IReadOnlyList<Property> FullTextIndexProperties { get; }
 
         /// <summary>
-        /// Add a property to the full text index of this entity or relationship
-        /// </summary>
-        /// <param name="propertyName">The name of the property</param>
-        IEntity SetFullTextProperty(string propertyName);
-
-        /// <summary>
-        /// Remove a property from the full text index of this entity or relationship
-        /// </summary>
-        /// <param name="propertyName">The name of the property</param>
-        IEntity RemoveFullTextProperty(string propertyName);
-
-        /// <summary>
         /// Check whether this entity is a subclass of the given base type
         /// </summary>
         /// <param name="baseType">The base type to check</param>
@@ -150,18 +138,6 @@ namespace Blueprint41
         /// The base type of this entity
         /// </summary>
         IEntity? IEntity.Inherits => Inherits;
-
-        /// <summary>
-        /// Add a property to the full text index of this entity
-        /// </summary>
-        /// <param name="propertyName">The name of the property</param>
-        IEntity IEntity.SetFullTextProperty(string propertyName) => SetFullTextProperty(propertyName);
-
-        /// <summary>
-        /// Remove a property from the full text index of this entity
-        /// </summary>
-        /// <param name="propertyName">The name of the property</param>
-        IEntity IEntity.RemoveFullTextProperty(string propertyName) => RemoveFullTextProperty(propertyName);
 
         /// <summary>
         /// The properties of this entity that are part of the full text index
@@ -255,8 +231,6 @@ namespace Blueprint41
         /// </summary>
         IEntity? IEntity.Inherits => null;
 
-        IEntity IEntity.SetFullTextProperty(string propertyName) => SetFullTextProperty(propertyName);
-        IEntity IEntity.RemoveFullTextProperty(string propertyName) => RemoveFullTextProperty(propertyName);
         IReadOnlyList<Property> IEntity.FullTextIndexProperties => FullTextIndexProperties;
 
         #region Simplistic implementations for Relationship

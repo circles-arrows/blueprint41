@@ -30,7 +30,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 1)]
             public void Script_0_0_1()
             {
-                Entities["Movie"].SetKey("Uid");
+                Entities["Movie"].Properties["Uid"].SetKey();
             }
         }
 
@@ -58,14 +58,13 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                         .AddProperty("title", typeof(string), IndexType.Unique)
                         .AddProperty("tagline", typeof(string))
                         .AddProperty("released", typeof(int))
-                        .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                        .SetKey("Uid");
+                        .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
             }
 
             [Version(0, 0, 1)]
             public void Script_0_0_1()
             {
-                Entities["Movie"].SetKey("title");
+                Entities["Movie"].Properties["title"].SetKey();
             }
         }
 

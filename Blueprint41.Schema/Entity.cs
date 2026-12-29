@@ -139,33 +139,13 @@ namespace Blueprint41
 
         #endregion
 
-        /// <summary>
-        /// Add a property to be indexed for full text search
-        /// </summary>
-        /// <param name="propertyName">The property name</param>
-        public Entity SetFullTextProperty(string propertyName)
+        internal void AddFullTextIndexProperty(EntityProperty property)
         {
-            Parent.EnsureSchemaMigration();
-            EntityProperty? property = Search(propertyName);
-            if (property is null)
-                throw new NotSupportedException("Property does not exist.");
-
             fullTextIndexProperties.Add(property);
-            return this;
         }
-        /// <summary>
-        /// Remove a property from being indexed for full text search
-        /// </summary>
-        /// <param name="propertyName">The property name</param>
-        public Entity RemoveFullTextProperty(string propertyName)
+        internal void RemoveFullTextIndexProperty(EntityProperty property)
         {
-            Parent.EnsureSchemaMigration();
-            EntityProperty? property = Search(propertyName);
-            if (property is null)
-                throw new NotSupportedException("Property does not exist.");
-
             fullTextIndexProperties.Remove(property);
-            return this;
         }
 
         /// <summary>
@@ -174,7 +154,7 @@ namespace Blueprint41
         /// <param name="name">The property name</param>
         /// <param name="type">The property type</param>
         /// <param name="indexType">The index type</param>
-        public Entity AddProperty(string name, Type type, IndexType indexType = IndexType.None)
+        public EntityPropertyBuilder AddProperty(string name, Type type, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, indexType);
@@ -186,7 +166,7 @@ namespace Blueprint41
         /// <param name="enumeration">The possible enumeration values the property can hold</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type, defaults to 'None'</param>
-        public Entity AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None)
+        public EntityPropertyBuilder AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
             VerifyFromInheritedProperties(name);
@@ -198,7 +178,7 @@ namespace Blueprint41
             // StaticData
             DynamicEntityPropertyAdded(value);
 
-            return this;
+            return new EntityPropertyBuilder(value);
         }
         /// <summary>
         /// Add an enumeration property to the entity
@@ -207,7 +187,7 @@ namespace Blueprint41
         /// <param name="enumeration">The possible enumeration values the property can hold</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type, defaults to 'None'</param>
-        public Entity AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None)
+        public EntityPropertyBuilder AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
             VerifyFromInheritedProperties(name);
@@ -219,7 +199,7 @@ namespace Blueprint41
             // StaticData
             DynamicEntityPropertyAdded(value);
 
-            return this;
+            return new EntityPropertyBuilder(value);
         }
         /// <summary>
         /// Add a property to the entity
@@ -229,7 +209,7 @@ namespace Blueprint41
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type</param>
         /// <param name="storageConversion">An optional conversion that controls how this property's values are stored in the database. It overrides any model-wide conversion registered for the property type. Pass <c>null</c> to use the model-wide conversion, or the native representation if none is registered.</param>
-        public Entity AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public EntityPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             Parent.EnsureSchemaMigration();
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
@@ -247,7 +227,7 @@ namespace Blueprint41
             // StaticData
             DynamicEntityPropertyAdded(value);
 
-            return this;
+            return new EntityPropertyBuilder(value);
         }
 
         /// <summary>
@@ -418,66 +398,6 @@ namespace Blueprint41
 
             IsVirtual = isVirtual;
 
-            return this;
-        }
-
-        /// <summary>
-        /// Sets the key property for the entity
-        /// </summary>
-        /// <param name="property">The key property name</param>
-        public Entity SetKey(string property)
-        {
-            Parent.EnsureSchemaMigration();
-            IReadOnlyList<Property> properties = GetPropertiesOfBaseTypesAndSelf();
-            if (properties.Where(x => x.Name != property && x.IsKey).Count() > 0)
-                throw new NotSupportedException("Multiple key not allowed.");
-
-            if (Properties[property].IndexType != IndexType.Unique)
-                throw new NotSupportedException("You cannot make a non-unique field the key.");
-
-            Properties[property].IsKey = true;
-            return this;
-        }
-
-        /// <summary>
-        /// Sets the node type property for the entity
-        /// </summary>
-        /// <param name="property">The node type property name</param>
-        public Entity SetNodeType(string property)
-        {
-            Parent.EnsureSchemaMigration();
-            IReadOnlyList<Property> properties = GetPropertiesOfBaseTypesAndSelf();
-            if (properties.Where(x => x.Name != property && x.IsNodeType).Count() > 0)
-                throw new NotSupportedException("Multiple node type not allowed.");
-
-            Properties[property].IsNodeType = true;
-            return this;
-        }
-
-        /// <summary>
-        /// Sets the row version property for the entity
-        /// </summary>
-        /// <param name="property">The row version property name</param>
-        /// <param name="hideSetter">Whether to hide the setter</param>
-        public Entity SetRowVersionField(string property, bool hideSetter = true)
-        {
-            Parent.EnsureSchemaMigration();
-            IReadOnlyList<Property> properties = GetPropertiesOfBaseTypesAndSelf();
-            if (properties.Where(x => x.Name != property && x.IsRowVersion).Count() > 0)
-                throw new NotSupportedException("Multiple row version fields are not allowed.");
-
-            if (Properties[property].SystemReturnType != typeof(DateTime))
-                throw new NotSupportedException("You cannot make a non-datetime field the row version.");
-
-            if (Properties[property].ExplicitStorageConversion is not null)
-                throw new InvalidOperationException("A framework row-version property cannot have a property-specific storage conversion.");
-
-            Properties[property].IsRowVersion = true;
-            
-            if (Properties[property].Nullable)
-                Properties[property].Refactor.MakeMandatory(DateTime.MinValue);
-
-            Properties[property].HideSetter = hideSetter;
             return this;
         }
 

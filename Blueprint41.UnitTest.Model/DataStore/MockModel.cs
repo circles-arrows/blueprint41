@@ -41,12 +41,10 @@ namespace Blueprint41.UnitTest.DataStore
 #endif
 
             Entities.New("BaseEntity")
-                .AddProperty("Uid", typeof(string), false, IndexType.Unique)
-                .Abstract(true)
-                .Virtual(true)
-                .SetKey("Uid")
-                .AddProperty("LastModifiedOn", typeof(DateTime))
-                .SetRowVersionField("LastModifiedOn");
+                .Abstract()
+                .Virtual()
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                .AddProperty("LastModifiedOn", typeof(DateTime)).SetRowVersionField();
 
             Entities.New("Person", Entities["BaseEntity"])
                 .AddProperty("Name", typeof(string), false);
@@ -63,7 +61,7 @@ namespace Blueprint41.UnitTest.DataStore
                    .AddProperty("Title", typeof(string), false, IndexType.Unique);
 
             Entities.New("Document", Entities["BaseEntity"])
-                .Abstract(true)
+                .Abstract()
                 .AddProperty("Title", typeof(string), false);
 
             Entities.New("Picture", Entities["Document"]);
@@ -110,16 +108,17 @@ namespace Blueprint41.UnitTest.DataStore
             Entities.New("StaticLookup", Entities["BaseEntity"])
                 .AddProperty("Code", typeof(string), false, IndexType.Unique)
                 .AddProperty("Name", typeof(string), false, IndexType.Unique);
+
             Entities["StaticLookup"].Refactor.CreateNode(new { Uid = "key\\\"1", Code = "C001", Name = "A B" });
             Entities["StaticLookup"].Refactor.CreateNode(new { Uid = "2", Code = "C002", Name = "A-B" });
             Entities["StaticLookup"].Refactor.CreateNode(new { Uid = "3", Code = "line\n\\\"", Name = "Other" });
 
             // Collection, time dependent:   (Person)-[SUBSCRIBED_TO { StartDate, EndDate, MonthlyFee }]->(StreamingService)
             Relations.New(Entities["Person"], Entities["StreamingService"], "SUBSCRIBED_TO_STREAMING_SERVICE", "SUBSCRIBED_TO")
+                .AddTimeDependence()
                 .SetInProperty("StreamingServiceSubscriptions", PropertyType.Collection)
                 .SetOutProperty("Subscribers", PropertyType.Collection)
-                .AddProperty("MonthlyFee", typeof(decimal), false)
-                .AddTimeDependence();
+                .AddProperty("MonthlyFee", typeof(decimal), false);
 
             // Collection, time independent: (Person)-[WATCHED { Minutes }]->(Movie)
             Relations.New(Entities["Person"], Entities["Movie"], "WATCHED_MOVIE", "WATCHED")
@@ -128,8 +127,8 @@ namespace Blueprint41.UnitTest.DataStore
 
             // Lookup, time dependent:       (Person)-[PERSON_LIVES_IN { AddressLine1..3, ZipCode }]->(City)
             Relations.New(Entities["Person"], Entities["City"], "PERSON_LIVES_IN", "LIVES_IN")
-                .SetInProperty("City", PropertyType.Lookup)
                 .AddTimeDependence()
+                .SetInProperty("City", PropertyType.Lookup)
                 .AddProperty("AddressLine1", typeof(string))
                 .AddProperty("AddressLine2", typeof(string))
                 .AddProperty("AddressLine3", typeof(string));

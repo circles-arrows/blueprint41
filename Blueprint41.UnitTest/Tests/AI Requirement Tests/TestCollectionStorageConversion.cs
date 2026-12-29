@@ -81,7 +81,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void CustomWholeCollectionConversionCanBeRegisteredModelWideScript(DatastoreModel model)
         {
             ((IRefactorGlobal)model).RegisterStorageConversion(new LinesStorageConversion());
-            Property property = model.Entities.New("CollectionConversionModelWide").AddProperty("Lines", typeof(List<string>)).Properties["Lines"];
+            Property property = (EntityProperty)model.Entities.New("CollectionConversionModelWide").AddProperty("Lines", typeof(List<string>));
 
             var lines = new List<string> { "first", "second" };
             Assert.That(property.GetStoredType(), Is.EqualTo(typeof(string)));

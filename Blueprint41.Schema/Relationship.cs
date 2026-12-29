@@ -93,25 +93,13 @@ namespace Blueprint41
         public EntityPropertyCollection<RelationshipProperty, Relationship> Properties { get; private set; }
         private readonly PropertyCollection _properties;
 
-        public Relationship SetFullTextProperty(string propertyName)
+        internal void AddFullTextIndexProperty(RelationshipProperty property)
         {
-            Parent.EnsureSchemaMigration();
-            RelationshipProperty? property = Search(propertyName);
-            if (property is null)
-                throw new NotSupportedException("Property does not exist.");
-
             fullTextIndexProperties.Add(property);
-            return this;
         }
-        public Relationship RemoveFullTextProperty(string propertyName)
+        internal void RemoveFullTextIndexProperty(RelationshipProperty property)
         {
-            Parent.EnsureSchemaMigration();
-            RelationshipProperty? property = Search(propertyName);
-            if (property is null)
-                throw new NotSupportedException("Property does not exist.");
-
             fullTextIndexProperties.Remove(property);
-            return this;
         }
         public IReadOnlyList<RelationshipProperty> FullTextIndexProperties
         {
@@ -158,7 +146,7 @@ namespace Blueprint41
         /// <param name="name">The name of the property</param>
         /// <param name="type">The type of the property</param>
         /// <param name="nullable">Whether the property can be null</param>
-        public Relationship SetInProperty(string name, PropertyType type, bool nullable = true)
+        public RelationshipEndBuilder SetInProperty(string name, PropertyType type, bool nullable = true)
         {
             Parent.EnsureSchemaMigration();
 
@@ -183,7 +171,7 @@ namespace Blueprint41
             // StaticData
             InEntity.DynamicEntityPropertyAdded(InProperty);
 
-            return this;
+            return new RelationshipEndBuilder(InProperty);
         }
 
         /// <summary>
@@ -192,7 +180,7 @@ namespace Blueprint41
         /// <param name="name">The name of the property</param>
         /// <param name="type">The type of the property</param>
         /// <param name="nullable">Whether the property can be null</param>
-        public Relationship SetOutProperty(string name, PropertyType type, bool nullable = true)
+        public RelationshipEndBuilder SetOutProperty(string name, PropertyType type, bool nullable = true)
         {
             Parent.EnsureSchemaMigration();
 
@@ -217,7 +205,7 @@ namespace Blueprint41
             // StaticData
             OutEntity.DynamicEntityPropertyAdded(OutProperty);
 
-            return this;
+            return new RelationshipEndBuilder(OutProperty);
         }
 
         /// <summary>
@@ -226,12 +214,12 @@ namespace Blueprint41
         /// <param name="name">The name of the property</param>
         /// <param name="type">The type of the property</param>
         /// <returns></returns>
-        public Relationship AddProperty(string name, Type type)
+        public RelationshipPropertyBuilder AddProperty(string name, Type type)
         {
             Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, IndexType.None);
         }
-        public Relationship AddProperty(string name, Type type, StorageConversion storageConversion)
+        public RelationshipPropertyBuilder AddProperty(string name, Type type, StorageConversion storageConversion)
         {
             Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, IndexType.None, storageConversion);
@@ -246,7 +234,7 @@ namespace Blueprint41
         /// <param name="indexType">The type of the index</param>
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         /// <returns></returns>
-        public Relationship AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public RelationshipPropertyBuilder AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             Parent.EnsureSchemaMigration();
             VerifyPropertiesCanBeAdded();
@@ -258,7 +246,7 @@ namespace Blueprint41
             _properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
-            return this;
+            return new RelationshipPropertyBuilder(value);
         }
 
         /// <summary>
@@ -270,7 +258,7 @@ namespace Blueprint41
         /// <param name="indexType">The type of the index</param>
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         /// <returns></returns>
-        public Relationship AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public RelationshipPropertyBuilder AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             Parent.EnsureSchemaMigration();
             VerifyPropertiesCanBeAdded();
@@ -282,7 +270,7 @@ namespace Blueprint41
             _properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
-            return this;
+            return new RelationshipPropertyBuilder(value);
         }
 
         /// <summary>
@@ -293,7 +281,7 @@ namespace Blueprint41
         /// <param name="indexType">The type of the index</param>
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         /// <returns></returns>
-        public Relationship AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null)
+        public RelationshipPropertyBuilder AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null)
         {
             Parent.EnsureSchemaMigration();
             return AddProperty(name, type, true, indexType, storageConversion);
@@ -308,7 +296,7 @@ namespace Blueprint41
         /// <param name="indexType">The type of the index</param>
         /// <param name="storageConversion">The optional property-specific storage conversion</param>
         /// <returns></returns>
-        public Relationship AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public RelationshipPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
         {
             Parent.EnsureSchemaMigration();
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
@@ -321,7 +309,7 @@ namespace Blueprint41
             _properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 
-            return this;
+            return new RelationshipPropertyBuilder(value);
         }
         private void VerifyPropertiesCanBeAdded()
         {

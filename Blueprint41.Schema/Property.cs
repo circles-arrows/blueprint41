@@ -247,6 +247,16 @@ namespace Blueprint41
         internal bool HideSetter { get; set; }
         internal StorageConversion? ExplicitStorageConversion { get; private set; }
 
+        /// <summary>
+        /// Indexes this property for full text search
+        /// </summary>
+        public abstract void SetFullTextProperty();
+
+        /// <summary>
+        /// Removes this property from the full text search index
+        /// </summary>
+        public abstract void RemoveFullTextProperty();
+
         public Property? Reference { get; private set; }
 
         /// <summary>
@@ -875,7 +885,7 @@ namespace Blueprint41
             if (PropertyType == PropertyType.Attribute || Relationship is null)
             {
                 RemoveIndexesAndContraints();
-                Parent.RemoveFullTextProperty(Name);
+                RemoveFullTextProperty();
 
                 foreach (var entity in Parent.GetConcreteClasses())
                 {
@@ -1586,6 +1596,79 @@ namespace Blueprint41
         /// </summary>
         public IRefactorEntityProperty Refactor { get { return this; } }
 
+        #region Modeling Actions
+
+        /// <summary>
+        /// Makes this property the key of its entity
+        /// </summary>
+        public void SetKey()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            if (Parent.GetPropertiesOfBaseTypesAndSelf().Any(x => x.Name != Name && x.IsKey))
+                throw new NotSupportedException("Multiple key not allowed.");
+
+            if (IndexType != IndexType.Unique)
+                throw new NotSupportedException("You cannot make a non-unique field the key.");
+
+            IsKey = true;
+        }
+
+        /// <summary>
+        /// Makes this property the node type property of its entity
+        /// </summary>
+        public void SetNodeType()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            if (Parent.GetPropertiesOfBaseTypesAndSelf().Any(x => x.Name != Name && x.IsNodeType))
+                throw new NotSupportedException("Multiple node type not allowed.");
+
+            IsNodeType = true;
+        }
+
+        /// <summary>
+        /// Makes this property the row version property of its entity
+        /// </summary>
+        /// <param name="hideSetter">Whether to hide the setter</param>
+        public void SetRowVersionField(bool hideSetter = true)
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            if (Parent.GetPropertiesOfBaseTypesAndSelf().Any(x => x.Name != Name && x.IsRowVersion))
+                throw new NotSupportedException("Multiple row version fields are not allowed.");
+
+            if (SystemReturnType != typeof(DateTime))
+                throw new NotSupportedException("You cannot make a non-datetime field the row version.");
+
+            if (ExplicitStorageConversion is not null)
+                throw new InvalidOperationException("A framework row-version property cannot have a property-specific storage conversion.");
+
+            IsRowVersion = true;
+
+            if (Nullable)
+                Refactor.MakeMandatory(DateTime.MinValue);
+
+            HideSetter = hideSetter;
+        }
+
+        /// <summary>
+        /// Indexes this property for full text search
+        /// </summary>
+        public override void SetFullTextProperty()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            Parent.AddFullTextIndexProperty(this);
+        }
+
+        /// <summary>
+        /// Removes this property from the full text search index
+        /// </summary>
+        public override void RemoveFullTextProperty()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            Parent.RemoveFullTextIndexProperty(this);
+        }
+
+        #endregion
+
         #region Refactoring Entity Properties
 
         /// <summary>
@@ -1772,6 +1855,24 @@ namespace Blueprint41
         /// The refactor actions
         /// </summary>
         public IRefactorProperty Refactor { get { return this; } }
+
+        /// <summary>
+        /// Indexes this property for full text search
+        /// </summary>
+        public override void SetFullTextProperty()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            Parent.AddFullTextIndexProperty(this);
+        }
+
+        /// <summary>
+        /// Removes this property from the full text search index
+        /// </summary>
+        public override void RemoveFullTextProperty()
+        {
+            Parent.Parent.EnsureSchemaMigration();
+            Parent.RemoveFullTextIndexProperty(this);
+        }
 
         internal RelationshipProperty(Relationship parent, PropertyType storage, string name, Entity entityType, bool nullable, IndexType indexType)
             : base(parent, storage, name, entityType, nullable, indexType)

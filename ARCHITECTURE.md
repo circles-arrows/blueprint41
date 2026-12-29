@@ -109,6 +109,8 @@ Wrapper objects (`DriverSession`, `DriverTransaction`, `AsyncResultCursor`, `Rec
 
 **Mental model:** The model is an in-memory description of the graph schema. It is not hand-built; it is the result of executing all upgrade scripts (`[Version]` methods) in order, in memory. Each script mutates the model through a fluent API (`Entities.New(...)`, `.AddProperty(...)`, `Relations.New(...)`, `.SetInProperty(...)`, `Refactor.Rename(...)`, ...). After the last script the model represents the latest version, and it is the single source of truth for code generation, Cypher generation and schema enforcement.
 
+**Fluent property builders.** `Entity.AddProperty` returns an `EntityPropertyBuilder`, `Relationship.SetInProperty`/`SetOutProperty` return a `RelationshipEndBuilder` and `Relationship.AddProperty` returns a `RelationshipPropertyBuilder`. A builder wraps the property that was just declared. Its property modifiers (for example `.SetKey()`, `.SetNodeType()`, `.SetRowVersionField()`, `.SetFullTextProperty()`) apply to that property and return the builder. It also passes every modifier of its host (entity or relationship) through: host modifiers return the host, and `AddProperty`/`SetInProperty`/`SetOutProperty` return a builder for the new property. Builders convert implicitly to their host, and explicitly (by cast) to the wrapped property, for example `(EntityProperty)Entities["X"].AddProperty(...)`. The property conversion is explicit so that a chain assigned to a variable never silently yields the property instead of the host. Property modifiers are implemented on the property itself (`EntityProperty.SetKey()`, `Property.SetFullTextProperty()`, ...), not on the host with a property name, so a property declared earlier is modified through `Entities["X"].Properties["Y"].SetKey()`. New property modifiers belong on the builder, not as extra `AddProperty` parameters.
+
 There is one model instance per model type (`DatastoreModel<TSelf>.Model`, also in `DatastoreModel.RegisteredModels`).
 
 **Evolving the model.** Existing scripts are never changed. To change the model you add a new script that refactors it:
@@ -135,6 +137,9 @@ Key ideas:
 | `Entity`, `EntityCollection` | Entity definition and collection. |
 | `Relationship`, `RelationshipCollection`, `RelationshipType` | Relationship definition. |
 | `Property` (`EntityProperty`, `RelationshipProperty`), `PropertyCollection`, `PropertyType`, `IndexType` | Property definition. |
+| `EntityPropertyBuilder` | Fluent API for a value property (scalar, enumeration or value collection) declared with `Entity.AddProperty`; passes entity modifiers through. |
+| `RelationshipPropertyBuilder` | Fluent API for a value property declared with `Relationship.AddProperty`; it is stored on the relationship. Passes relationship modifiers through. |
+| `RelationshipEndBuilder` | Fluent API for a relationship end: the lookup or collection property that `Relationship.SetInProperty`/`SetOutProperty` adds to the in- or out-entity. Passes relationship modifiers through. |
 | `Interface`, `Enumeration`, `FunctionalId`, `SubModel` (+ collections) | Other model elements. |
 | `GDMS` | Target database technology (`Neo4j`, `Memgraph`). |
 | `Core\RuntimeRegistered<T>`, `Core\ISetRuntimeType`, `Core\EntityFlavor` | Per-flavor registration of generated runtime types. |
