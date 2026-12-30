@@ -15,6 +15,8 @@ namespace Blueprint41.UnitTest.DataStore
         {
             return ConnectForUnitTest(uri, authToken, database, advancedConfig);
         }
+
+        protected override StorageOptions InitialStorageConversions() => new StorageOptions();
     }
 
 
@@ -30,6 +32,8 @@ namespace Blueprint41.UnitTest.DataStore
         {
 
         }
+
+        protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
         [Version(0, 0, 0)]
         public void Script_0_0_0()

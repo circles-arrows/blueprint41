@@ -834,8 +834,8 @@ namespace Blueprint41.Persistence
         {
             WithStatementRunner(delegate (IStatementRunner runner)
             {
-                // write version nr
-                string create = "MERGE (n:RefactorVersion) ON CREATE SET n = $node ON MATCH SET n = $node";
+                // write version nr; other properties on the version node (such as the initial storage conversions) are kept
+                string create = "MERGE (n:RefactorVersion) SET n += $node";
 
                 Dictionary<string, object> node = new Dictionary<string, object>
                 {

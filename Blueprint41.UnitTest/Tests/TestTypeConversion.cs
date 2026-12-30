@@ -75,7 +75,7 @@ namespace Blueprint41.UnitTest.Tests
 
             var date = new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
             var amount = new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
-            var guid = new Blueprint41.TypeConversion.GuidToStringStorageConversion();
+            var guid = new Blueprint41.TypeConversion.GuidToBracedStringStorageConversion();
 
             Assert.That(date.FromStorage(date.ToStorage(epoch)), Is.EqualTo(epoch));
             Assert.That(amount.FromStorage(amount.ToStorage(1.25m)), Is.EqualTo(1.25m));

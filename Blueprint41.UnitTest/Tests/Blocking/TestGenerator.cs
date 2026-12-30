@@ -23,6 +23,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
             }
 
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions();
+
             [Version(0, 0, 0)]
             public void Script_0_0_0()
             {
@@ -43,6 +45,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
 
             protected override void SubscribeEventHandlers() { }
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions();
 
             [Version(0, 0, 0)]
             public void Script_0_0_0()

@@ -116,7 +116,7 @@ Test references below are relative to `Blueprint41.UnitTest\Tests`. Live tests u
 - [ ] **Test custom storage conversions through functional-ID generation, generated and dynamic keys, identity-map lookup, query parameters/results, and conversion registration, replacement and removal with schema reconciliation.**
   **Functional value:** converted keys and values are verified across more persistence, query and representation-change paths.  
 
-- [ ] **Write the v1 migration recipe using `Refactor.UseV1Conversions()` in the first script and add live Neo4j and Memgraph tests against data using the v1 representations.**
+- [ ] **Write the v1 migration recipe using `InitialStorageConversions() => StorageOptions.UseV1Conversions()` and add live Neo4j and Memgraph tests against data using the v1 representations.**
   **Functional value:** existing v1 databases can migrate without silently changing their established stored representations; this is separate from compatibility with unreleased version 2 recovery metadata.  
 
 - [ ] **Run the broader blocking/async, framework and provider test matrix and add coverage for remaining schema and recovery cases.**

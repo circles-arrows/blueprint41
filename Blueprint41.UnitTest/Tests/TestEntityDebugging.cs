@@ -26,6 +26,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
             protected override void SubscribeEventHandlers() { }
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions();
 
             public string? BeforeChange;
             public string? AfterChange;
@@ -33,7 +34,7 @@ namespace Blueprint41.UnitTest.Tests
             [Version(0, 0, 0)]
             public void CreateModel()
             {
-                Refactor.RegisterStorageConversion(new GuidToStringStorageConversion());
+                Refactor.RegisterStorageConversion(new GuidToBracedStringStorageConversion());
                 Refactor.RegisterStorageConversion(new DecimalToLongStorageConversion());
                 Entity parent = Entities.New("DisplayBase")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()

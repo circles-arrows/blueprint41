@@ -224,6 +224,10 @@ namespace Blueprint41
                 List<UpgradeScript> scripts = GetUpgradeScripts(unitTestScript);
                 didUpgradeDataStore = upgradeDatastore;
 
+                StorageOptions storageOptions = InitialStorageConversions();
+                string storageSignature = storageOptions.GetSignature();
+                PersistenceProvider.SetInitialStorageConversions(storageOptions.GetConversions());
+
                 lock (RegisteredModels)
                 {
                     if (!RegisteredModels.Any(item => item.GetType() == GetType()))
@@ -235,7 +239,10 @@ namespace Blueprint41
                 {
                     upgradeLock?.Acquire();
                     if (upgradeLock is not null)
+                    {
                         Parser.InitializeVersion();
+                        Parser.VerifyInitialStorageConversions(storageSignature);
+                    }
                     Execute(upgradeDatastore, unitTestScript, item => true, true, scripts);
                     upgradeLock?.Complete();
                     executed = true;
@@ -543,6 +550,13 @@ namespace Blueprint41
         /// </summary>
         protected abstract void SubscribeEventHandlers();
 
+        /// <summary>
+        /// The storage representations this model starts with, for example <c>StorageOptions.UseV1Conversions()</c> for a database created with Blueprint41 version 1.
+        /// <para>They are applied before the first upgrade script runs, recorded in the database on the first upgrade and checked on every later upgrade.
+        /// Do not change the result once the database has been upgraded; change representations with <c>Refactor.RegisterStorageConversion</c> in an upgrade script instead.</para>
+        /// </summary>
+        protected abstract StorageOptions InitialStorageConversions();
+
         [DebuggerDisplay("UpgradeScript: {Major}.{Minor}.{Patch} ({Name})")]
         internal class UpgradeScript : IComparable<UpgradeScript>
         {
@@ -637,17 +651,6 @@ namespace Blueprint41
                 throw new ArgumentNullException(nameof(modelType));
 
             PersistenceProvider.RemoveStorageConversion(modelType);
-        }
-
-        void IRefactorGlobal.UseV1Conversions()
-        {
-            EnsureSchemaMigration(allowBatchedOperation: true);
-            if (!IsRunningUpgradeScript)
-                throw new InvalidOperationException("Storage conversions can only be registered inside an upgrade script.");
-
-            Refactor.RegisterStorageConversion(new TypeConversion.DateTimeToLongStorageConversion());
-            Refactor.RegisterStorageConversion(new TypeConversion.DecimalToLongStorageConversion());
-            Refactor.RegisterStorageConversion(new TypeConversion.GuidToStringStorageConversion());
         }
 
         /// <summary>

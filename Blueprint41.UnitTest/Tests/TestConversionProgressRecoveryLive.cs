@@ -13,6 +13,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
             protected override void SubscribeEventHandlers() { }
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions();
             public static LiveModel ConnectForTest() => ConnectForUnitTest(new Uri(DatabaseConnectionSettings.URI),
                 AuthToken.Basic(DatabaseConnectionSettings.USER_NAME, DatabaseConnectionSettings.PASSWORD), DatabaseConnectionSettings.DATA_BASE);
         }

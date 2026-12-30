@@ -110,6 +110,34 @@ namespace Blueprint41.Refactoring
             }
         }
 
+        /// <summary>
+        /// Records the model's initial storage conversions on the RefactorVersion node, or checks them against the recorded ones once a script has completed.
+        /// Databases without a recorded value (new or created with Blueprint41 version 1) adopt the model's options.
+        /// </summary>
+        internal void VerifyInitialStorageConversions(string signature)
+        {
+            using (IStatementRunner runner = Model.PersistenceProvider.NewSession(ReadWriteMode.ReadWrite))
+            {
+                var records = runner.Run("MATCH (version:RefactorVersion) RETURN version.InitialStorageConversions AS Stored, version.Major IS NOT NULL AS HasRun").ToList();
+                if (records.Count != 1)
+                    throw new InvalidOperationException("The database must contain exactly one RefactorVersion node.");
+
+                string? stored = records[0]["Stored"] as string;
+                bool hasRun = records[0]["HasRun"].As<bool>();
+                if (stored is not null && hasRun)
+                {
+                    string? difference = StorageOptions.GetSignatureDifference(stored, signature);
+                    if (difference is not null)
+                        throw new InvalidOperationException($"The initial storage conversions of model '{Model.GetType().Name}' differ from the ones recorded in the database ({difference}). " +
+                            "Restore the original InitialStorageConversions() result and change storage representations with Refactor.RegisterStorageConversion in an upgrade script.");
+                    return;
+                }
+
+                if (stored != signature)
+                    runner.Run("MATCH (version:RefactorVersion) SET version.InitialStorageConversions = $value", new Dictionary<string, object?> { { "value", signature } }).Consume();
+            }
+        }
+
         public bool HasScript(DatastoreModel.UpgradeScript script)
         {
             return WithStatementRunner(delegate (IStatementRunner runner)

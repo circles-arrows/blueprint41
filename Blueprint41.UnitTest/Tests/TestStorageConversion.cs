@@ -48,10 +48,15 @@ namespace Blueprint41.UnitTest.Tests
             public override DateTime FromStorage(string value) => DateTime.Parse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind);
         }
 
+        private sealed class UnconvertedMockModel : MockModel
+        {
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions();
+        }
+
         private static void ExecuteModel(Action<DatastoreModel> script, MockModel? model = null)
         {
             _ = MockModel.Model;
-            ((IDatastoreUnitTesting)(model ?? new MockModel())).Execute(false, script.Method);
+            ((IDatastoreUnitTesting)(model ?? new UnconvertedMockModel())).Execute(false, script.Method);
         }
 
         private static void WithMockTransaction(DatastoreModel model, Action action)
@@ -74,19 +79,25 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public void BuiltInStorageConversionsAreOptInAndUseV1Helper() => ExecuteModel(BuiltInStorageConversionsAreOptInAndUseV1HelperScript);
+        public void BuiltInStorageConversionsAreSelectedByInitialStorageConversions()
+        {
+            ExecuteModel(BuiltInStorageConversionsAreNotSupportedWithoutInitialStorageConversionsScript);
+            ExecuteModel(BuiltInStorageConversionsUseV1RepresentationsScript, new MockModel());
+        }
 
-        private static void BuiltInStorageConversionsAreOptInAndUseV1HelperScript(DatastoreModel model)
+        private static void BuiltInStorageConversionsAreNotSupportedWithoutInitialStorageConversionsScript(DatastoreModel model)
+        {
+            var provider = model.PersistenceProvider;
+            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)));
+            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(12.5m));
+            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b")));
+        }
+
+        private static void BuiltInStorageConversionsUseV1RepresentationsScript(DatastoreModel model)
         {
             var provider = model.PersistenceProvider;
             DateTime date = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
             Guid guid = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
-
-            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(date));
-            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(12.5m));
-            Assert.Throws<NotSupportedException>(() => provider.ConvertToStoredType(guid));
-
-            ((IRefactorGlobal)model).UseV1Conversions();
 
             Assert.That(provider.ConvertToStoredType(date), Is.EqualTo(1577934245000L));
             Assert.That(provider.ConvertFromStoredType<DateTime>(1577934245000L), Is.EqualTo(date));
@@ -184,7 +195,7 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void GuidConverterPreservesBraceFormattedRepresentation()
         {
-            var converter = new GuidToStringStorageConversion();
+            var converter = new GuidToBracedStringStorageConversion();
             Guid guid = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
             string stored = "{c5d601e0-8312-4aa3-9c44-c804720a950b}";
 
@@ -198,7 +209,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void PairedConversionsAreProviderScopedAndHandleNullableCollectionsScript(DatastoreModel model)
         {
             PersistenceProvider first = model.PersistenceProvider;
-            PersistenceProvider second = new MockModel().PersistenceProvider;
+            PersistenceProvider second = new UnconvertedMockModel().PersistenceProvider;
             foreach (PersistenceProvider provider in new[] { first, second })
             {
                 var toCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
@@ -239,7 +250,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             var provider = model.PersistenceProvider;
             typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(provider, new object[] { new GuidToStringStorageConversion() });
+                .Invoke(provider, new object[] { new GuidToBracedStringStorageConversion() });
             var to = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertToStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(provider)!;
             var from = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
@@ -270,7 +281,7 @@ namespace Blueprint41.UnitTest.Tests
             ((IRefactorGlobal)model).RegisterStorageConversion(new UriToStringStorageConversion());
             ((IRefactorGlobal)model).RegisterStorageConversion(new PrefixStringStorageConversion());
             PersistenceProvider provider = model.PersistenceProvider;
-            PersistenceProvider other = new MockModel().PersistenceProvider;
+            PersistenceProvider other = new UnconvertedMockModel().PersistenceProvider;
             var uri = new Uri("https://example.test/path");
 
             Assert.That(provider.GetStoredType(typeof(Uri)), Is.EqualTo(typeof(string)));
@@ -310,7 +321,7 @@ namespace Blueprint41.UnitTest.Tests
             PersistenceException failure = Assert.Throws<PersistenceException>(() => model.PersistenceProvider.ConvertToStoredType(relationship.Properties["StartDate"], value))!;
             Assert.That(failure.InnerException, Is.TypeOf<NotSupportedException>());
             MethodInfo register = typeof(PersistenceProvider).GetMethod("RegisterStorageConversion", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToStringStorageConversion() }));
+            Assert.DoesNotThrow(() => register.Invoke(model.PersistenceProvider, new object[] { new GuidToBracedStringStorageConversion() }));
             Assert.That(model.PersistenceProvider.GetStoredType(relationship.Properties["StartDate"]), Is.EqualTo(typeof(string)));
         }
 
@@ -319,7 +330,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void ListElementsUseTheOwningProvidersScalarMappingScript(DatastoreModel model)
         {
-            PersistenceProvider first = new MockModel().PersistenceProvider;
+            PersistenceProvider first = new UnconvertedMockModel().PersistenceProvider;
             PersistenceProvider second = model.PersistenceProvider;
             var toCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertToStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
@@ -346,7 +357,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void DictionaryKeysUseTheOwningProvidersScalarMappingScript(DatastoreModel model)
         {
-            PersistenceProvider first = new MockModel().PersistenceProvider;
+            PersistenceProvider first = new UnconvertedMockModel().PersistenceProvider;
             PersistenceProvider second = model.PersistenceProvider;
             var toCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertToStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
@@ -354,7 +365,7 @@ namespace Blueprint41.UnitTest.Tests
                 .GetProperty("ConvertFromStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
             toCache[typeof(Guid)] = null;
             fromCache[typeof(Guid)] = null;
-            RegisterStorageConversion(second, new GuidToStringStorageConversion());
+            RegisterStorageConversion(second, new GuidToBracedStringStorageConversion());
             Guid key = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b");
             var values = new Dictionary<Guid, int> { [key] = 42 };
 
@@ -371,7 +382,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void DictionaryEntriesUseTheOwningProvidersScalarMappingScript(DatastoreModel model)
         {
-            PersistenceProvider first = new MockModel().PersistenceProvider;
+            PersistenceProvider first = new UnconvertedMockModel().PersistenceProvider;
             PersistenceProvider second = model.PersistenceProvider;
             var toCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertToStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(first)!;
@@ -403,7 +414,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void DictionaryStorageRemainsCompatibleWithDirectionalConvertersScript(DatastoreModel model)
         {
             PersistenceProvider provider = model.PersistenceProvider;
-            RegisterStorageConversion(provider, new GuidToStringStorageConversion());
+            RegisterStorageConversion(provider, new GuidToBracedStringStorageConversion());
             RegisterStorageConversion(provider, new DateTimeToLongStorageConversion());
             RegisterStorageConversion(provider, new DecimalToLongStorageConversion());
             Check(new Dictionary<bool, float?> { [true] = 1.5f, [false] = null });
@@ -515,7 +526,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void TypedQueryResultsUseTheirModelsProviderScript(DatastoreModel model)
         {
             var firstModel = model;
-            var secondModel = new MockModel();
+            var secondModel = new UnconvertedMockModel();
             var firstCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
                 .GetProperty("ConvertFromStoredTypeCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(firstModel.PersistenceProvider)!;
             var secondCache = (Dictionary<Type, Conversion?>)typeof(PersistenceProvider)
@@ -663,7 +674,7 @@ namespace Blueprint41.UnitTest.Tests
         public void PropertyRefactorStorageConversionSupportsNewAndExistingProperties()
         {
             ExecuteModel(PropertyRefactorStorageConversionSupportsNewAndExistingPropertiesScript);
-            var model = new MockModel();
+            var model = new UnconvertedMockModel();
             var invalid = Assert.Throws<InvalidOperationException>(() => ExecuteModel(RejectMismatchedPropertyConversionScript, model));
             Assert.That(invalid!.InnerException, Is.TypeOf<ArgumentException>());
             Assert.That(model.PersistenceProvider.ConvertToStoredType(model.Entities["ScriptAdded"].Properties["Secret"], "other"), Is.EqualTo("stored:other"));
@@ -719,7 +730,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void RejectUnsupportedStorageRemovalScript(DatastoreModel model)
         {
-            ((IRefactorGlobal)model).RegisterStorageConversion(new GuidToStringStorageConversion());
+            ((IRefactorGlobal)model).RegisterStorageConversion(new GuidToBracedStringStorageConversion());
             ((IRefactorGlobal)model).RemoveStorageConversion(typeof(Guid));
         }
 
@@ -728,7 +739,7 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void CustomModelWideConversionsCanBeRegisteredInUpgradeScriptsScript(DatastoreModel model)
         {
-            var other = new MockModel();
+            var other = new UnconvertedMockModel();
             Uri address = new Uri("https://example.test/profile");
             ((IRefactorGlobal)model).RegisterStorageConversion(new UriToStringStorageConversion());
             Property property = (EntityProperty)model.Entities.New("Converted").AddProperty("Address", typeof(Uri));
@@ -749,13 +760,13 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void UpgradeScriptRegistrationEnforcesOrderingAndModelIsolation()
         {
-            var model = new MockModel();
+            var model = new UnconvertedMockModel();
             IRefactorGlobal refactor = (IRefactorGlobal)model;
-            Assert.Throws<InvalidOperationException>(() => refactor.RegisterStorageConversion(new GuidToStringStorageConversion()));
+            Assert.Throws<InvalidOperationException>(() => refactor.RegisterStorageConversion(new GuidToBracedStringStorageConversion()));
             ExecuteModel(UpgradeScriptRegistrationEnforcesOrderingAndModelIsolationScript, model);
             ExecuteModel(RegisterConversionForExistingPropertyScript);
 
-            var dataMigrationModel = new MockModel();
+            var dataMigrationModel = new UnconvertedMockModel();
             InvalidOperationException dataMigration = Assert.Throws<InvalidOperationException>(() => RunScript(dataMigrationModel, () =>
             {
                 typeof(DatastoreModel).GetField("datamigration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dataMigrationModel, true);
@@ -767,20 +778,20 @@ namespace Blueprint41.UnitTest.Tests
 
         private static void UpgradeScriptRegistrationEnforcesOrderingAndModelIsolationScript(DatastoreModel model)
         {
-            var other = new MockModel();
+            var other = new UnconvertedMockModel();
             IRefactorGlobal refactor = (IRefactorGlobal)model;
-            refactor.RegisterStorageConversion(new GuidToStringStorageConversion());
+            refactor.RegisterStorageConversion(new GuidToBracedStringStorageConversion());
             Assert.That(model.PersistenceProvider.ConvertToStoredType(Guid.Empty), Is.EqualTo(Guid.Empty.ToString("B")));
             var conversions = (Dictionary<Type, StorageConversion>)typeof(PersistenceProvider)
                 .GetField("storageConversions", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(other.PersistenceProvider)!;
             Assert.That(conversions, Does.Not.ContainKey(typeof(Guid)));
-            Assert.DoesNotThrow(() => refactor.RegisterStorageConversion(new GuidToStringStorageConversion()));
+            Assert.DoesNotThrow(() => refactor.RegisterStorageConversion(new GuidToBracedStringStorageConversion()));
         }
 
         private static void RegisterConversionForExistingPropertyScript(DatastoreModel model)
         {
             Property existing = (EntityProperty)model.Entities.New("Existing").AddProperty("Value", typeof(Guid));
-            Assert.DoesNotThrow(() => ((IRefactorGlobal)model).RegisterStorageConversion(new GuidToStringStorageConversion()));
+            Assert.DoesNotThrow(() => ((IRefactorGlobal)model).RegisterStorageConversion(new GuidToBracedStringStorageConversion()));
             Assert.That(model.PersistenceProvider.GetStoredType(existing), Is.EqualTo(typeof(string)));
 
             Property earlier = model.Entities["Person"].Properties["Name"];
@@ -812,7 +823,7 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void SameTypeCustomConversionAppliesToQueryParametersAndStoredValues()
         {
-            var model = new MockModel();
+            var model = new UnconvertedMockModel();
             ExecuteModel(RegisterSameTypeConversionScript, model);
             Property nameProperty = model.Entities["Person"].Properties["Name"];
 

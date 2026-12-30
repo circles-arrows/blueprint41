@@ -9,7 +9,7 @@ namespace Blueprint41.Refactoring
     {
         /// <summary>
         /// Register or replace a paired storage conversion in an upgrade script, migrating matching properties.
-        /// Built-in DateTime, decimal and Guid storage conversions require explicit registration.
+        /// The initial DateTime, decimal and Guid representations are selected by <c>DatastoreModel.InitialStorageConversions()</c>.
         /// </summary>
         void RegisterStorageConversion(StorageConversion conversion);
 
@@ -18,11 +18,6 @@ namespace Blueprint41.Refactoring
         /// </summary>
         /// <param name="modelType">The CLR model type whose conversion is removed</param>
         void RemoveStorageConversion(Type modelType);
-
-        /// <summary>
-        /// Register the version 1 compatible built-in storage conversions for DateTime, decimal and Guid.
-        /// </summary>
-        void UseV1Conversions();
 
         /// <summary>
         /// (Re-)Create FunctionalId definitions in the database and set the initial seed to the max value found in the database.

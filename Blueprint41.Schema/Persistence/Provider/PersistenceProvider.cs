@@ -409,13 +409,23 @@ After:
 
         #region Conversion
 
+        /// <summary>
+        /// Installs the conversions selected by <see cref="DatastoreModel.InitialStorageConversions"/> before any upgrade script runs.
+        /// No properties exist yet, so nothing is migrated or reindexed.
+        /// </summary>
+        internal void SetInitialStorageConversions(IEnumerable<StorageConversion> conversions)
+        {
+            foreach (StorageConversion conversion in conversions)
+            {
+                ValidateStorageConversion(conversion, nameof(conversions));
+                storageConversions[conversion.ModelType] = conversion;
+            }
+        }
+
         internal void RegisterStorageConversion(StorageConversion conversion)
         {
             ValidateStorageConversion(conversion, nameof(conversion));
-            StorageConversion? oldConversion;
-            storageConversions.TryGetValue(conversion.ModelType, out oldConversion);
-            if (oldConversion is null)
-                oldConversion = GetImplicitBuiltInStorageConversion(conversion.ModelType);
+            storageConversions.TryGetValue(conversion.ModelType, out StorageConversion? oldConversion);
 
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
                 .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
@@ -430,18 +440,6 @@ After:
             storageConversions[conversion.ModelType] = conversion;
             foreach (Property property in properties.Where(property => property.IsKey && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)))
                 property.ReindexTransactionKey();
-        }
-
-        private static StorageConversion? GetImplicitBuiltInStorageConversion(Type modelType)
-        {
-            modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
-            if (modelType == typeof(DateTime))
-                return new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
-            if (modelType == typeof(decimal))
-                return new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
-            if (modelType == typeof(Guid))
-                return new Blueprint41.TypeConversion.GuidToStringStorageConversion();
-            return null;
         }
 
         private static bool ContainsBuiltInStorageType(Type type)
