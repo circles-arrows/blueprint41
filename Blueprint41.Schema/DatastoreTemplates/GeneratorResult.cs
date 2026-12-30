@@ -20,12 +20,15 @@ namespace Blueprint41.DatastoreTemplates
         public GeneratorResultItems NodeResult { get; set; }
 
         public IReadOnlyList<string> Logs => _logs;
-        public void Log(string text, params object[] arguments)
+        public void Log(GeneratorBase template, string text, params object[] arguments)
         {
+            string name = template.GetType().Name.Replace("_", "");
+            string fullText = template.Flavor is null ? $"{text}, in template {name}." : $"{text}, in template {template.Flavor.Value}.{name}.";
+
             if (arguments is null || arguments.Length == 0)
-                _logs.Add(text);
+                _logs.Add(fullText);
             else
-                _logs.Add(string.Format(text, arguments));
+                _logs.Add(string.Format(fullText, arguments));
         }
         private List<string> _logs = new List<string>();
     }

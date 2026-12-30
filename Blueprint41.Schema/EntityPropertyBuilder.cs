@@ -71,6 +71,19 @@ namespace Blueprint41
             return this;
         }
 
+        /// <summary>
+        /// Sets the conversion that controls how the values of the added property are stored in the database.
+        /// It overrides any model-wide conversion registered for the property type. Without it, the model-wide conversion is used,
+        /// or the native representation if none is registered. To change the conversion of a property added in an earlier upgrade script,
+        /// use <see cref="IRefactorProperty.RegisterStorageConversion(StorageConversion)"/>, which also migrates the stored values.
+        /// </summary>
+        /// <param name="conversion">The property-specific storage conversion</param>
+        public EntityPropertyBuilder WithStorageConversion(StorageConversion conversion)
+        {
+            property.SetStorageConversion(conversion);
+            return this;
+        }
+
         #endregion
 
         #region Entity Modifiers
@@ -108,8 +121,7 @@ namespace Blueprint41
         /// <param name="type">The property type</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type</param>
-        /// <param name="storageConversion">An optional conversion that controls how this property's values are stored in the database. It overrides any model-wide conversion registered for the property type. Pass <c>null</c> to use the model-wide conversion, or the native representation if none is registered.</param>
-        public EntityPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null) => Entity.AddProperty(name, type, nullable, indexType, storageConversion);
+        public EntityPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None) => Entity.AddProperty(name, type, nullable, indexType);
 
         /// <summary>
         /// Add a Dictionary&lt;sting, object&gt; to the entity to support dynamic properties that are not part of the schema

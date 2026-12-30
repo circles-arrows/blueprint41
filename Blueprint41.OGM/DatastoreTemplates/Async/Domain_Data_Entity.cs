@@ -2419,9 +2419,10 @@ if (!DALModel.IsAbstract)
 
             if (arrow is null)
             {
-                Log("Mapping for property {0}, type {1} is not supported for Neo4j",
+                Log("Mapping for property {0}, type {1} is not supported for {2}",
                     issue.PropertyName,
-                    issue.ReturnType.ToCSharp());
+                    issue.ReturnType.ToCSharp(),
+                    Datastore?.DatastoreTechnology.ToString() ?? "the datastore");
             }
             else
             {
@@ -2438,7 +2439,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            }\r\n\r\n            #endregion\r\n\r\n");
             
-            #line 655 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 656 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -2450,14 +2451,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            #region Members for interface I");
             
-            #line 661 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 662 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("\r\n\r\n");
             
-            #line 663 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 664 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (Property attr in inherited.Properties)
         {
@@ -2469,21 +2470,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            public ");
             
-            #line 669 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.InnerReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 669 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get; private set; }\r\n");
             
-            #line 670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 671 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else
@@ -2494,21 +2495,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            public ");
             
-            #line 675 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 676 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.InnerReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 675 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 676 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get; set; }\r\n");
             
-            #line 676 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 677 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
         }
@@ -2518,7 +2519,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n            #endregion\r\n");
             
-            #line 682 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 683 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -2527,7 +2528,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        }\r\n\r\n        #endregion\r\n\r\n        #region Outer Data\r\n\r\n");
             
-            #line 691 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 692 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (Entity inherited in DALModel.GetBaseTypesAndSelf())
     {
@@ -2537,14 +2538,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #region Members for interface I");
             
-            #line 695 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 696 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("\r\n\r\n");
             
-            #line 697 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 698 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (Property attr in inherited.Properties)
         {
@@ -2558,28 +2559,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public ");
             
-            #line 705 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 706 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 705 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 706 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { return InnerData.");
             
-            #line 705 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 706 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("; } }\r\n");
             
-            #line 706 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 707 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
                 else
@@ -2590,42 +2591,42 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public ");
             
-            #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 712 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 712 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { return InnerData.");
             
-            #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 712 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("; } set { KeySet(Members.");
             
-            #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 712 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", value, normalized => InnerData.");
             
-            #line 711 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 712 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" = normalized); } }\r\n");
             
-            #line 712 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 713 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
             }
@@ -2638,42 +2639,42 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public ");
             
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { LazyGet(); return InnerData.");
             
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("; } set { var normalized = value; if (LazySet(Members.");
             
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", InnerData.");
             
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", ref normalized)) InnerData.");
             
-            #line 719 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -2681,21 +2682,21 @@ if (!DALModel.IsAbstract)
             this.Write(" = normalized; } }\r\n        protected override DateTime GetRowVersion() { return " +
                     "");
             
-            #line 720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 721 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("; }\r\n        protected override void SetRowVersion(DateTime? value) { ");
             
-            #line 721 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 722 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" = value ?? DateTime.MinValue; }\r\n");
             
-            #line 722 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 723 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (attr.PropertyType == PropertyType.Collection || attr.IsNodeType)
@@ -2706,28 +2707,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public Task<");
             
-            #line 727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 728 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write("> ");
             
-            #line 727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 728 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async() { return InnerData.");
             
-            #line 727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 728 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(); }\r\n");
             
-            #line 728 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 729 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 if (attr.EntityReturnType is not null && attr.EntityReturnType.IsAbstract)
                 {
@@ -2740,49 +2741,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public async Task<");
             
-            #line 735 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concreteOuterType));
             
             #line default
             #line hidden
             this.Write("> ");
             
-            #line 735 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("_");
             
-            #line 735 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.Name));
             
             #line default
             #line hidden
             this.Write("Async() { return (await InnerData.");
             
-            #line 735 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync()).Where(item => item is ");
             
-            #line 735 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.ClassName));
             
             #line default
             #line hidden
             this.Write(").Cast<");
             
-            #line 735 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.ClassName));
             
             #line default
             #line hidden
             this.Write(">(); }\r\n");
             
-            #line 736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 737 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -2794,49 +2795,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        private void Clear");
             
-            #line 742 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 743 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("(DateTime? moment)\r\n        {\r\n            ((ILookupHelperAsync<");
             
-            #line 744 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 745 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.EntityReturnType.ClassName));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 744 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 745 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").ClearLookup(moment);\r\n        }\r\n        private Task Clear");
             
-            #line 746 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 747 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async(DateTime? moment)\r\n        {\r\n            return ((ILookupHelperAsync<");
             
-            #line 748 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 749 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.EntityReturnType.ClassName));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 748 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 749 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").ClearLookupAsync(moment);\r\n        }\r\n");
             
-            #line 750 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 751 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
             }
@@ -2850,21 +2851,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public Task<");
             
-            #line 758 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 759 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 758 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 759 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async()\r\n        {\r\n            return Get");
             
-            #line 760 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 761 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -2872,28 +2873,28 @@ if (!DALModel.IsAbstract)
             this.Write("Async(TransactionBase.Current?.TransactionDate ?? DateTime.UtcNow);\r\n        }\r\n " +
                     "       public Task<");
             
-            #line 762 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 763 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 762 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 763 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async(DateTime moment)\r\n        {\r\n            return ((ILookupHelperAsync<");
             
-            #line 764 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 765 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 764 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 765 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -2901,14 +2902,14 @@ if (!DALModel.IsAbstract)
             this.Write(").GetItemAsync(moment);\r\n        }\r\n        public Task<IEnumerable<CollectionIte" +
                     "m<");
             
-            #line 766 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 767 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(">>> Get");
             
-            #line 766 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 767 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToPlural()));
             
             #line default
@@ -2916,21 +2917,21 @@ if (!DALModel.IsAbstract)
             this.Write("Async(DateTime? from, DateTime? till)\r\n        {\r\n            return ((ILookupHel" +
                     "perAsync<");
             
-            #line 768 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 769 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 768 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 769 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").GetItemsAsync(from, till);\r\n        }\r\n");
             
-            #line 770 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 771 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
                 else
@@ -2941,35 +2942,35 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public Task<");
             
-            #line 775 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 776 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 775 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 776 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async()\r\n        {\r\n            return ((ILookupHelperAsync<");
             
-            #line 777 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 778 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 777 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 778 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").GetItemAsync(null);\r\n        }\r\n");
             
-            #line 779 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 780 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
 
@@ -2981,49 +2982,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        private void Clear");
             
-            #line 785 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 786 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("(DateTime? moment)\r\n        {\r\n            ((ILookupHelperAsync<");
             
-            #line 787 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 788 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 787 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 788 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").ClearLookup(moment);\r\n        }\r\n        private Task Clear");
             
-            #line 789 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 790 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async(DateTime? moment)\r\n        {\r\n            return ((ILookupHelperAsync<");
             
-            #line 791 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 792 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 791 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 792 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").ClearLookupAsync(moment);\r\n        }\r\n");
             
-            #line 793 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 794 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
             }
@@ -3039,63 +3040,63 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public ");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { LazyGet(); return Parse<");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
             
             #line default
             #line hidden
             this.Write(".");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Enum>(InnerData.");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("); } set { var normalized = value?.ToString(); if (LazySet(Members.");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", InnerData.");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", ref normalized)) InnerData.");
             
-            #line 803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" = normalized; } }\r\n");
             
-            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 805 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                     else
@@ -3106,63 +3107,63 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public ");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { LazyGet(); return Parse<");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
             
             #line default
             #line hidden
             this.Write(".");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Enum>(InnerData.");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(") ?? default; } set { var normalized = value.ToString(); if (LazySet(Members.");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", InnerData.");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", ref normalized)) InnerData.");
             
-            #line 809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" = normalized; } }\r\n");
             
-            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 811 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -3174,49 +3175,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public ");
             
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { LazyGet(); return InnerData.");
             
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("; } set { var normalized = value; if (LazySet(Members.");
             
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", InnerData.");
             
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(", ref normalized)) InnerData.");
             
-            #line 816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" = normalized; } }\r\n");
             
-            #line 817 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 818 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
             }
@@ -3227,7 +3228,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #endregion\r\n");
             
-            #line 824 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 825 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -3240,14 +3241,14 @@ if (!DALModel.IsAbstract)
             this.Write("        #region Member for UnidentifiedProperties\r\n\r\n        public IDictionary<s" +
                     "tring, object> ");
             
-            #line 832 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 833 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inheritedUnidentifiedProp.UnidentifiedProperties));
             
             #line default
             #line hidden
             this.Write(" { get { return InnerData.UnidentifiedProperties; } }\r\n\r\n        #endregion\r\n");
             
-            #line 835 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 836 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -3256,7 +3257,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n");
             
-            #line 839 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 840 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     if (DALModel.NodeType is null)
     {
@@ -3266,21 +3267,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #region Virtual Node Type\r\n        \r\n        public string ");
             
-            #line 845 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 846 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.NodeTypeName));
             
             #line default
             #line hidden
             this.Write("  { get { return InnerData.");
             
-            #line 845 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 846 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.NodeTypeName));
             
             #line default
             #line hidden
             this.Write("; } }\r\n        \r\n        #endregion\r\n\r\n");
             
-            #line 849 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 850 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -3289,7 +3290,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #endregion\r\n\r\n        #region Relationship Properties\r\n");
             
-            #line 855 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 856 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (var attr in DALModel.GetPropertiesOfBaseTypesAndSelf().Where(property => property.PropertyType != PropertyType.Attribute))
     {
@@ -3308,49 +3309,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #region ");
             
-            #line 869 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 870 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" (Collection)\r\n\r\n        public Task<List<");
             
-            #line 871 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 872 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 871 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 872 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("RelationsAsync()\r\n        {\r\n            return ");
             
-            #line 873 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 874 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(_query");
             
-            #line 873 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 874 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("Relations.Value, (\"key\", ");
             
-            #line 873 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 874 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write("));\r\n        }\r\n        private readonly Lazy<ICompiled> _query");
             
-            #line 875 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
@@ -3358,7 +3359,7 @@ if (!DALModel.IsAbstract)
             this.Write("Relations = new Lazy<ICompiled>(delegate()\r\n        {\r\n            return Cypher\r" +
                     "\n");
             
-            #line 878 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 879 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -3368,28 +3369,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 884 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -3400,28 +3401,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 888 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 889 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 888 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 889 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 888 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 889 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 889 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 890 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -3430,14 +3431,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 892 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 892 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -3446,28 +3447,28 @@ if (!DALModel.IsAbstract)
                     "operties(\"properties\"), inAlias.As(\"in\"), outAlias.As(\"out\"))\r\n                ." +
                     "Compile();\r\n        });\r\n        public Task<List<");
             
-            #line 896 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 897 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 896 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 897 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(Func<");
             
-            #line 896 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 897 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias, QueryCondition> expression)\r\n        {\r\n            var query = Cypher\r\n");
             
-            #line 899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -3477,28 +3478,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 903 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 904 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 903 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 904 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 903 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 904 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 904 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 905 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -3509,28 +3510,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 909 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 910 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 909 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 910 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 909 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 910 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 910 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 911 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -3539,28 +3540,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 913 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 914 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 913 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 914 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 913 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 914 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 914 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 915 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -3569,28 +3570,28 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return ");
             
-            #line 918 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 919 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query);\r\n        }\r\n        public Task<List<");
             
-            #line 920 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 921 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 920 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 921 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(Func<");
             
-            #line 920 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 921 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -3598,7 +3599,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias, QueryCondition[]> expression)\r\n        {\r\n            var query = Cypher\r" +
                     "\n");
             
-            #line 923 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 924 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -3608,28 +3609,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 927 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 928 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 927 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 928 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 927 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 928 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 928 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 929 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -3640,28 +3641,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 933 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 934 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 933 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 934 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 933 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 934 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 934 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 935 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -3670,28 +3671,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 937 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 938 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 937 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 938 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 937 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 938 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 938 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 939 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -3700,42 +3701,42 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return ");
             
-            #line 942 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 943 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query);\r\n        }\r\n        public Task<List<");
             
-            #line 944 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 945 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 944 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 945 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(");
             
-            #line 944 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 945 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation()));
             
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            return ");
             
-            #line 946 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 947 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(delegate(");
             
-            #line 946 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 947 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -3743,7 +3744,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias alias)\r\n            {\r\n                List<QueryCondition> conditions = n" +
                     "ew List<QueryCondition>();\r\n\r\n");
             
-            #line 950 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 951 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (var argument in attr.Relationship.Properties)
     {
@@ -3755,28 +3756,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 956 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 957 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 956 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 957 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 956 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 957 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 957 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 958 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
         else
@@ -3787,28 +3788,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 962 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 963 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 962 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 963 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 962 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 963 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 963 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 964 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
     }
@@ -3819,27 +3820,27 @@ if (!DALModel.IsAbstract)
             this.Write("\r\n                return conditions.ToArray();\r\n            });\r\n        }\r\n     " +
                     "   public async Task Add");
             
-            #line 971 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 972 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("Async(");
             
-            #line 971 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 972 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 971 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 972 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             
-            #line 971 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 972 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
             
             #line default
@@ -3847,7 +3848,7 @@ if (!DALModel.IsAbstract)
             this.Write(")\r\n        {\r\n            Dictionary<string, object> properties = new Dictionary<" +
                     "string, object>();\r\n");
             
-            #line 974 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 975 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 foreach (var p in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
@@ -3859,28 +3860,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 980 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 981 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 980 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 981 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 980 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 981 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 981 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 982 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                     else
@@ -3891,28 +3892,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 986 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 987 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 986 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 987 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 986 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 987 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 987 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 988 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -3922,70 +3923,70 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            await InnerData.");
             
-            #line 991 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 992 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync().ConfigureAwait(false);\r\n            ((ILookupHelperAsync<");
             
-            #line 992 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 993 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 992 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 993 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").AddItem(");
             
-            #line 992 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 993 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", null, properties);\r\n        }\r\n        public async Task Remove");
             
-            #line 994 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 995 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("Async(");
             
-            #line 994 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 995 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 994 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 995 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            (await ");
             
-            #line 996 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 997 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async()).Remove(");
             
-            #line 996 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 997 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(");\r\n        }\r\n\r\n        #endregion\r\n");
             
-            #line 1000 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1001 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else
@@ -4001,49 +4002,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #region ");
             
-            #line 1011 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1012 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" (Time Dependent Collection)\r\n\r\n        public Task<List<");
             
-            #line 1013 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1014 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1013 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1014 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("RelationsAsync()\r\n        {\r\n            return ");
             
-            #line 1015 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1016 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(_query");
             
-            #line 1015 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1016 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("Relations.Value, (\"key\", ");
             
-            #line 1015 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1016 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write("));\r\n        }\r\n        private readonly Lazy<ICompiled> _query");
             
-            #line 1017 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1018 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
@@ -4051,7 +4052,7 @@ if (!DALModel.IsAbstract)
             this.Write("Relations = new Lazy<ICompiled>(delegate()\r\n        {\r\n            return Cypher\r" +
                     "\n");
             
-            #line 1020 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1021 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -4061,28 +4062,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1024 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1025 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1024 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1025 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1024 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1025 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1025 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1026 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -4093,28 +4094,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1030 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1031 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1030 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1031 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1030 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1031 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1031 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1032 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -4123,14 +4124,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1034 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1035 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1034 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1035 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -4139,28 +4140,28 @@ if (!DALModel.IsAbstract)
                     "operties(\"properties\"), inAlias.As(\"in\"), outAlias.As(\"out\"))\r\n                ." +
                     "Compile();\r\n        });\r\n        public Task<List<");
             
-            #line 1038 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1039 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1038 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1039 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(Func<");
             
-            #line 1038 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1039 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias, QueryCondition> expression)\r\n        {\r\n            var query = Cypher\r\n");
             
-            #line 1041 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1042 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -4170,28 +4171,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1045 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1046 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1045 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1046 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1045 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1046 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1046 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1047 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -4202,28 +4203,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1051 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1052 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1051 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1052 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1051 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1052 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1052 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1053 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -4232,28 +4233,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1055 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1056 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1055 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1056 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1055 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1056 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1056 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1057 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -4262,28 +4263,28 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return ");
             
-            #line 1060 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1061 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query);\r\n        }\r\n        public Task<List<");
             
-            #line 1062 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1063 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1062 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1063 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(Func<");
             
-            #line 1062 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1063 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -4291,7 +4292,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias, QueryCondition[]> expression)\r\n        {\r\n            var query = Cypher\r" +
                     "\n");
             
-            #line 1065 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1066 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -4301,28 +4302,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1069 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1070 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1069 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1070 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1069 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1070 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1070 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1071 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -4333,28 +4334,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1075 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1076 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1075 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1076 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1075 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1076 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1076 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1077 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -4363,28 +4364,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1079 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1080 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1079 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1080 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1079 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1080 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1080 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1081 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -4393,42 +4394,42 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return ");
             
-            #line 1084 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1085 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query);\r\n        }\r\n        public Task<List<");
             
-            #line 1086 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1087 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1086 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1087 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(JsNotation<DateTime?> Moment = default");
             
-            #line 1086 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1087 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
             
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            return ");
             
-            #line 1088 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1089 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(delegate(");
             
-            #line 1088 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1089 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -4436,7 +4437,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias alias)\r\n            {\r\n                List<QueryCondition> conditions = n" +
                     "ew List<QueryCondition>();\r\n\r\n");
             
-            #line 1092 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1093 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (var argument in attr.Relationship.Properties)
     {
@@ -4451,28 +4452,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1101 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1102 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1101 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1102 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1101 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1102 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1102 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1103 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
         else
@@ -4483,28 +4484,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1107 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1108 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1107 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1108 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1107 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1108 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1108 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1109 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
     }
@@ -4516,28 +4517,28 @@ if (!DALModel.IsAbstract)
                     "e));\r\n\r\n                return conditions.ToArray();\r\n            });\r\n        }" +
                     "\r\n        public async Task Add");
             
-            #line 1117 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1118 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("Async(");
             
-            #line 1117 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1118 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 1117 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1118 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", DateTime? moment");
             
-            #line 1117 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1118 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
             
             #line default
@@ -4546,7 +4547,7 @@ if (!DALModel.IsAbstract)
                     "onBase.Current?.TransactionDate ??  DateTime.UtcNow;\r\n\r\n            Dictionary<s" +
                     "tring, object> properties = new Dictionary<string, object>();\r\n");
             
-            #line 1123 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1124 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 foreach (var p in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
@@ -4558,28 +4559,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 1129 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1130 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 1129 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1130 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 1129 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1130 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1130 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1131 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                     else
@@ -4590,28 +4591,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 1135 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1136 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 1135 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1136 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 1135 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1136 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1136 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1137 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -4621,70 +4622,70 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            await InnerData.");
             
-            #line 1140 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1141 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync().ConfigureAwait(false);\r\n            ((ILookupHelperAsync<");
             
-            #line 1141 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1142 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 1141 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1142 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").AddItem(");
             
-            #line 1141 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1142 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", moment, properties);\r\n        }\r\n        public async Task Remove");
             
-            #line 1143 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1144 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name.ToSingular()));
             
             #line default
             #line hidden
             this.Write("Async(");
             
-            #line 1143 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1144 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 1143 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1144 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", DateTime? moment)\r\n        {\r\n            (await ");
             
-            #line 1145 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1146 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async()).Remove(");
             
-            #line 1145 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1146 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", moment);\r\n        }\r\n\r\n        #endregion\r\n");
             
-            #line 1149 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1150 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
         }
@@ -4703,42 +4704,42 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #region ");
             
-            #line 1163 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1164 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" (Lookup)\r\n\r\n        public async Task<");
             
-            #line 1165 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1166 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> ");
             
-            #line 1165 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1166 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("RelationAsync()\r\n        {\r\n            return (await ");
             
-            #line 1167 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1168 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(_query");
             
-            #line 1167 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1168 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Relation.Value, (\"key\", ");
             
-            #line 1167 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1168 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -4746,7 +4747,7 @@ if (!DALModel.IsAbstract)
             this.Write("))).FirstOrDefault();\r\n        }\r\n        private readonly Lazy<ICompiled> _query" +
                     "");
             
-            #line 1169 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1170 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -4754,7 +4755,7 @@ if (!DALModel.IsAbstract)
             this.Write("Relation = new Lazy<ICompiled>(delegate()\r\n        {\r\n            return Cypher\r\n" +
                     "");
             
-            #line 1172 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1173 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -4764,28 +4765,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1176 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1177 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1176 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1177 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1176 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1177 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1177 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1178 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -4796,28 +4797,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1182 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1183 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1182 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1183 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1182 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1183 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1183 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1184 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -4826,14 +4827,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1186 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1187 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1186 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1187 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -4842,28 +4843,28 @@ if (!DALModel.IsAbstract)
                     "operties(\"properties\"), inAlias.As(\"in\"), outAlias.As(\"out\"))\r\n                ." +
                     "Compile();\r\n        });\r\n        public async Task<");
             
-            #line 1190 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1191 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 1190 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1191 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(Func<");
             
-            #line 1190 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1191 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias, QueryCondition> expression)\r\n        {\r\n            var query = Cypher\r\n");
             
-            #line 1193 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1194 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -4873,28 +4874,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1197 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1198 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1197 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1198 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1197 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1198 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1198 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1199 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -4905,28 +4906,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1203 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1204 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1203 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1204 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1203 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1204 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1204 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1205 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -4935,28 +4936,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1207 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1208 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1207 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1208 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1207 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1208 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1208 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1209 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -4965,28 +4966,28 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return (await ");
             
-            #line 1212 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1213 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query)).FirstOrDefault();\r\n        }\r\n        public async Task<");
             
-            #line 1214 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1215 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 1214 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1215 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(Func<");
             
-            #line 1214 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1215 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -4994,7 +4995,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias, QueryCondition[]> expression)\r\n        {\r\n            var query = Cypher\r" +
                     "\n");
             
-            #line 1217 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1218 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -5004,28 +5005,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1221 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1222 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1221 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1222 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1221 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1222 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1222 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1223 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -5036,28 +5037,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1227 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1228 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1227 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1228 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1227 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1228 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1228 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1229 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -5066,28 +5067,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1231 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1232 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1231 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1232 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1231 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1232 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1232 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1233 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5096,42 +5097,42 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return (await ");
             
-            #line 1236 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1237 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query)).FirstOrDefault();\r\n        }\r\n        public Task<");
             
-            #line 1238 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1239 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 1238 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1239 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(");
             
-            #line 1238 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1239 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation()));
             
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            return Get");
             
-            #line 1240 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1241 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(delegate(");
             
-            #line 1240 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1241 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5139,7 +5140,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias alias)\r\n            {\r\n                List<QueryCondition> conditions = n" +
                     "ew List<QueryCondition>();\r\n\r\n");
             
-            #line 1244 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1245 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (var argument in attr.Relationship.Properties)
     {
@@ -5151,28 +5152,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1250 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1251 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1250 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1251 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1250 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1251 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1251 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1252 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
         else
@@ -5183,28 +5184,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1256 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1257 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1256 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1257 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1256 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1257 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1257 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1258 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
     }
@@ -5215,27 +5216,27 @@ if (!DALModel.IsAbstract)
             this.Write("\r\n                return conditions.ToArray();\r\n            });\r\n        }\r\n     " +
                     "   public Task Set");
             
-            #line 1265 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1266 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async(");
             
-            #line 1265 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1266 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 1265 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1266 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             
-            #line 1265 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1266 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
             
             #line default
@@ -5243,7 +5244,7 @@ if (!DALModel.IsAbstract)
             this.Write(")\r\n        {\r\n            Dictionary<string, object> properties = new Dictionary<" +
                     "string, object>();\r\n");
             
-            #line 1268 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1269 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 foreach (var p in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
@@ -5255,28 +5256,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 1274 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1275 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 1274 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1275 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 1274 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1275 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1275 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1276 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                     else
@@ -5287,28 +5288,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 1280 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1281 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 1280 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1281 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 1280 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1281 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1281 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1282 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -5318,28 +5319,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n            return ((ILookupHelperAsync<");
             
-            #line 1286 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1287 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 1286 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1287 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").SetItemAsync(");
             
-            #line 1286 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1287 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", null, properties);\r\n        }\r\n\r\n        #endregion\r\n");
             
-            #line 1290 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1291 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else
@@ -5355,21 +5356,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #region ");
             
-            #line 1301 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1302 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" (Time Dependent Lookup)\r\n\r\n        public async Task<");
             
-            #line 1303 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1304 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> ");
             
-            #line 1303 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1304 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -5378,21 +5379,21 @@ if (!DALModel.IsAbstract)
                     ")\r\n                moment = TransactionBase.Current?.TransactionDate ??  DateTim" +
                     "e.UtcNow;\r\n\r\n            return (await ");
             
-            #line 1308 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1309 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(_query");
             
-            #line 1308 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1309 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Relation.Value, (\"key\", ");
             
-            #line 1308 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1309 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -5400,7 +5401,7 @@ if (!DALModel.IsAbstract)
             this.Write("), (\"moment\", moment))).FirstOrDefault();\r\n        }\r\n        private readonly La" +
                     "zy<ICompiled> _query");
             
-            #line 1310 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1311 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -5408,7 +5409,7 @@ if (!DALModel.IsAbstract)
             this.Write("Relation = new Lazy<ICompiled>(delegate()\r\n        {\r\n            return Cypher\r\n" +
                     "");
             
-            #line 1313 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1314 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -5418,28 +5419,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1317 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1318 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1317 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1318 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1317 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1318 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1318 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1319 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -5450,28 +5451,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1323 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1324 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1323 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1324 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1323 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1324 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1324 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1325 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -5480,14 +5481,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1327 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1328 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1327 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1328 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -5499,42 +5500,42 @@ if (!DALModel.IsAbstract)
         });
         public Task<List<");
             
-            #line 1332 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1333 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1332 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1333 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("RelationsAsync()\r\n        {\r\n            return ");
             
-            #line 1334 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1335 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(_query");
             
-            #line 1334 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1335 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Relations.Value, (\"key\", ");
             
-            #line 1334 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1335 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write("));\r\n        }\r\n        private readonly Lazy<ICompiled> _query");
             
-            #line 1336 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1337 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
@@ -5542,7 +5543,7 @@ if (!DALModel.IsAbstract)
             this.Write("Relations = new Lazy<ICompiled>(delegate()\r\n        {\r\n            return Cypher\r" +
                     "\n");
             
-            #line 1339 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1340 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -5552,28 +5553,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1343 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1344 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1343 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1344 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1343 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1344 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1344 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1345 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -5584,28 +5585,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1349 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1350 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1349 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1350 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1349 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1350 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1350 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1351 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -5614,14 +5615,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1353 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1354 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1353 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1354 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
@@ -5630,21 +5631,21 @@ if (!DALModel.IsAbstract)
                     "operties(\"properties\"), inAlias.As(\"in\"), outAlias.As(\"out\"))\r\n                ." +
                     "Compile();\r\n        });\r\n        public async Task<");
             
-            #line 1357 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1358 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 1357 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1358 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(DateTime? moment, Func<");
             
-            #line 1357 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1358 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5653,7 +5654,7 @@ if (!DALModel.IsAbstract)
                     "                moment = TransactionBase.Current?.TransactionDate ??  DateTime.U" +
                     "tcNow;\r\n\r\n            var query = Cypher\r\n");
             
-            #line 1363 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1364 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -5663,28 +5664,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1367 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1368 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1367 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1368 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1367 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1368 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1368 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1369 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -5695,28 +5696,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1373 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1374 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1373 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1374 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1373 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1374 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1374 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1375 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -5725,28 +5726,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1377 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1378 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1377 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1378 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1377 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1378 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1378 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1379 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5758,28 +5759,28 @@ if (!DALModel.IsAbstract)
 
             return (await ");
             
-            #line 1383 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1384 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query)).FirstOrDefault();\r\n        }\r\n        public async Task<");
             
-            #line 1385 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1386 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 1385 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1386 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(DateTime? moment, Func<");
             
-            #line 1385 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1386 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5788,7 +5789,7 @@ if (!DALModel.IsAbstract)
                     "\r\n                moment = TransactionBase.Current?.TransactionDate ??  DateTime" +
                     ".UtcNow;\r\n\r\n            var query = Cypher\r\n");
             
-            #line 1391 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1392 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (!attr.Relationship.InEntity.IsVirtual)
             {
@@ -5798,28 +5799,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1395 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1396 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1395 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1396 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1395 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1396 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n");
             
-            #line 1396 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1397 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             else if (!attr.Relationship.OutEntity.IsVirtual)
@@ -5830,28 +5831,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Match(node.");
             
-            #line 1401 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1402 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias).Out.");
             
-            #line 1401 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1402 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).In.");
             
-            #line 1401 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1402 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias))\r\n");
             
-            #line 1402 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1403 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -5860,28 +5861,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                .Where(");
             
-            #line 1405 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1406 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1405 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1406 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1405 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1406 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1406 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1407 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5893,42 +5894,42 @@ if (!DALModel.IsAbstract)
 
             return (await ");
             
-            #line 1411 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1412 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query)).FirstOrDefault();\r\n        }\r\n        public Task<");
             
-            #line 1413 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1414 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write("> Get");
             
-            #line 1413 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1414 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(DateTime? moment");
             
-            #line 1413 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1414 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
             
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            return Get");
             
-            #line 1415 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1416 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("IfAsync(moment, delegate(");
             
-            #line 1415 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1416 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -5936,7 +5937,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias alias)\r\n            {\r\n                List<QueryCondition> conditions = n" +
                     "ew List<QueryCondition>();\r\n\r\n");
             
-            #line 1419 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1420 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (var argument in attr.Relationship.Properties)
     {
@@ -5951,28 +5952,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1428 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1429 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1428 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1429 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1428 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1429 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1429 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1430 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
         else
@@ -5983,28 +5984,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1434 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1435 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1434 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1435 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1434 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1435 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1435 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1436 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
     }
@@ -6015,21 +6016,21 @@ if (!DALModel.IsAbstract)
             this.Write("\r\n                return conditions.ToArray();\r\n            });\r\n        }\r\n     " +
                     "   public Task<List<");
             
-            #line 1443 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1444 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1443 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1444 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(Func<");
             
-            #line 1443 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1444 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -6037,49 +6038,49 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias, QueryCondition> expression)\r\n        {\r\n            var query = Cypher\r\n " +
                     "               .Match(node.");
             
-            #line 1446 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1447 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1446 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1447 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1446 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1447 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n                .Where(");
             
-            #line 1447 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1448 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1447 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1448 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1447 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1448 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1448 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1449 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -6088,28 +6089,28 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return ");
             
-            #line 1452 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1453 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query);\r\n        }\r\n        public Task<List<");
             
-            #line 1454 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1455 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1454 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1455 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(Func<");
             
-            #line 1454 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1455 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -6117,49 +6118,49 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias, QueryCondition[]> expression)\r\n        {\r\n            var query = Cypher\r" +
                     "\n                .Match(node.");
             
-            #line 1457 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1458 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.InEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var inAlias).In.");
             
-            #line 1457 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1458 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var relAlias).Out.");
             
-            #line 1457 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1458 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.OutEntity.Name));
             
             #line default
             #line hidden
             this.Write(".Alias(out var outAlias))\r\n                .Where(");
             
-            #line 1458 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1459 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Direction.ToString().ToLowerInvariant()));
             
             #line default
             #line hidden
             this.Write("Alias.");
             
-            #line 1458 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1459 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1458 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1459 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.Name));
             
             #line default
             #line hidden
             this.Write(")\r\n                .And(expression.Invoke(new ");
             
-            #line 1459 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1460 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -6168,42 +6169,42 @@ if (!DALModel.IsAbstract)
                     ".As(\"elementId\"), relAlias.Properties(\"properties\"), inAlias.As(\"in\"), outAlias." +
                     "As(\"out\"))\r\n                .Compile();\r\n\r\n            return ");
             
-            #line 1463 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1464 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(".LoadAsync(query);\r\n        }\r\n        public Task<List<");
             
-            #line 1465 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1466 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
             #line hidden
             this.Write(">> ");
             
-            #line 1465 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1466 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(JsNotation<DateTime?> Moment = default");
             
-            #line 1465 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1466 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
             
             #line default
             #line hidden
             this.Write(")\r\n        {\r\n            return ");
             
-            #line 1467 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1468 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("WhereAsync(delegate(");
             
-            #line 1467 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1468 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
             
             #line default
@@ -6211,7 +6212,7 @@ if (!DALModel.IsAbstract)
             this.Write(".Alias alias)\r\n            {\r\n                List<QueryCondition> conditions = n" +
                     "ew List<QueryCondition>();\r\n\r\n");
             
-            #line 1471 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1472 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (var argument in attr.Relationship.Properties)
     {
@@ -6226,28 +6227,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1480 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1481 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1480 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1481 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1480 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1481 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1481 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1482 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
         else
@@ -6258,28 +6259,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                if (");
             
-            #line 1486 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1487 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) conditions.Add(alias.");
             
-            #line 1486 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1487 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1486 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1487 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1487 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1488 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
     }
@@ -6291,28 +6292,28 @@ if (!DALModel.IsAbstract)
                     "e));\r\n\r\n                return conditions.ToArray();\r\n            });\r\n        }" +
                     "\r\n        public Task Set");
             
-            #line 1496 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1497 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async(");
             
-            #line 1496 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1497 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 1496 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1497 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", DateTime? moment");
             
-            #line 1496 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1497 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
             
             #line default
@@ -6321,7 +6322,7 @@ if (!DALModel.IsAbstract)
                     "onBase.Current?.TransactionDate ??  DateTime.UtcNow;\r\n\r\n            Dictionary<s" +
                     "tring, object> properties = new Dictionary<string, object>();\r\n");
             
-            #line 1502 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1503 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 foreach (var argument in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
@@ -6333,28 +6334,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 1508 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1509 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 1508 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1509 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 1508 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1509 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value?.ToString());\r\n");
             
-            #line 1509 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1510 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                     else
@@ -6365,28 +6366,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            if (");
             
-            #line 1514 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1515 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".HasValue) properties.Add(\"");
             
-            #line 1514 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1515 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write("\", ");
             
-            #line 1514 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1515 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
             this.Write(".Value);\r\n");
             
-            #line 1515 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1516 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -6396,28 +6397,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        \r\n            return ((ILookupHelperAsync<");
             
-            #line 1520 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1521 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.ClassName));
             
             #line default
             #line hidden
             this.Write(">)InnerData.");
             
-            #line 1520 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1521 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").SetItemAsync(");
             
-            #line 1520 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1521 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.ForeignEntity.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(", moment, properties);\r\n        }\r\n\r\n        #endregion\r\n");
             
-            #line 1524 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1525 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
         }
@@ -6428,7 +6429,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        private static readonly Parameter key = Parameter.New<");
             
-            #line 1530 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1531 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.GetPropertiesOfBaseTypesAndSelf().First(item => item.IsKey).SystemReturnType.ToCSharp()));
             
             #line default
@@ -6436,7 +6437,7 @@ if (!DALModel.IsAbstract)
             this.Write(">(\"key\");\r\n        private static readonly Parameter moment = Parameter.New<DateT" +
                     "ime>(\"moment\");\r\n\r\n");
             
-            #line 1533 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1534 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
 /*******************************************************************************************
 ***                                                                                      ***
@@ -6449,14 +6450,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #endregion\r\n\r\n        #region Reflection\r\n\r\n        private static ");
             
-            #line 1544 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1545 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write("Members members = null;\r\n        public static ");
             
-            #line 1545 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1546 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6464,7 +6465,7 @@ if (!DALModel.IsAbstract)
             this.Write("Members Members\r\n        {\r\n            get\r\n            {\r\n                if (m" +
                     "embers is null)\r\n                {\r\n                    lock (typeof(");
             
-            #line 1551 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1552 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6472,7 +6473,7 @@ if (!DALModel.IsAbstract)
             this.Write("))\r\n                    {\r\n                        if (members is null)\r\n        " +
                     "                    members = new ");
             
-            #line 1554 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1555 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6480,21 +6481,21 @@ if (!DALModel.IsAbstract)
             this.Write("Members();\r\n                    }\r\n                }\r\n                return memb" +
                     "ers;\r\n            }\r\n        }\r\n        public class ");
             
-            #line 1560 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1561 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write("Members\r\n        {\r\n            internal ");
             
-            #line 1562 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1563 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write("Members() { }\r\n\r\n");
             
-            #line 1564 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1565 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (Entity inherited in DALModel.GetBaseTypesAndSelf())
     {
@@ -6504,14 +6505,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            #region Members for interface I");
             
-            #line 1568 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1569 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("\r\n\r\n");
             
-            #line 1570 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1571 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (EntityProperty attr in inherited.Properties)
         {
@@ -6521,35 +6522,35 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            public EntityProperty ");
             
-            #line 1574 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1575 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get; } = ");
             
-            #line 1574 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1575 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(Datastore.GetType().FullName.Replace("+", ".")));
             
             #line default
             #line hidden
             this.Write(".Model.Entities[\"");
             
-            #line 1574 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1575 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("\"].Properties[\"");
             
-            #line 1574 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1575 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("\"];\r\n");
             
-            #line 1575 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1576 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
 
@@ -6558,7 +6559,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            #endregion\r\n\r\n");
             
-            #line 1580 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1581 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -6567,14 +6568,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        }\r\n\r\n        private static ");
             
-            #line 1585 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1586 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write("FullTextMembers fullTextMembers = null;\r\n        public static ");
             
-            #line 1586 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1587 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6583,7 +6584,7 @@ if (!DALModel.IsAbstract)
                     "           if (fullTextMembers is null)\r\n                {\r\n                    " +
                     "lock (typeof(");
             
-            #line 1592 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1593 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6591,7 +6592,7 @@ if (!DALModel.IsAbstract)
             this.Write("))\r\n                    {\r\n                        if (fullTextMembers is null)\r\n" +
                     "                            fullTextMembers = new ");
             
-            #line 1595 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1596 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6599,21 +6600,21 @@ if (!DALModel.IsAbstract)
             this.Write("FullTextMembers();\r\n                    }\r\n                }\r\n                ret" +
                     "urn fullTextMembers;\r\n            }\r\n        }\r\n\r\n        public class ");
             
-            #line 1602 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1603 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write("FullTextMembers\r\n        {\r\n            internal ");
             
-            #line 1604 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1605 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write("FullTextMembers() { }\r\n\r\n");
             
-            #line 1606 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1607 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (EntityProperty attr in DALModel.FullTextIndexProperties)
         {
@@ -6623,35 +6624,35 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            public EntityProperty ");
             
-            #line 1610 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1611 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get; } = ");
             
-            #line 1610 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1611 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(Datastore.GetType().FullName.Replace("+", ".")));
             
             #line default
             #line hidden
             this.Write(".Model.Entities[\"");
             
-            #line 1610 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1611 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
             
             #line default
             #line hidden
             this.Write("\"].Properties[\"");
             
-            #line 1610 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1611 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("\"];\r\n");
             
-            #line 1611 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1612 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
 
@@ -6661,7 +6662,7 @@ if (!DALModel.IsAbstract)
             this.Write("        }\r\n\r\n        sealed protected override Entity GetEntity()\r\n        {\r\n   " +
                     "         if (entity is null)\r\n            {\r\n                lock (typeof(");
             
-            #line 1620 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1621 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6669,14 +6670,14 @@ if (!DALModel.IsAbstract)
             this.Write("))\r\n                {\r\n                    if (entity is null)\r\n                 " +
                     "       entity = ");
             
-            #line 1623 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1624 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(Datastore.GetType().FullName.Replace("+", ".")));
             
             #line default
             #line hidden
             this.Write(".Model.Entities[\"");
             
-            #line 1623 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1624 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Name));
             
             #line default
@@ -6685,14 +6686,14 @@ if (!DALModel.IsAbstract)
                     "     public override EntityFlavor Flavor => EntityFlavor.Async;\r\n\r\n        priva" +
                     "te static ");
             
-            #line 1630 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1631 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Name));
             
             #line default
             #line hidden
             this.Write("Events events = null;\r\n        public static ");
             
-            #line 1631 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1632 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Name));
             
             #line default
@@ -6700,7 +6701,7 @@ if (!DALModel.IsAbstract)
             this.Write("Events Events\r\n        {\r\n            get\r\n            {\r\n                if (eve" +
                     "nts is null)\r\n                {\r\n                    lock (typeof(");
             
-            #line 1637 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1638 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6708,7 +6709,7 @@ if (!DALModel.IsAbstract)
             this.Write("))\r\n                    {\r\n                        if (events is null)\r\n         " +
                     "                   events = new ");
             
-            #line 1640 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1641 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
@@ -6716,14 +6717,14 @@ if (!DALModel.IsAbstract)
             this.Write("Events();\r\n                    }\r\n                }\r\n                return event" +
                     "s;\r\n            }\r\n        }\r\n        public class ");
             
-            #line 1646 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1647 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Name));
             
             #line default
             #line hidden
             this.Write("Events\r\n        {\r\n");
             
-            #line 1648 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1649 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     List<string> events = new List<string>();
     events.Add("OnNew");
@@ -6736,42 +6737,42 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n            #region ");
             
-            #line 1656 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1657 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt));
             
             #line default
             #line hidden
             this.Write("\r\n\r\n            private bool ");
             
-            #line 1658 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1659 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write("IsRegistered = false;\r\n\r\n            private dst.EventHandler<");
             
-            #line 1660 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1661 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write(", EntityEventArgs> ");
             
-            #line 1660 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1661 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(";\r\n            public event dst.EventHandler<");
             
-            #line 1661 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1662 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write(", EntityEventArgs> ");
             
-            #line 1661 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1662 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt));
             
             #line default
@@ -6779,7 +6780,7 @@ if (!DALModel.IsAbstract)
             this.Write("\r\n            {\r\n                add\r\n                {\r\n                    lock" +
                     " (this)\r\n                    {\r\n                        if (!");
             
-            #line 1667 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1668 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
@@ -6787,42 +6788,42 @@ if (!DALModel.IsAbstract)
             this.Write("IsRegistered)\r\n                        {\r\n                            Entity.Even" +
                     "ts.");
             
-            #line 1669 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt));
             
             #line default
             #line hidden
             this.Write("Async -= ");
             
-            #line 1669 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write("Proxy;\r\n                            Entity.Events.");
             
-            #line 1670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1671 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt));
             
             #line default
             #line hidden
             this.Write("Async += ");
             
-            #line 1670 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1671 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write("Proxy;\r\n                            ");
             
-            #line 1671 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1672 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write("IsRegistered = true;\r\n                        }\r\n                        ");
             
-            #line 1673 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1674 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
@@ -6831,21 +6832,21 @@ if (!DALModel.IsAbstract)
                     "             {\r\n                    lock (this)\r\n                    {\r\n        " +
                     "                ");
             
-            #line 1680 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1681 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(" -= value;\r\n                        if (");
             
-            #line 1681 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1682 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(" is null && ");
             
-            #line 1681 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1682 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
@@ -6853,21 +6854,21 @@ if (!DALModel.IsAbstract)
             this.Write("IsRegistered)\r\n                        {\r\n                            Entity.Even" +
                     "ts.");
             
-            #line 1683 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1684 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt));
             
             #line default
             #line hidden
             this.Write("Async -= ");
             
-            #line 1683 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1684 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write("Proxy;\r\n                            ");
             
-            #line 1684 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1685 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
@@ -6875,7 +6876,7 @@ if (!DALModel.IsAbstract)
             this.Write("IsRegistered = false;\r\n                        }\r\n                    }\r\n        " +
                     "        }\r\n            }\r\n            \r\n            private void ");
             
-            #line 1690 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1691 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
@@ -6883,14 +6884,14 @@ if (!DALModel.IsAbstract)
             this.Write("Proxy(object sender, EntityEventArgs args)\r\n            {\r\n                dst.Ev" +
                     "entHandler<");
             
-            #line 1692 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1693 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write(", EntityEventArgs> handler = ");
             
-            #line 1692 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1693 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(evnt.ToCamelCase()));
             
             #line default
@@ -6898,14 +6899,14 @@ if (!DALModel.IsAbstract)
             this.Write(";\r\n                if (handler is not null)\r\n                    handler.Invoke((" +
                     "");
             
-            #line 1694 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1695 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.ClassName));
             
             #line default
             #line hidden
             this.Write(")sender, args);\r\n            }\r\n\r\n            #endregion\r\n");
             
-            #line 1698 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1699 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -6914,7 +6915,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        }\r\n\r\n        #endregion\r\n");
             
-            #line 1705 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1706 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     var enumProperties = DALModel.Properties.Where(item => item.EnumValues is not null).ToList();
 
@@ -6926,7 +6927,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #region Enumerations\r\n\r\n");
             
-            #line 1714 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1715 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (Property attr in enumProperties)
         {
@@ -6938,14 +6939,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        public enum ");
             
-            #line 1720 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1721 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Enum\r\n        {\r\n");
             
-            #line 1722 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1723 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             foreach (var value in attr.EnumValues)
             {
@@ -6955,21 +6956,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("            ");
             
-            #line 1726 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(value.Name));
             
             #line default
             #line hidden
             this.Write(" = ");
             
-            #line 1726 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(value.Value));
             
             #line default
             #line hidden
             this.Write(",\r\n");
             
-            #line 1727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1728 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -6978,7 +6979,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        }\r\n\r\n");
             
-            #line 1732 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1733 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
 
@@ -6987,7 +6988,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #endregion\r\n");
             
-            #line 1736 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1737 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -7006,7 +7007,7 @@ if (!DALModel.IsAbstract)
             this.Write("\r\n        #region Static Data\r\n\r\n        public static class StaticData\r\n        " +
                     "{\r\n");
             
-            #line 1753 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1754 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (Property property in DALModel.GetPropertiesOfBaseTypesAndSelf().OrderBy(item => item.Name))
         {
@@ -7033,21 +7034,21 @@ if (!DALModel.IsAbstract)
             this.Write("            /// <summary>\r\n            /// Get the \'Key\' value for the correspond" +
                     "ing ");
             
-            #line 1774 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1775 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(property.Name));
             
             #line default
             #line hidden
             this.Write("\r\n            /// </summary>\r\n            public static class ");
             
-            #line 1776 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1777 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(property.Name));
             
             #line default
             #line hidden
             this.Write("\r\n            {\r\n");
             
-            #line 1778 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1779 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             if (hasConstants)
             foreach (TypeSafeStaticData value in values)
@@ -7058,28 +7059,28 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                public const ");
             
-            #line 1783 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1784 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(" ");
             
-            #line 1783 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1784 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(value.SafeValue));
             
             #line default
             #line hidden
             this.Write(" = ");
             
-            #line 1783 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1784 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(EmitConstantValue(value.KeyValue, DALModel.Key.SystemReturnType)));
             
             #line default
             #line hidden
             this.Write(";\r\n");
             
-            #line 1784 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1785 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
             if (hasLookup)
@@ -7090,7 +7091,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                public static ");
             
-            #line 1789 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1790 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.SystemReturnType));
             
             #line default
@@ -7098,7 +7099,7 @@ if (!DALModel.IsAbstract)
             this.Write(" FromValue(string value)\r\n                {\r\n                    if (value is nul" +
                     "l)\r\n                        throw new ArgumentNullException(nameof(value));\r\n");
             
-            #line 1793 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1794 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 foreach (TypeSafeStaticData value in values.Where(item => item.OriginalValue is not null))
                 {
@@ -7108,21 +7109,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                    if (value == ");
             
-            #line 1797 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1798 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(EmitConstantValue(value.OriginalValue, typeof(string))));
             
             #line default
             #line hidden
             this.Write(")\r\n                        return ");
             
-            #line 1798 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1799 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(EmitConstantValue(value.KeyValue, DALModel.Key.SystemReturnType)));
             
             #line default
             #line hidden
             this.Write(";\r\n");
             
-            #line 1799 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1800 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
 
@@ -7131,14 +7132,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                    return default(");
             
-            #line 1802 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1803 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Key.SystemReturnType));
             
             #line default
             #line hidden
             this.Write(");\r\n                }\r\n");
             
-            #line 1804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1805 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -7147,14 +7148,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                public static bool Exist(string ");
             
-            #line 1807 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1808 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(property.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(")\r\n                {\r\n");
             
-            #line 1809 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             foreach (TypeSafeStaticData value in values.Where(item => item.OriginalValue is not null))
             {
@@ -7164,21 +7165,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                    if (");
             
-            #line 1813 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1814 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(property.Name.ToCamelCase()));
             
             #line default
             #line hidden
             this.Write(" == ");
             
-            #line 1813 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1814 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(EmitConstantValue(value.OriginalValue, typeof(string))));
             
             #line default
             #line hidden
             this.Write(")\r\n                        return true;\r\n");
             
-            #line 1815 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1816 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
             }
 
@@ -7187,7 +7188,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("                    return false;\r\n                }\r\n            }\r\n");
             
-            #line 1821 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1822 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
 
@@ -7196,7 +7197,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        }\r\n\r\n        #endregion\r\n");
             
-            #line 1827 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1828 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
     }
@@ -7206,21 +7207,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #region I");
             
-            #line 1832 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1833 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData\r\n\r\n        public I");
             
-            #line 1834 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1835 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(DALModel.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData OriginalVersion { get { return this; } }\r\n\r\n");
             
-            #line 1836 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1837 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     foreach (Entity inherited in DALModel.GetBaseTypesAndSelf())
     {
@@ -7230,14 +7231,14 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #region Members for interface I");
             
-            #line 1840 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1841 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("\r\n");
             
-            #line 1841 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1842 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         if (inherited.IsAbstract)
         {
@@ -7247,21 +7248,21 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        I");
             
-            #line 1846 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1847 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData ");
             
-            #line 1846 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1847 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.ClassName));
             
             #line default
             #line hidden
             this.Write(".OriginalVersion { get { return this; } }\r\n");
             
-            #line 1847 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1848 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         }
 
@@ -7270,7 +7271,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n");
             
-            #line 1851 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1852 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
         foreach (Property attr in inherited.Properties)
         {
@@ -7282,35 +7283,35 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        Task<");
             
-            #line 1857 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1858 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write("> I");
             
-            #line 1857 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1858 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.");
             
-            #line 1857 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1858 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async() { return OriginalData.");
             
-            #line 1857 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1858 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(".OriginalDataAsync(); }\r\n");
             
-            #line 1858 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1859 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 if (attr.EntityReturnType is not null && attr.EntityReturnType.IsAbstract)
                 {
@@ -7323,56 +7324,56 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        async Task<");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concreteOuterType));
             
             #line default
             #line hidden
             this.Write("> I");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("_");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.Name));
             
             #line default
             #line hidden
             this.Write("Async() { return (await OriginalData.");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(".OriginalDataAsync()).Where(item => item is ");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.ClassName));
             
             #line default
             #line hidden
             this.Write(").Select(item => item as ");
             
-            #line 1865 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(concrete.ClassName));
             
             #line default
             #line hidden
             this.Write("); }\r\n");
             
-            #line 1866 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1867 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -7387,77 +7388,77 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        Task<");
             
-            #line 1875 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write("> I");
             
-            #line 1875 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.Get");
             
-            #line 1875 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async() { return ((ILookupHelperAsync<");
             
-            #line 1875 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(">)OriginalData.");
             
-            #line 1875 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").GetOriginalItemAsync(DateTime.UtcNow); }\r\n        Task<");
             
-            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1877 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write("> I");
             
-            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1877 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.Get");
             
-            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1877 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async(DateTime moment) { return ((ILookupHelperAsync<");
             
-            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1877 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(">)OriginalData.");
             
-            #line 1876 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1877 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").GetOriginalItemAsync(moment); }\r\n");
             
-            #line 1877 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1878 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
                 else
@@ -7468,42 +7469,42 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        Task<");
             
-            #line 1882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write("> I");
             
-            #line 1882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.Get");
             
-            #line 1882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Async() { return ((ILookupHelperAsync<");
             
-            #line 1882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(">)OriginalData.");
             
-            #line 1882 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(").GetOriginalItemAsync(null); }\r\n");
             
-            #line 1883 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1884 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
             }
@@ -7519,49 +7520,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        ");
             
-            #line 1893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(" I");
             
-            #line 1893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.");
             
-            #line 1893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { return Parse<");
             
-            #line 1893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
             
             #line default
             #line hidden
             this.Write(".");
             
-            #line 1893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Enum>(OriginalData.");
             
-            #line 1893 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("); } }\r\n");
             
-            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1895 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                     else
@@ -7572,49 +7573,49 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        ");
             
-            #line 1899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(" I");
             
-            #line 1899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.");
             
-            #line 1899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { return Parse<");
             
-            #line 1899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
             
             #line default
             #line hidden
             this.Write(".");
             
-            #line 1899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("Enum>(OriginalData.");
             
-            #line 1899 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(") ?? default; } }\r\n");
             
-            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1901 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                     }
                 }
@@ -7626,35 +7627,35 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        ");
             
-            #line 1906 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1907 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnlyAsync));
             
             #line default
             #line hidden
             this.Write(" I");
             
-            #line 1906 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1907 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.");
             
-            #line 1906 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1907 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write(" { get { return OriginalData.");
             
-            #line 1906 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1907 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
             this.Write("; } }\r\n");
             
-            #line 1907 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1908 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
             }
@@ -7665,7 +7666,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("\r\n        #endregion\r\n");
             
-            #line 1914 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1915 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -7674,7 +7675,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("        #endregion\r\n");
             
-            #line 1918 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1919 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     if (inheritedUnidentifiedProp is not null)
     {
@@ -7685,21 +7686,21 @@ if (!DALModel.IsAbstract)
             this.Write("        \r\n        #region Member for UnidentifiedProperties\r\n\r\n        IDictionar" +
                     "y<string, object> I");
             
-            #line 1925 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1926 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inheritedUnidentifiedProp.Name));
             
             #line default
             #line hidden
             this.Write("OriginalData.");
             
-            #line 1925 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1926 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(inheritedUnidentifiedProp.UnidentifiedProperties));
             
             #line default
             #line hidden
             this.Write(" { get { return OriginalData.UnidentifiedProperties; } }\r\n\r\n        #endregion\r\n");
             
-            #line 1928 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1929 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
     }
 
@@ -7708,7 +7709,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             this.Write("    }\r\n");
             
-            #line 1932 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            #line 1933 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
 }
 

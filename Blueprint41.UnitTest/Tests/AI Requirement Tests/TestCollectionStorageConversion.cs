@@ -99,7 +99,7 @@ namespace Blueprint41.UnitTest.Tests
         private static void CustomWholeCollectionConversionCanBeSetOnSinglePropertyScript(DatastoreModel model)
         {
             Entity entity = model.Entities.New("CollectionConversionPerProperty")
-                .AddProperty("Lines", typeof(List<string>), nullable: true, storageConversion: new LinesStorageConversion())
+                .AddProperty("Lines", typeof(List<string>), nullable: true).WithStorageConversion(new LinesStorageConversion())
                 .AddProperty("Plain", typeof(List<string>))
                 .AddProperty("Settings", typeof(Dictionary<string, string>));
             Property lines = entity.Properties["Lines"];

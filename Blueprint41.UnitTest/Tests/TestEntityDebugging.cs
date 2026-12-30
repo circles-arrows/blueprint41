@@ -67,7 +67,7 @@ namespace Blueprint41.UnitTest.Tests
                 Entities["DecimalLookup"].Refactor.CreateNode(new { Id = 1.25m, Code = "fraction" });
                 Entities.New("UrlLookup")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
-                    .AddProperty("Address", typeof(Uri), nullable: false, storageConversion: new TestStorageConversion.UriToStringStorageConversion());
+                    .AddProperty("Address", typeof(Uri), nullable: false).WithStorageConversion(new TestStorageConversion.UriToStringStorageConversion());
 
                 Entity mixedBase = Entities.New("MixedKeyBase")
                     .Abstract(true)

@@ -110,9 +110,9 @@ namespace Blueprint41.DatastoreTemplates
         public GeneratorFlavorSettings? AsyncSettings { get; set; }
         public GeneratorFlavorSettings? AnySettings { get; set; }
 
-        public void Log(string text, params object[] arguments) => _log?.Invoke(text, arguments);
-        internal void SetLog(Action<string, object[]> log) => _log = log;
-        private Action<string, object[]>? _log = null;
+        public void Log(string text, params object[] arguments) => _log?.Invoke(this, text, arguments);
+        internal void SetLog(Action<GeneratorBase, string, object[]> log) => _log = log;
+        private Action<GeneratorBase, string, object[]>? _log = null;
 
         public GeneratorBase()
         {
@@ -291,15 +291,15 @@ namespace Blueprint41.DatastoreTemplates
             }
         }
 
-        protected virtual EntityGenerationFlavor? Flavor => null;
+        protected internal virtual EntityGenerationFlavor? Flavor => null;
     }
 
     public abstract class GeneratorBaseBlocking : GeneratorBase
     {
-        protected override EntityGenerationFlavor? Flavor => EntityGenerationFlavor.Blocking;
+        protected internal override EntityGenerationFlavor? Flavor => EntityGenerationFlavor.Blocking;
     }
     public abstract class GeneratorBaseAsync : GeneratorBase
     {
-        protected override EntityGenerationFlavor? Flavor => EntityGenerationFlavor.Async;
+        protected internal override EntityGenerationFlavor? Flavor => EntityGenerationFlavor.Async;
     }
 }

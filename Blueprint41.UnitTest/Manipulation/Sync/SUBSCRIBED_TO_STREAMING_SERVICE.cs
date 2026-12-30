@@ -32,9 +32,9 @@ namespace Datastore.Manipulation.Sync
             StreamingService = @out;
             
             CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["CreationDate"], properties.GetValue("CreationDate"));
-            MonthlyFee = (decimal)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["MonthlyFee"], properties.GetValue("MonthlyFee"));
             StartDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["StartDate"], properties.GetValue("StartDate"));
             EndDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["EndDate"], properties.GetValue("EndDate"));
+            MonthlyFee = (decimal)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["MonthlyFee"], properties.GetValue("MonthlyFee"));
         }
         internal string _elementId { get; private set; }
 
@@ -49,9 +49,9 @@ namespace Datastore.Manipulation.Sync
         public StreamingService StreamingService { get; private set; }
 
         public System.DateTime? CreationDate { get; private set; }
-        public decimal MonthlyFee { get; private set; }
         public System.DateTime? StartDate { get; private set; }
         public System.DateTime? EndDate { get; private set; }
+        public decimal MonthlyFee { get; private set; }
 
         public void Assign(JsNotation<decimal> MonthlyFee = default)
         {
@@ -100,9 +100,9 @@ namespace Datastore.Manipulation.Sync
                 List<QueryCondition> conditions = new List<QueryCondition>();
 
                 if (CreationDate.HasValue) conditions.Add(alias.CreationDate == CreationDate.Value);
-                if (MonthlyFee.HasValue) conditions.Add(alias.MonthlyFee == MonthlyFee.Value);
                 if (StartDate.HasValue) conditions.Add(alias.StartDate == StartDate.Value);
                 if (EndDate.HasValue) conditions.Add(alias.EndDate == EndDate.Value);
+                if (MonthlyFee.HasValue) conditions.Add(alias.MonthlyFee == MonthlyFee.Value);
                 if (InNode.HasValue) conditions.Add(alias.Person(InNode.Value));
                 if (OutNode.HasValue) conditions.Add(alias.StreamingService(OutNode.Value));
 
@@ -155,17 +155,6 @@ namespace Datastore.Manipulation.Sync
                 }
             }
             private DateTimeResult _creationDate = null;
-            public NumericResult MonthlyFee
-            {
-                get
-                {
-                    if (_monthlyFee is null)
-                        _monthlyFee = _relAlias.MonthlyFee;
-
-                    return _monthlyFee;
-                }
-            }
-            private NumericResult _monthlyFee = null;
             public DateTimeResult StartDate
             {
                 get
@@ -188,6 +177,17 @@ namespace Datastore.Manipulation.Sync
                 }
             }
             private DateTimeResult _endDate = null;
+            public NumericResult MonthlyFee
+            {
+                get
+                {
+                    if (_monthlyFee is null)
+                        _monthlyFee = _relAlias.MonthlyFee;
+
+                    return _monthlyFee;
+                }
+            }
+            private NumericResult _monthlyFee = null;
 
             /// <summary>
             /// Person in-node: (Person)-[SUBSCRIBED_TO_STREAMING_SERVICE]->(StreamingService)

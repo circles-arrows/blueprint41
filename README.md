@@ -50,7 +50,7 @@ A property can opt into a paired storage conversion directly when it is defined,
 
 ```csharp
 Entities.New("Person")
-    .AddProperty("Secret", typeof(string), nullable: true, storageConversion: new SecretStringConversion());
+    .AddProperty("Secret", typeof(string), nullable: true).WithStorageConversion(new SecretStringConversion());
 
 // Or, for a property created earlier in this same script:
 Entities["Person"].Properties["Secret"].Refactor.RegisterStorageConversion(new SecretStringConversion());

@@ -208,8 +208,7 @@ namespace Blueprint41
         /// <param name="type">The property type</param>
         /// <param name="nullable">Whether the property can be null, defaults to true</param>
         /// <param name="indexType">The index type</param>
-        /// <param name="storageConversion">An optional conversion that controls how this property's values are stored in the database. It overrides any model-wide conversion registered for the property type. Pass <c>null</c> to use the model-wide conversion, or the native representation if none is registered.</param>
-        public EntityPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null)
+        public EntityPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None)
         {
             Parent.EnsureSchemaMigration();
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>))
@@ -218,9 +217,6 @@ namespace Blueprint41
             VerifyFromInheritedProperties(name);
 
             EntityProperty value = new EntityProperty(this, PropertyType.Attribute, name, type, nullable, indexType);
-            if (storageConversion is not null)
-                value.SetStorageConversion(storageConversion);
-
             Properties.Add(name, value);
             Parent.RecordPropertyAddedInCurrentUpgradeScript(value);
 

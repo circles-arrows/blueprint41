@@ -2042,9 +2042,9 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public void CreateModel()
             {
                 Entities.New("ConvertedStaticKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion()).SetKey();
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).WithStorageConversion(new LivePrefixStringStorageConversion()).SetKey();
                 Entities.New("ConvertedDynamicKey")
-                    .AddProperty("Uid", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion()).SetKey();
+                    .AddProperty("Uid", typeof(string), false, IndexType.Unique).WithStorageConversion(new LivePrefixStringStorageConversion()).SetKey();
                 Entities["ConvertedStaticKey"].Refactor.CreateNode(new { Uid = "static" });
             }
 
@@ -2199,8 +2199,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Entities.New("LiveStorageReplacement")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
-                    .AddProperty("Secret", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion())
-                    .AddProperty("Removed", typeof(string), false, IndexType.Unique, new LivePrefixStringStorageConversion());
+                    .AddProperty("Secret", typeof(string), false, IndexType.Unique).WithStorageConversion(new LivePrefixStringStorageConversion())
+                    .AddProperty("Removed", typeof(string), false, IndexType.Unique).WithStorageConversion(new LivePrefixStringStorageConversion());
                 Entities["LiveStorageReplacement"].Refactor.CreateNode(new
                 {
                     Uid = "replacement",

@@ -574,9 +574,10 @@ if (!DALModel.IsAbstract)
 
             if (arrow is null)
             {
-                Log("Mapping for property {0}, type {1} is not supported for Neo4j",
+                Log("Mapping for property {0}, type {1} is not supported for {2}",
                     issue.PropertyName,
-                    issue.ReturnType.ToCSharp());
+                    issue.ReturnType.ToCSharp(),
+                    Datastore?.DatastoreTechnology.ToString() ?? "the datastore");
             }
             else
             {

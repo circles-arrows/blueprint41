@@ -118,26 +118,26 @@ public partial class SUBSCRIBED_TO_STREAMING_SERVICE_REL : RELATIONSHIP, IFromIn
             Parent = parent;
 
             CreationDate = new DateTimeResult(this, "CreationDate", Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"], Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"].Properties["CreationDate"]);
-            MonthlyFee = new NumericResult(this, "MonthlyFee", Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"], Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"].Properties["MonthlyFee"]);
             StartDate = new DateTimeResult(this, "StartDate", Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"], Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"].Properties["StartDate"]);
             EndDate = new DateTimeResult(this, "EndDate", Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"], Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"].Properties["EndDate"]);
+            MonthlyFee = new NumericResult(this, "MonthlyFee", Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"], Blueprint41.UnitTest.DataStore.MockModel.Model.Relations["SUBSCRIBED_TO_STREAMING_SERVICE"].Properties["MonthlyFee"]);
         }
 
         public Assignment[] Assign(JsNotation<System.DateTime?> CreationDate = default, JsNotation<System.DateTime?> EndDate = default, JsNotation<decimal> MonthlyFee = default, JsNotation<System.DateTime?> StartDate = default)
         {
             List<Assignment> assignments = new List<Assignment>();
             if (CreationDate.HasValue) assignments.Add(new Assignment(this.CreationDate, CreationDate));
-            if (MonthlyFee.HasValue) assignments.Add(new Assignment(this.MonthlyFee, MonthlyFee));
             if (StartDate.HasValue) assignments.Add(new Assignment(this.StartDate, StartDate));
             if (EndDate.HasValue) assignments.Add(new Assignment(this.EndDate, EndDate));
+            if (MonthlyFee.HasValue) assignments.Add(new Assignment(this.MonthlyFee, MonthlyFee));
 
             return assignments.ToArray();
         }
 
         public DateTimeResult CreationDate { get; private set; } 
-        public NumericResult MonthlyFee { get; private set; } 
         public DateTimeResult StartDate { get; private set; } 
         public DateTimeResult EndDate { get; private set; } 
+        public NumericResult MonthlyFee { get; private set; } 
 
         public QueryCondition[] Moment(DateTime? moment)
         {

@@ -112,7 +112,7 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         private static void CreateMomentModel(DatastoreModel model) => model.Entities.New("NormalizationTest")
-            .AddProperty("Moment", typeof(DateTime), nullable: false, storageConversion: new TestStorageConversion.DateTimeToStringStorageConversion());
+            .AddProperty("Moment", typeof(DateTime), nullable: false).WithStorageConversion(new TestStorageConversion.DateTimeToStringStorageConversion());
 
         private static void CreateEnumModel(DatastoreModel model)
         {

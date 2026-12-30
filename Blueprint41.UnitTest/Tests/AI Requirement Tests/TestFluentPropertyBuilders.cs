@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Blueprint41.Core;
 using Blueprint41.UnitTest.DataStore;
 using NUnit.Framework;
 
@@ -14,6 +15,8 @@ namespace Blueprint41.UnitTest.Tests
     /// - Every builder passes all host (entity or relationship) modifiers through, so a chain never has to be broken.
     ///   Host modifiers return the host; AddProperty/SetInProperty/SetOutProperty return a builder for the new property.
     /// - Property modifiers do not exist on the host with a property name parameter; they live on the property.
+    /// - A property-specific storage conversion is set with WithStorageConversion on the value-property builders,
+    ///   not with an AddProperty parameter. Relationship ends (lookups and collections) have no storage conversion.
     /// </summary>
     [TestFixture]
     [NonParallelizable]
@@ -116,6 +119,53 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That((RelationshipProperty)other, Is.SameAs(relation.Properties["Other"]));
             Assert.That((Relationship)other, Is.SameAs(relation));
             Assert.That(other.AddTimeDependence(), Is.SameAs(relation));
+        }
+
+        [Test]
+        public void StorageConversionIsAFluentModifierOfValueProperties()
+        {
+            foreach (Type type in new[] { typeof(Entity), typeof(Relationship), typeof(EntityPropertyBuilder), typeof(RelationshipEndBuilder), typeof(RelationshipPropertyBuilder) })
+            {
+                string[] withConversion = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(m => m.Name == nameof(Entity.AddProperty) && m.GetParameters().Any(p => typeof(StorageConversion).IsAssignableFrom(p.ParameterType)))
+                    .Select(Signature)
+                    .ToArray();
+                Assert.That(withConversion, Is.Empty, $"{type.Name}.AddProperty should not take a storage conversion.");
+            }
+
+            Assert.That(typeof(EntityPropertyBuilder).GetMethod(nameof(EntityPropertyBuilder.WithStorageConversion), new[] { typeof(StorageConversion) })?.ReturnType, Is.EqualTo(typeof(EntityPropertyBuilder)));
+            Assert.That(typeof(RelationshipPropertyBuilder).GetMethod(nameof(RelationshipPropertyBuilder.WithStorageConversion), new[] { typeof(StorageConversion) })?.ReturnType, Is.EqualTo(typeof(RelationshipPropertyBuilder)));
+            Assert.That(typeof(RelationshipEndBuilder).GetMethods().Select(m => m.Name), Has.No.Member(nameof(EntityPropertyBuilder.WithStorageConversion)));
+        }
+
+        [Test]
+        public void WithStorageConversionAppliesToTheDeclaredProperty() => ExecuteModel(WithStorageConversionScript);
+
+        private static void WithStorageConversionScript(DatastoreModel model)
+        {
+            EntityPropertyBuilder secret = model.Entities.New("FluentConverted")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                .AddProperty("Secret", typeof(string), false);
+            Assert.That(secret.WithStorageConversion(new TestStorageConversion.PrefixStringStorageConversion()), Is.SameAs(secret));
+
+            Entity entity = secret.AddProperty("Plain", typeof(string));
+            AssertStoredWithPrefix(entity.Properties["Secret"], expected: true);
+            AssertStoredWithPrefix(entity.Properties["Plain"], expected: false);
+            AssertStoredWithPrefix(entity.Properties["Uid"], expected: false);
+
+            RelationshipPropertyBuilder value = model.Relations.New(entity, entity, "FLUENT_CONVERTED")
+                .SetOutProperty("Related", PropertyType.Collection)
+                .AddProperty("Secret", typeof(string));
+            Assert.That(value.WithStorageConversion(new TestStorageConversion.PrefixStringStorageConversion()), Is.SameAs(value));
+
+            Relationship relation = value.AddProperty("Plain", typeof(string));
+            AssertStoredWithPrefix(relation.Properties["Secret"], expected: true);
+            AssertStoredWithPrefix(relation.Properties["Plain"], expected: false);
+        }
+
+        private static void AssertStoredWithPrefix(Property property, bool expected)
+        {
+            Assert.That(property.ConvertToStoredType("value"), Is.EqualTo(expected ? "stored:value" : "value"), $"{property.Parent.Name}.{property.Name}");
         }
 
         private static void ExecuteModel(Action<DatastoreModel> script)

@@ -43,6 +43,19 @@ namespace Blueprint41
             return this;
         }
 
+        /// <summary>
+        /// Sets the conversion that controls how the values of the added property are stored in the database.
+        /// It overrides any model-wide conversion registered for the property type. Without it, the model-wide conversion is used,
+        /// or the native representation if none is registered. To change the conversion of a property added in an earlier upgrade script,
+        /// use <see cref="IRefactorProperty.RegisterStorageConversion(StorageConversion)"/>, which also migrates the stored values.
+        /// </summary>
+        /// <param name="conversion">The property-specific storage conversion</param>
+        public RelationshipPropertyBuilder WithStorageConversion(StorageConversion conversion)
+        {
+            property.SetStorageConversion(conversion);
+            return this;
+        }
+
         #endregion
 
         #region Relationship Modifiers
@@ -79,9 +92,10 @@ namespace Blueprint41
         /// Add a new property
         /// </summary>
         /// <param name="name">The name of the property</param>
-        /// <param name="type">The type of the property</param>
-        /// <param name="storageConversion">The property-specific storage conversion</param>
-        public RelationshipPropertyBuilder AddProperty(string name, Type type, StorageConversion storageConversion) => Relationship.AddProperty(name, type, storageConversion);
+        /// <param name="enumeration">The possible values the property can have</param>
+        /// <param name="nullable">Whether the property can be null</param>
+        /// <param name="indexType">The type of the index</param>
+        public RelationshipPropertyBuilder AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None) => Relationship.AddProperty(name, enumeration, nullable, indexType);
 
         /// <summary>
         /// Add a new property
@@ -90,18 +104,7 @@ namespace Blueprint41
         /// <param name="enumeration">The possible values the property can have</param>
         /// <param name="nullable">Whether the property can be null</param>
         /// <param name="indexType">The type of the index</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public RelationshipPropertyBuilder AddProperty(string name, string[] enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null) => Relationship.AddProperty(name, enumeration, nullable, indexType, storageConversion);
-
-        /// <summary>
-        /// Add a new property
-        /// </summary>
-        /// <param name="name">The name of the property</param>
-        /// <param name="enumeration">The possible values the property can have</param>
-        /// <param name="nullable">Whether the property can be null</param>
-        /// <param name="indexType">The type of the index</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public RelationshipPropertyBuilder AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null) => Relationship.AddProperty(name, enumeration, nullable, indexType, storageConversion);
+        public RelationshipPropertyBuilder AddProperty(string name, Enumeration enumeration, bool nullable = true, IndexType indexType = IndexType.None) => Relationship.AddProperty(name, enumeration, nullable, indexType);
 
         /// <summary>
         /// Add a new property
@@ -109,8 +112,7 @@ namespace Blueprint41
         /// <param name="name">The name of the property</param>
         /// <param name="type">The type of the property</param>
         /// <param name="indexType">The type of the index</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public RelationshipPropertyBuilder AddProperty(string name, Type type, IndexType indexType, StorageConversion? storageConversion = null) => Relationship.AddProperty(name, type, indexType, storageConversion);
+        public RelationshipPropertyBuilder AddProperty(string name, Type type, IndexType indexType) => Relationship.AddProperty(name, type, indexType);
 
         /// <summary>
         /// Add a new property
@@ -119,8 +121,7 @@ namespace Blueprint41
         /// <param name="type">The type of the property</param>
         /// <param name="nullable">Whether the property can be null</param>
         /// <param name="indexType">The type of the index</param>
-        /// <param name="storageConversion">The optional property-specific storage conversion</param>
-        public RelationshipPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None, StorageConversion? storageConversion = null) => Relationship.AddProperty(name, type, nullable, indexType, storageConversion);
+        public RelationshipPropertyBuilder AddProperty(string name, Type type, bool nullable, IndexType indexType = IndexType.None) => Relationship.AddProperty(name, type, nullable, indexType);
 
         #endregion
     }
