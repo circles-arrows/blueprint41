@@ -418,6 +418,7 @@ After:
             foreach (StorageConversion conversion in conversions)
             {
                 ValidateStorageConversion(conversion, nameof(conversions));
+                ClaimReplayIdentity(conversion);
                 storageConversions[conversion.ModelType] = conversion;
             }
         }
@@ -425,6 +426,7 @@ After:
         internal void RegisterStorageConversion(StorageConversion conversion)
         {
             ValidateStorageConversion(conversion, nameof(conversion));
+            ClaimReplayIdentity(conversion);
             storageConversions.TryGetValue(conversion.ModelType, out StorageConversion? oldConversion);
 
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
@@ -498,7 +500,7 @@ After:
                 modelType == typeof(byte[]);
         }
 
-        private static void ValidateStorageConversion(StorageConversion conversion, string parameterName)
+        private void ValidateStorageConversion(StorageConversion conversion, string parameterName)
         {
             if (conversion is null)
                 throw new ArgumentNullException(parameterName);
@@ -506,7 +508,21 @@ After:
                 throw new ArgumentException("Register the non-nullable model type; nullable values use the same conversion.", parameterName);
             if (conversion.StorageType != typeof(bool) && conversion.StorageType != typeof(long) && conversion.StorageType != typeof(double) && conversion.StorageType != typeof(string))
                 throw new NotSupportedException($"The storage type '{conversion.StorageType}' is not a supported scalar database type.");
+
+            Type conversionType = conversion.GetType();
+            string identity = conversion.ReplayIdentity;
+            if (string.IsNullOrWhiteSpace(identity))
+                throw new ArgumentException($"Storage conversion '{conversionType}' must declare a {nameof(StorageConversion.ReplayIdentity)}.", parameterName);
+            if (identity.StartsWith(ReservedReplayIdentityPrefix, StringComparison.Ordinal) && conversionType.Assembly != typeof(StorageConversion).Assembly)
+                throw new ArgumentException($"Storage conversion '{conversionType}' uses replay identity '{identity}'; identities starting with '{ReservedReplayIdentityPrefix}' are reserved for Blueprint41 conversions.", parameterName);
+            if (storageConversionIdentities.TryGetValue(identity, out Type? owner) && owner != conversionType)
+                throw new InvalidOperationException($"Storage conversion '{conversionType}' uses replay identity '{identity}', which already belongs to '{owner}'. Each identity belongs to one conversion class.");
         }
+
+        private void ClaimReplayIdentity(StorageConversion conversion) => storageConversionIdentities[conversion.ReplayIdentity] = conversion.GetType();
+
+        private const string ReservedReplayIdentityPrefix = "bp41:";
+        private readonly Dictionary<string, Type> storageConversionIdentities = new Dictionary<string, Type>(StringComparer.Ordinal);
 
         internal void ValidatePropertyStorageConversion(Property property, StorageConversion conversion)
         {
@@ -520,6 +536,7 @@ After:
                 throw new ArgumentException($"The conversion model type '{conversion.ModelType}' does not match property '{property.Name}' type '{property.SystemReturnType}'.", nameof(conversion));
             if (IsFrameworkTimestamp(property))
                 throw new InvalidOperationException($"Framework timestamp property '{property.Parent.Name}.{property.Name}' has a fixed storage representation.");
+            ClaimReplayIdentity(conversion);
         }
 
         private void ValidatePropertyOwner(Property property)
@@ -930,11 +947,10 @@ After:
         private string GetStoragePipelineReplayIdentity(Type modelType, StorageConversion? policy, bool decode)
         {
             Type underlying = Nullable.GetUnderlyingType(modelType) ?? modelType;
-            string typeIdentity = modelType.AssemblyQualifiedName ?? throw new NotSupportedException($"Type '{modelType}' has no stable replay identity.");
+            string typeIdentity = Conversion.GetStableTypeName(modelType);
             StorageConversion? effective = decode ? ResolveConversion(underlying, policy) : ResolveEncodeConversion(underlying, policy);
             if (effective is not null)
-                return ComposeMigrationIdentity(typeIdentity, effective.GetReplayIdentity()
-                    ?? throw new NotSupportedException($"Storage conversion '{effective.GetType()}' does not declare a stable replay identity."));
+                return ComposeMigrationIdentity(typeIdentity, effective.ReplayIdentity);
 
             if (underlying.IsGenericType)
             {

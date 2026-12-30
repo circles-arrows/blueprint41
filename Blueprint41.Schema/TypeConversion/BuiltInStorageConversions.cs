@@ -9,20 +9,38 @@ namespace Blueprint41.TypeConversion
     /// </summary>
     public sealed class DateTimeToLongStorageConversion : StorageConversion<DateTime, long>
     {
+        public override string ReplayIdentity => "bp41:datetime-unix-milliseconds";
         public override bool NormalizeOnAssignment => true;
         public override long ToStorage(DateTime value) => DateTimeToLong.ConvertValue(value);
         public override DateTime FromStorage(long value) => LongToDateTime.ConvertValue(value);
     }
 
     /// <summary>
-    /// Stores a decimal as a long scaled by 10^8: values are rounded to 8 decimals and limited to about ±92 billion. This is the Blueprint41 v1 representation.
+    /// Stores a decimal as a long scaled by 10^scale: values are rounded to <see cref="Scale"/> decimals and limited to about ±9.2 × 10^(18 - scale).
+    /// Queries compare and sort numerically. Scale 8 is the Blueprint41 v1 representation.
     /// </summary>
     public sealed class DecimalToLongStorageConversion : StorageConversion<decimal, long>
     {
-        public override string ReplayIdentity => "blueprint41:decimal-long-storage:v1";
+        private readonly decimal factor;
+
+        /// <param name="scale">The number of decimals to store, from 0 to 18. Each extra decimal divides the range by 10.</param>
+        public DecimalToLongStorageConversion(int scale)
+        {
+            if (scale < 0 || scale > 18)
+                throw new ArgumentOutOfRangeException(nameof(scale), scale, "The scale must be between 0 and 18.");
+
+            Scale = scale;
+            factor = 1m;
+            for (int index = 0; index < scale; index++)
+                factor *= 10m;
+        }
+
+        public int Scale { get; }
+
+        public override string ReplayIdentity => "bp41:decimal-scaled-long-" + Scale.ToString(CultureInfo.InvariantCulture);
         public override bool NormalizeOnAssignment => true;
-        public override long ToStorage(decimal value) => DecimalToLong.ConvertValue(value);
-        public override decimal FromStorage(long value) => LongToDecimal.ConvertValue(value);
+        public override long ToStorage(decimal value) => DecimalToLong.ConvertValue(value, factor);
+        public override decimal FromStorage(long value) => LongToDecimal.ConvertValue(value, factor);
     }
 
     /// <summary>
@@ -30,7 +48,7 @@ namespace Blueprint41.TypeConversion
     /// </summary>
     public sealed class DecimalToStringStorageConversion : StorageConversion<decimal, string>
     {
-        public override string ReplayIdentity => "blueprint41:decimal-string-storage:v1";
+        public override string ReplayIdentity => "bp41:decimal-string";
         // Dividing by one with the maximum scale yields the smallest scale that represents the value, which removes trailing zeros.
         public override string ToStorage(decimal value) => (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
         public override decimal FromStorage(string value) => decimal.Parse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
@@ -64,7 +82,7 @@ namespace Blueprint41.TypeConversion
 
         public GuidStorage Storage { get; }
 
-        public override string ReplayIdentity => $"blueprint41:guid-string-storage:{name}:v1";
+        public override string ReplayIdentity => "bp41:guid-" + name;
         public override string ToStorage(Guid value) => upperCase ? value.ToString(format).ToUpperInvariant() : value.ToString(format);
         public override Guid FromStorage(string value) => Guid.Parse(value);
     }

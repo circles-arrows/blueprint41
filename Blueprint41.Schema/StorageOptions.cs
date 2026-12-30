@@ -34,13 +34,13 @@ namespace Blueprint41
         public GuidStorage Guid { get; set; }
 
         /// <summary>
-        /// The representations used by Blueprint41 version 1: DateTime as Unix milliseconds, decimal as a scaled long and Guid as braced lower-case text.
+        /// The representations used by Blueprint41 version 1: DateTime as Unix milliseconds, decimal as a long scaled by 10^8 and Guid as braced lower-case text.
         /// Use these for databases created with Blueprint41 version 1.
         /// </summary>
         public static StorageOptions UseV1Conversions() => new StorageOptions
         {
             DateTime = DateTimeStorage.UnixMilliseconds,
-            Decimal = DecimalStorage.ScaledLong,
+            Decimal = DecimalStorage.ScaledLong8,
             Guid = GuidStorage.BracedLower,
         };
 
@@ -50,7 +50,7 @@ namespace Blueprint41
         }
 
         /// <summary>
-        /// A readable description of the selected options, stored in the database, for example "DateTime=unix-milliseconds:v1;Decimal=scaled-long:v1;Guid=braced-lower:v1".
+        /// A readable description of the selected options, stored in the database, for example "DateTime=unix-milliseconds;Decimal=scaled-long-8;Guid=braced-lower".
         /// The identities are fixed per option, so renaming an enum value does not change the signature.
         /// </summary>
         internal string GetSignature()
@@ -95,25 +95,28 @@ namespace Blueprint41
             yield return DateTime switch
             {
                 DateTimeStorage.NotSupported => (nameof(DateTime), NotSupportedIdentity, null),
-                DateTimeStorage.UnixMilliseconds => (nameof(DateTime), "unix-milliseconds:v1", new DateTimeToLongStorageConversion()),
+                DateTimeStorage.UnixMilliseconds => (nameof(DateTime), "unix-milliseconds", new DateTimeToLongStorageConversion()),
                 _ => throw Undefined(nameof(DateTime), DateTime),
             };
             yield return Decimal switch
             {
                 DecimalStorage.NotSupported => (nameof(Decimal), NotSupportedIdentity, null),
-                DecimalStorage.ScaledLong => (nameof(Decimal), "scaled-long:v1", new DecimalToLongStorageConversion()),
-                DecimalStorage.String => (nameof(Decimal), "string:v1", new DecimalToStringStorageConversion()),
+                DecimalStorage.ScaledLong2 => (nameof(Decimal), "scaled-long-2", new DecimalToLongStorageConversion(2)),
+                DecimalStorage.ScaledLong4 => (nameof(Decimal), "scaled-long-4", new DecimalToLongStorageConversion(4)),
+                DecimalStorage.ScaledLong6 => (nameof(Decimal), "scaled-long-6", new DecimalToLongStorageConversion(6)),
+                DecimalStorage.ScaledLong8 => (nameof(Decimal), "scaled-long-8", new DecimalToLongStorageConversion(8)),
+                DecimalStorage.String => (nameof(Decimal), "string", new DecimalToStringStorageConversion()),
                 _ => throw Undefined(nameof(Decimal), Decimal),
             };
             yield return Guid switch
             {
                 GuidStorage.NotSupported => (nameof(Guid), NotSupportedIdentity, null),
-                GuidStorage.CompactLower => (nameof(Guid), "compact-lower:v1", new GuidToStringStorageConversion(Guid)),
-                GuidStorage.CompactUpper => (nameof(Guid), "compact-upper:v1", new GuidToStringStorageConversion(Guid)),
-                GuidStorage.CanonicalLower => (nameof(Guid), "canonical-lower:v1", new GuidToStringStorageConversion(Guid)),
-                GuidStorage.CanonicalUpper => (nameof(Guid), "canonical-upper:v1", new GuidToStringStorageConversion(Guid)),
-                GuidStorage.BracedLower => (nameof(Guid), "braced-lower:v1", new GuidToStringStorageConversion(Guid)),
-                GuidStorage.BracedUpper => (nameof(Guid), "braced-upper:v1", new GuidToStringStorageConversion(Guid)),
+                GuidStorage.CompactLower => (nameof(Guid), "compact-lower", new GuidToStringStorageConversion(Guid)),
+                GuidStorage.CompactUpper => (nameof(Guid), "compact-upper", new GuidToStringStorageConversion(Guid)),
+                GuidStorage.CanonicalLower => (nameof(Guid), "canonical-lower", new GuidToStringStorageConversion(Guid)),
+                GuidStorage.CanonicalUpper => (nameof(Guid), "canonical-upper", new GuidToStringStorageConversion(Guid)),
+                GuidStorage.BracedLower => (nameof(Guid), "braced-lower", new GuidToStringStorageConversion(Guid)),
+                GuidStorage.BracedUpper => (nameof(Guid), "braced-upper", new GuidToStringStorageConversion(Guid)),
                 _ => throw Undefined(nameof(Guid), Guid),
             };
         }

@@ -22,6 +22,7 @@ namespace Blueprint41.UnitTest.Tests
     {
         internal sealed class LinesStorageConversion : StorageConversion<List<string>, string>
         {
+            public override string ReplayIdentity => "test:lines";
             public override bool NormalizeOnAssignment => true;
             public override string ToStorage(List<string> value) => string.Join("\n", value);
             public override List<string> FromStorage(string value) => value.Split('\n').ToList();
@@ -29,6 +30,7 @@ namespace Blueprint41.UnitTest.Tests
 
         internal sealed class PairsStorageConversion : StorageConversion<Dictionary<string, string>, string>
         {
+            public override string ReplayIdentity => "test:pairs";
             public override string ToStorage(Dictionary<string, string> value) => string.Join(";", value.Select(item => item.Key + "=" + item.Value));
             public override Dictionary<string, string> FromStorage(string value) => value.Split(';').Select(item => item.Split('=')).ToDictionary(item => item[0], item => item[1]);
         }

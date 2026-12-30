@@ -35,7 +35,7 @@ namespace Blueprint41.UnitTest.Tests
             public void CreateModel()
             {
                 Refactor.RegisterStorageConversion(new GuidToStringStorageConversion(GuidStorage.BracedLower));
-                Refactor.RegisterStorageConversion(new DecimalToLongStorageConversion());
+                Refactor.RegisterStorageConversion(new DecimalToLongStorageConversion(8));
                 Entity parent = Entities.New("DisplayBase")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Name", typeof(string));

@@ -226,21 +226,16 @@ namespace Blueprint41.Core
             // Effectively make this unusable.. except via reflection...
         }
 
-        public override string? ReplayIdentity
+        // Nullable wrappers replay as the registered conversion they wrap; other runtime conversions (casts, IConvertible) are not replayable.
+        internal override string? GetReplayIdentity()
         {
-            get
-            {
-                Type? source = Nullable.GetUnderlyingType(typeof(TFrom));
-                Type? target = Nullable.GetUnderlyingType(typeof(TTo));
-                if (source is null && target is null)
-                    return null;
-                Conversion? dependency = GetRegisteredReplayDependency(source ?? typeof(TFrom), target ?? typeof(TTo));
-                string? identity = dependency?.GetReplayIdentity();
-                return identity is null ? null : "nullable-v1:" + identity;
-            }
+            Type? source = Nullable.GetUnderlyingType(typeof(TFrom));
+            Type? target = Nullable.GetUnderlyingType(typeof(TTo));
+            if (source is null && target is null)
+                return null;
+            Conversion? dependency = GetRegisteredReplayDependency(source ?? typeof(TFrom), target ?? typeof(TTo));
+            return dependency?.GetReplayIdentity() is null ? null : ComposeReplayIdentity(FromType, ToType);
         }
-
-        internal override string? GetReplayIdentity() => ComposeReplayIdentity(GetType(), FromType, ToType, ReplayIdentity);
 
         [return: MaybeNull]
         protected override TTo Converter([AllowNull] TFrom value)

@@ -7,39 +7,9 @@ using NUnit.Framework;
 
 namespace Blueprint41.UnitTest.Tests
 {
-    [SetUpFixture]
-    internal class TypeConversionSetup
-    {
-        [OneTimeSetUp]
-        public void RegisterCustomConversion()
-        {
-            Conversion.Register(new TestTypeConversion());
-        }
-    }
-
     [TestFixture]
-    internal class TestTypeConversion : Conversion<int, Guid>
+    internal class TestTypeConversion
     {
-        protected override Guid Converter(int value) => new Guid(value, 0, 0, new byte[8]);
-
-        [Test]
-        public void ExplicitRegistrationWorksForGenericRuntimeAndNullableConversions()
-        {
-            Guid expected = new Guid(42, 0, 0, new byte[8]);
-            Assert.That(Conversion<int, Guid>.Convert(42), Is.EqualTo(expected));
-            Assert.That(Conversion.Convert(typeof(int), typeof(Guid), 42), Is.EqualTo(expected));
-            Assert.That(Conversion<int?, Guid?>.Convert(42), Is.EqualTo(expected));
-            Assert.That(Conversion<int?, Guid?>.Convert(null), Is.Null);
-        }
-
-        [Test]
-        public void RegistrationAfterConversionIsRejected()
-        {
-            Conversion<int, Guid>.Convert(42);
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Conversion.Register(new TestTypeConversion()));
-            Assert.That(error.Message, Does.Contain("before any conversion is used"));
-        }
-
         [Test]
         public void BuiltInStorageConversionsRemainAvailable()
         {
@@ -56,25 +26,13 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public void NullConversionRegistrationIsRejected()
-        {
-            Assert.Throws<ArgumentNullException>(() => Conversion.Register(null!));
-        }
-
-        [Test]
-        public void DuplicateConversionRegistrationIsRejected()
-        {
-            Assert.Throws<InvalidOperationException>(() => Conversion.Register(new TestTypeConversion()));
-        }
-
-        [Test]
         public void BuiltInStorageConvertersRoundTripValues()
         {
             DateTime epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             Guid identifier = Guid.Empty;
 
             var date = new Blueprint41.TypeConversion.DateTimeToLongStorageConversion();
-            var amount = new Blueprint41.TypeConversion.DecimalToLongStorageConversion();
+            var amount = new Blueprint41.TypeConversion.DecimalToLongStorageConversion(8);
             var guid = new Blueprint41.TypeConversion.GuidToStringStorageConversion(GuidStorage.BracedLower);
 
             Assert.That(date.FromStorage(date.ToStorage(epoch)), Is.EqualTo(epoch));

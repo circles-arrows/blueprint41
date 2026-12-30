@@ -22,12 +22,14 @@ namespace Blueprint41.UnitTest.Tests
 
         internal sealed class UriToStringStorageConversion : StorageConversion<Uri, string>
         {
+            public override string ReplayIdentity => "test:uri-absolute";
             public override string ToStorage(Uri value) => value.AbsoluteUri;
             public override Uri FromStorage(string value) => new Uri(value, UriKind.Absolute);
         }
 
         internal sealed class PrefixStringStorageConversion : StorageConversion<string, string>
         {
+            public override string ReplayIdentity => "test:string-prefix";
             public bool ReturnNullToStorage { get; set; }
             public bool ReturnNullFromStorage { get; set; }
 
@@ -44,6 +46,7 @@ namespace Blueprint41.UnitTest.Tests
 
         internal sealed class DateTimeToStringStorageConversion : StorageConversion<DateTime, string>
         {
+            public override string ReplayIdentity => "test:datetime-roundtrip";
             public override string ToStorage(DateTime value) => value.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
             public override DateTime FromStorage(string value) => DateTime.Parse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind);
         }
@@ -186,7 +189,7 @@ namespace Blueprint41.UnitTest.Tests
         [Test]
         public void DecimalConverterPreservesExistingScaleAndRounding()
         {
-            var converter = new DecimalToLongStorageConversion();
+            var converter = new DecimalToLongStorageConversion(8);
 
             Assert.That(converter.ToStorage(12.345678914m), Is.EqualTo(1234567891L));
             Assert.That(converter.FromStorage(1234567891L), Is.EqualTo(12.34567891m));
@@ -401,7 +404,7 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That(second.ConvertFromStoredType<Dictionary<string, DateTime?>>(secondStored), Is.EqualTo(values));
             Assert.That(first.ConvertToStoredType<Dictionary<string, DateTime?>>(null!), Is.Null);
             Assert.That(second.ConvertFromStoredType<Dictionary<string, DateTime?>>(null), Is.Null);
-            RegisterStorageConversion(second, new DecimalToLongStorageConversion());
+            RegisterStorageConversion(second, new DecimalToLongStorageConversion(8));
             var numbers = new Dictionary<int, decimal?> { [1] = 12.5m, [2] = null };
             string storedNumbers = (string)second.ConvertToStoredType(numbers)!;
             Assert.That(storedNumbers, Is.EqualTo(Conversion<Dictionary<int, decimal?>, string>.Convert(numbers)));
@@ -416,7 +419,7 @@ namespace Blueprint41.UnitTest.Tests
             PersistenceProvider provider = model.PersistenceProvider;
             RegisterStorageConversion(provider, new GuidToStringStorageConversion(GuidStorage.BracedLower));
             RegisterStorageConversion(provider, new DateTimeToLongStorageConversion());
-            RegisterStorageConversion(provider, new DecimalToLongStorageConversion());
+            RegisterStorageConversion(provider, new DecimalToLongStorageConversion(8));
             Check(new Dictionary<bool, float?> { [true] = 1.5f, [false] = null });
             Check(new Dictionary<char, Guid> { ['x'] = Guid.Parse("c5d601e0-8312-4aa3-9c44-c804720a950b") });
             Check(new Dictionary<DateTime, string> { [new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc)] = "value" });
@@ -770,7 +773,7 @@ namespace Blueprint41.UnitTest.Tests
             InvalidOperationException dataMigration = Assert.Throws<InvalidOperationException>(() => RunScript(dataMigrationModel, () =>
             {
                 typeof(DatastoreModel).GetField("datamigration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dataMigrationModel, true);
-                try { ((IRefactorGlobal)dataMigrationModel).RegisterStorageConversion(new DecimalToLongStorageConversion()); }
+                try { ((IRefactorGlobal)dataMigrationModel).RegisterStorageConversion(new DecimalToLongStorageConversion(8)); }
                 finally { typeof(DatastoreModel).GetField("datamigration", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dataMigrationModel, false); }
             }))!;
             Assert.That(dataMigration.InnerException!.Message, Does.Contain("data migration"));

@@ -237,7 +237,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             }
 
             public void RegisterReplayableGuidConversion() => Refactor.RegisterStorageConversion(new LiveGuidStorageConversion());
-            public void RegisterUnusedDecimalConversion() => Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.DecimalToLongStorageConversion());
+            public void RegisterUnusedDecimalConversion() => Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.DecimalToLongStorageConversion(8));
         }
 
         private class ReplayableStringConversion : StorageConversion<string, string>
@@ -2024,6 +2024,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
         private sealed class LivePrefixStringStorageConversion : StorageConversion<string, string>
         {
+            public override string ReplayIdentity => "test:live-prefix";
             public override string ToStorage(string value) => "stored:" + value;
             public override string FromStorage(string value)
             {
@@ -2148,6 +2149,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
         private sealed class LiveReplacementPrefixStorageConversion : StorageConversion<string, string>
         {
+            public override string ReplayIdentity => "test:live-replacement-prefix";
             public string? FailOnValue { get; set; }
             public override string ToStorage(string value)
             {

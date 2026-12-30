@@ -19,7 +19,7 @@ namespace Blueprint41.UnitTest.Tests
     [NonParallelizable]
     internal class TestInitialStorageConversionsLive : TestBase
     {
-        private const string V1Signature = "DateTime=unix-milliseconds:v1;Decimal=scaled-long:v1;Guid=braced-lower:v1";
+        private const string V1Signature = "DateTime=unix-milliseconds;Decimal=scaled-long-8;Guid=braced-lower";
 
         private class V1OptionsModel : DatastoreModelEx<V1OptionsModel>
         {
@@ -88,7 +88,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             StringOptionsModel strings = Connect<StringOptionsModel>();
             strings.Execute(true);
-            Assert.That(ReadRecorded(strings), Is.EqualTo("DateTime=unix-milliseconds:v1;Decimal=string:v1;Guid=canonical-lower:v1"));
+            Assert.That(ReadRecorded(strings), Is.EqualTo("DateTime=unix-milliseconds;Decimal=string;Guid=canonical-lower"));
 
             NothingSupportedModel nothing = Connect<NothingSupportedModel>();
             nothing.Execute(true);
@@ -112,8 +112,8 @@ namespace Blueprint41.UnitTest.Tests
 
             StringOptionsModel changed = Connect<StringOptionsModel>(teardown: false);
             InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => changed.Execute(true))!;
-            Assert.That(failure.Message, Does.Contain("Decimal: database 'scaled-long:v1', model 'string:v1'"));
-            Assert.That(failure.Message, Does.Contain("Guid: database 'braced-lower:v1', model 'canonical-lower:v1'"));
+            Assert.That(failure.Message, Does.Contain("Decimal: database 'scaled-long-8', model 'string'"));
+            Assert.That(failure.Message, Does.Contain("Guid: database 'braced-lower', model 'canonical-lower'"));
             Assert.That(failure.Message, Does.Not.Contain("DateTime:"));
             Assert.That(failure.Message, Does.Contain("RegisterStorageConversion"));
             Assert.That(ReadRecorded(original), Is.EqualTo(V1Signature));
@@ -134,7 +134,7 @@ namespace Blueprint41.UnitTest.Tests
         public void FirstUpgradeThatCompletedNoScriptAdoptsTheModelOptions()
         {
             V1OptionsModel model = Connect<V1OptionsModel>();
-            Run(model, "CREATE (:RefactorVersion {InitialStorageConversions: 'DateTime=not-supported;Decimal=string:v1;Guid=not-supported'})");
+            Run(model, "CREATE (:RefactorVersion {InitialStorageConversions: 'DateTime=not-supported;Decimal=string;Guid=not-supported'})");
 
             model.Execute(true);
 

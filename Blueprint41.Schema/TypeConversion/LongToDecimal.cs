@@ -8,8 +8,8 @@ namespace Blueprint41.TypeConversion
 {
     internal class LongToDecimal : Conversion<long, decimal>
     {
-        public override string ReplayIdentity => "blueprint41:long-to-decimal:v1";
-        internal static decimal ConvertValue(long value) => ((decimal)value) / PersistenceProvider.DECIMAL_FACTOR;
+        internal static decimal ConvertValue(long value) => ConvertValue(value, PersistenceProvider.DECIMAL_FACTOR);
+        internal static decimal ConvertValue(long value, decimal factor) => ((decimal)value) / factor;
         protected override decimal Converter(long value) => ConvertValue(value);
     }
 }

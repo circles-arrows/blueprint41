@@ -45,6 +45,23 @@ namespace Blueprint41.UnitTest.Tests
             protected override StorageOptions InitialStorageConversions() => new StorageOptions { Guid = guid };
         }
 
+        private sealed class DecimalStorageMockModel : MockModel
+        {
+            private readonly DecimalStorage storage;
+
+            public DecimalStorageMockModel(DecimalStorage storage, long expectedStored, decimal expectedRead)
+            {
+                this.storage = storage;
+                ExpectedStored = expectedStored;
+                ExpectedRead = expectedRead;
+            }
+
+            public long ExpectedStored { get; }
+            public decimal ExpectedRead { get; }
+
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions { Decimal = storage };
+        }
+
         private sealed class NothingSupportedMockModel : MockModel
         {
             protected override StorageOptions InitialStorageConversions() => new StorageOptions();
@@ -87,7 +104,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             StorageOptions options = StorageOptions.UseV1Conversions();
             Assert.That(options.DateTime, Is.EqualTo(DateTimeStorage.UnixMilliseconds));
-            Assert.That(options.Decimal, Is.EqualTo(DecimalStorage.ScaledLong));
+            Assert.That(options.Decimal, Is.EqualTo(DecimalStorage.ScaledLong8));
             Assert.That(options.Guid, Is.EqualTo(GuidStorage.BracedLower));
         }
 
@@ -117,6 +134,49 @@ namespace Blueprint41.UnitTest.Tests
         public void ScriptsCannotOptInToVersion1ConversionsAnymore()
         {
             Assert.That(typeof(IRefactorGlobal).GetMethod("UseV1Conversions"), Is.Null);
+        }
+
+        [TestCase(DecimalStorage.ScaledLong2, 1235L, "12.35")]
+        [TestCase(DecimalStorage.ScaledLong4, 123457L, "12.3457")]
+        [TestCase(DecimalStorage.ScaledLong6, 12345679L, "12.345679")]
+        [TestCase(DecimalStorage.ScaledLong8, 1234567890L, "12.3456789")]
+        public void ScaledLongOptionsStoreTheValueRoundedToTheirScale(DecimalStorage storage, long expectedStored, string expectedRead)
+        {
+            ExecuteModel(new DecimalStorageMockModel(storage, expectedStored, decimal.Parse(expectedRead, System.Globalization.CultureInfo.InvariantCulture)),
+                ScaledLongOptionsStoreTheValueRoundedToTheirScaleScript);
+        }
+
+        private static void ScaledLongOptionsStoreTheValueRoundedToTheirScaleScript(DatastoreModel model)
+        {
+            var expected = (DecimalStorageMockModel)model;
+            Assert.That(model.PersistenceProvider.ConvertToStoredType(12.3456789m), Is.EqualTo(expected.ExpectedStored));
+            Assert.That(model.PersistenceProvider.ConvertFromStoredType<decimal>(expected.ExpectedStored), Is.EqualTo(expected.ExpectedRead));
+        }
+
+        [TestCase(0, "bp41:decimal-scaled-long-0")]
+        [TestCase(3, "bp41:decimal-scaled-long-3")]
+        [TestCase(18, "bp41:decimal-scaled-long-18")]
+        public void ScaledLongConversionAcceptsAnyScaleFrom0To18AndIdentifiesIt(int scale, string identity)
+        {
+            var conversion = new DecimalToLongStorageConversion(scale);
+            Assert.That(conversion.Scale, Is.EqualTo(scale));
+            Assert.That(conversion.ReplayIdentity, Is.EqualTo(identity));
+            Assert.That(conversion.FromStorage(conversion.ToStorage(1.125m)), Is.EqualTo(Math.Round(1.125m, scale)));
+        }
+
+        [TestCase(-1)]
+        [TestCase(19)]
+        public void ScaledLongConversionRejectsScalesOutsideTheLongRange(int scale)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DecimalToLongStorageConversion(scale));
+        }
+
+        [Test]
+        public void ScaledLongConversionRejectsValuesOutsideTheRangeOfItsScale()
+        {
+            var conversion = new DecimalToLongStorageConversion(18);
+            Assert.That(conversion.ToStorage(9.2m), Is.EqualTo(9200000000000000000L));
+            Assert.Throws<OverflowException>(() => conversion.ToStorage(9.3m));
         }
 
         [TestCase("1.50", "1.5")]

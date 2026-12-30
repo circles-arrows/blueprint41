@@ -48,28 +48,29 @@ namespace Blueprint41.Core
         public abstract Type ToType { get; }
 
         /// <summary>
-        /// A nonsecret, stable replay identity, or null when replay is unsupported. Override only if conversion
-        /// is deterministic across retries, including external dependencies, and change the identity whenever
-        /// behavior or configuration changes. This is an author assertion, not a verification of external state.
+        /// The replay identity of a registered conversion, or null when the conversion is not replayable. Directional conversions are built in
+        /// and unique per type pair, so the type pair identifies the conversion.
         /// </summary>
-        public virtual string? ReplayIdentity => null;
-
         internal virtual string? GetReplayIdentity()
         {
             if (!ReferenceEquals(GetRegisteredReplayDependency(FromType, ToType), this))
                 return null;
-            return ComposeReplayIdentity(GetType(), FromType, ToType, ReplayIdentity);
+            return ComposeReplayIdentity(FromType, ToType);
         }
 
-        internal static string? ComposeReplayIdentity(Type converterType, Type fromType, Type toType, string? identity)
+        internal static string ComposeReplayIdentity(Type fromType, Type toType) => "bp41:" + GetStableTypeName(fromType) + "->" + GetStableTypeName(toType);
+
+        /// <summary>
+        /// The full type name without assembly names or versions, so it stays the same across Blueprint41 releases and target frameworks.
+        /// </summary>
+        internal static string GetStableTypeName(Type type)
         {
-            string? type = converterType.AssemblyQualifiedName;
-            string? from = fromType.AssemblyQualifiedName;
-            string? to = toType.AssemblyQualifiedName;
-            if (string.IsNullOrWhiteSpace(identity) || type is null || from is null || to is null)
-                return null;
-            string Part(string value) => value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + value;
-            return "conversion-v1:" + Part(type) + Part(from) + Part(to) + Part(identity!);
+            if (type.IsArray)
+                return GetStableTypeName(type.GetElementType()!) + "[" + new string(',', type.GetArrayRank() - 1) + "]";
+            if (!type.IsGenericType)
+                return type.FullName ?? type.Name;
+            Type definition = type.GetGenericTypeDefinition();
+            return (definition.FullName ?? definition.Name) + "[" + string.Join(",", type.GetGenericArguments().Select(GetStableTypeName)) + "]";
         }
 
         internal static Conversion? GetRegisteredReplayDependency(Type from, Type to)
@@ -103,7 +104,7 @@ namespace Blueprint41.Core
             registeredConverters.Add(converter);
         }
 
-        public static void Register(Conversion converter)
+        internal static void Register(Conversion converter)
         {
             if (converter is null)
                 throw new ArgumentNullException(nameof(converter));
