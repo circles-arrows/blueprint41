@@ -19,7 +19,7 @@ namespace Blueprint41.UnitTest.Tests
     [NonParallelizable]
     internal class TestInitialStorageConversionsLive : TestBase
     {
-        private const string V1Signature = "DateTime=unix-milliseconds:v1;Decimal=scaled-long:v1;Guid=braced-string:v1";
+        private const string V1Signature = "DateTime=unix-milliseconds:v1;Decimal=scaled-long:v1;Guid=braced-lower:v1";
 
         private class V1OptionsModel : DatastoreModelEx<V1OptionsModel>
         {
@@ -38,7 +38,7 @@ namespace Blueprint41.UnitTest.Tests
             {
                 DateTime = DateTimeStorage.UnixMilliseconds,
                 Decimal = DecimalStorage.String,
-                Guid = GuidStorage.String,
+                Guid = GuidStorage.CanonicalLower,
             };
             [Version(0, 0, 0)]
             public void Script() => Entities.New("InitialStorageOptionsString").AddProperty("Fee", typeof(decimal));
@@ -88,7 +88,7 @@ namespace Blueprint41.UnitTest.Tests
         {
             StringOptionsModel strings = Connect<StringOptionsModel>();
             strings.Execute(true);
-            Assert.That(ReadRecorded(strings), Is.EqualTo("DateTime=unix-milliseconds:v1;Decimal=string:v1;Guid=string:v1"));
+            Assert.That(ReadRecorded(strings), Is.EqualTo("DateTime=unix-milliseconds:v1;Decimal=string:v1;Guid=canonical-lower:v1"));
 
             NothingSupportedModel nothing = Connect<NothingSupportedModel>();
             nothing.Execute(true);
@@ -113,7 +113,7 @@ namespace Blueprint41.UnitTest.Tests
             StringOptionsModel changed = Connect<StringOptionsModel>(teardown: false);
             InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => changed.Execute(true))!;
             Assert.That(failure.Message, Does.Contain("Decimal: database 'scaled-long:v1', model 'string:v1'"));
-            Assert.That(failure.Message, Does.Contain("Guid: database 'braced-string:v1', model 'string:v1'"));
+            Assert.That(failure.Message, Does.Contain("Guid: database 'braced-lower:v1', model 'canonical-lower:v1'"));
             Assert.That(failure.Message, Does.Not.Contain("DateTime:"));
             Assert.That(failure.Message, Does.Contain("RegisterStorageConversion"));
             Assert.That(ReadRecorded(original), Is.EqualTo(V1Signature));

@@ -213,7 +213,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 0)]
             public void CreateModel()
             {
-                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToBracedStringStorageConversion());
+                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion(GuidStorage.BracedLower));
                 Entities.New("InjectedConversion")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Value", typeof(string), true, ChangeSchema ? IndexType.None : IndexType.Indexed)
@@ -289,7 +289,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 0)]
             public void CreateModel()
             {
-                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToBracedStringStorageConversion());
+                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion(GuidStorage.BracedLower));
                 Entities.New("BatchedTypeConversion")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Value", typeof(string));
@@ -2243,7 +2243,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             [Version(0, 0, 0)]
             public void CreateModel()
             {
-                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToBracedStringStorageConversion());
+                Refactor.RegisterStorageConversion(new Blueprint41.TypeConversion.GuidToStringStorageConversion(GuidStorage.BracedLower));
                 Entities.New("LiveMigrationSource")
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Text", typeof(string))

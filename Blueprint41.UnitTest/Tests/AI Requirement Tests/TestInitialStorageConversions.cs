@@ -26,8 +26,23 @@ namespace Blueprint41.UnitTest.Tests
             {
                 DateTime = DateTimeStorage.UnixMilliseconds,
                 Decimal = DecimalStorage.String,
-                Guid = GuidStorage.String,
+                Guid = GuidStorage.CanonicalLower,
             };
+        }
+
+        private sealed class GuidStorageMockModel : MockModel
+        {
+            private readonly GuidStorage guid;
+
+            public GuidStorageMockModel(GuidStorage guid, string expected)
+            {
+                this.guid = guid;
+                Expected = expected;
+            }
+
+            public string Expected { get; }
+
+            protected override StorageOptions InitialStorageConversions() => new StorageOptions { Guid = guid };
         }
 
         private sealed class NothingSupportedMockModel : MockModel
@@ -73,7 +88,7 @@ namespace Blueprint41.UnitTest.Tests
             StorageOptions options = StorageOptions.UseV1Conversions();
             Assert.That(options.DateTime, Is.EqualTo(DateTimeStorage.UnixMilliseconds));
             Assert.That(options.Decimal, Is.EqualTo(DecimalStorage.ScaledLong));
-            Assert.That(options.Guid, Is.EqualTo(GuidStorage.BracedString));
+            Assert.That(options.Guid, Is.EqualTo(GuidStorage.BracedLower));
         }
 
         [Test]
@@ -138,12 +153,53 @@ namespace Blueprint41.UnitTest.Tests
             }
         }
 
-        [Test]
-        public void GuidStorageConversionsDifferOnlyInBraces()
+        private static readonly string[] GuidTexts =
         {
-            Assert.That(new GuidToStringStorageConversion().ToStorage(SampleGuid), Is.EqualTo("c5d601e0-8312-4aa3-9c44-c804720a950b"));
-            Assert.That(new GuidToBracedStringStorageConversion().ToStorage(SampleGuid), Is.EqualTo("{c5d601e0-8312-4aa3-9c44-c804720a950b}"));
-            Assert.That(new GuidToStringStorageConversion().ReplayIdentity, Is.Not.EqualTo(new GuidToBracedStringStorageConversion().ReplayIdentity));
+            "c5d601e083124aa39c44c804720a950b",
+            "C5D601E083124AA39C44C804720A950B",
+            "c5d601e0-8312-4aa3-9c44-c804720a950b",
+            "C5D601E0-8312-4AA3-9C44-C804720A950B",
+            "{c5d601e0-8312-4aa3-9c44-c804720a950b}",
+            "{C5D601E0-8312-4AA3-9C44-C804720A950B}",
+        };
+
+        [TestCase(GuidStorage.CompactLower, "c5d601e083124aa39c44c804720a950b")]
+        [TestCase(GuidStorage.CompactUpper, "C5D601E083124AA39C44C804720A950B")]
+        [TestCase(GuidStorage.CanonicalLower, "c5d601e0-8312-4aa3-9c44-c804720a950b")]
+        [TestCase(GuidStorage.CanonicalUpper, "C5D601E0-8312-4AA3-9C44-C804720A950B")]
+        [TestCase(GuidStorage.BracedLower, "{c5d601e0-8312-4aa3-9c44-c804720a950b}")]
+        [TestCase(GuidStorage.BracedUpper, "{C5D601E0-8312-4AA3-9C44-C804720A950B}")]
+        public void GuidStorageWritesTheSelectedFormatAndCaseAndReadsAnyFormatAndCase(GuidStorage storage, string expected)
+        {
+            ExecuteModel(new GuidStorageMockModel(storage, expected), GuidStorageWritesTheSelectedFormatAndCaseAndReadsAnyFormatAndCaseScript);
+        }
+
+        private static void GuidStorageWritesTheSelectedFormatAndCaseAndReadsAnyFormatAndCaseScript(DatastoreModel model)
+        {
+            Assert.That(model.PersistenceProvider.ConvertToStoredType(SampleGuid), Is.EqualTo(((GuidStorageMockModel)model).Expected));
+            foreach (string text in GuidTexts)
+                Assert.That(model.PersistenceProvider.ConvertFromStoredType<Guid>(text), Is.EqualTo(SampleGuid), text);
+        }
+
+        [Test]
+        public void GuidStorageConversionsHaveDistinctReplayIdentities()
+        {
+            GuidStorage[] textFormats = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where((GuidStorage[])Enum.GetValues(typeof(GuidStorage)), item => item != GuidStorage.NotSupported));
+            GuidToStringStorageConversion[] conversions = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(textFormats, item => new GuidToStringStorageConversion(item)));
+            Assert.That(conversions, Has.Length.EqualTo(GuidTexts.Length));
+            Assert.That(System.Linq.Enumerable.Select(conversions, item => item.ReplayIdentity), Is.Unique);
+            for (int index = 0; index < conversions.Length; index++)
+            {
+                Assert.That(conversions[index].Storage, Is.EqualTo(textFormats[index]));
+                Assert.That(conversions[index].ToStorage(SampleGuid), Is.EqualTo(GuidTexts[index]));
+            }
+        }
+
+        [TestCase(GuidStorage.NotSupported)]
+        [TestCase((GuidStorage)99)]
+        public void GuidStorageConversionRejectsNonTextOptions(GuidStorage storage)
+        {
+            Assert.Throws<ArgumentException>(() => new GuidToStringStorageConversion(storage));
         }
     }
 }

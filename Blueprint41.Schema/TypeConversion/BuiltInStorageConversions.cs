@@ -37,22 +37,35 @@ namespace Blueprint41.TypeConversion
     }
 
     /// <summary>
-    /// Stores a Guid as braced text, for example "{c5d601e0-8312-4aa3-9c44-c804720a950b}". This is the Blueprint41 v1 representation.
-    /// </summary>
-    public sealed class GuidToBracedStringStorageConversion : StorageConversion<Guid, string>
-    {
-        public override string ReplayIdentity => "blueprint41:guid-braced-string-storage:v1";
-        public override string ToStorage(Guid value) => value.ToString("B");
-        public override Guid FromStorage(string value) => Guid.Parse(value);
-    }
-
-    /// <summary>
-    /// Stores a Guid as hyphenated text without braces, for example "c5d601e0-8312-4aa3-9c44-c804720a950b".
+    /// Stores a Guid as text in one of the <see cref="GuidStorage"/> text formats. Database comparisons of the stored text are case-sensitive,
+    /// so all values of a property must share one format and case. Reading accepts any Guid format and case.
     /// </summary>
     public sealed class GuidToStringStorageConversion : StorageConversion<Guid, string>
     {
-        public override string ReplayIdentity => "blueprint41:guid-hyphenated-string-storage:v1";
-        public override string ToStorage(Guid value) => value.ToString("D");
+        private readonly string format;
+        private readonly bool upperCase;
+        private readonly string name;
+
+        /// <param name="storage">The text format and letter case to store, for example <see cref="GuidStorage.CanonicalLower"/>. <see cref="GuidStorage.NotSupported"/> is rejected.</param>
+        public GuidToStringStorageConversion(GuidStorage storage)
+        {
+            (format, upperCase, name) = storage switch
+            {
+                GuidStorage.CompactLower   => ("N", false, "compact-lower"),
+                GuidStorage.CompactUpper   => ("N", true, "compact-upper"),
+                GuidStorage.CanonicalLower => ("D", false, "canonical-lower"),
+                GuidStorage.CanonicalUpper => ("D", true, "canonical-upper"),
+                GuidStorage.BracedLower    => ("B", false, "braced-lower"),
+                GuidStorage.BracedUpper    => ("B", true, "braced-upper"),
+                _                          => throw new ArgumentException($"'{storage}' is not a {nameof(GuidStorage)} text format.", nameof(storage)),
+            };
+            Storage = storage;
+        }
+
+        public GuidStorage Storage { get; }
+
+        public override string ReplayIdentity => $"blueprint41:guid-string-storage:{name}:v1";
+        public override string ToStorage(Guid value) => upperCase ? value.ToString(format).ToUpperInvariant() : value.ToString(format);
         public override Guid FromStorage(string value) => Guid.Parse(value);
     }
 }

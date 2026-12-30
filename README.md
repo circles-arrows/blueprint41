@@ -56,7 +56,7 @@ Entities.New("Person")
 Entities["Person"].Properties["Secret"].Refactor.RegisterStorageConversion(new SecretStringConversion());
 ```
 
-Every model states how `DateTime`, `decimal` and `Guid` values are stored by overriding `InitialStorageConversions()`. A field left at its default is `NotSupported`, so that type gets no storage representation. For migrated v1 databases, return `StorageOptions.UseV1Conversions()` to keep their existing `DateTime`/`long` (Unix milliseconds), `decimal`/`long` (scaled by 10^8) and braced `Guid`/`string` representations:
+Every model states how `DateTime`, `decimal` and `Guid` values are stored by overriding `InitialStorageConversions()`. A field left at its default is `NotSupported`, so that type gets no storage representation. For migrated v1 databases, return `StorageOptions.UseV1Conversions()` to keep their existing `DateTime`/`long` (Unix milliseconds), `decimal`/`long` (scaled by 10^8) and braced lower-case `Guid`/`string` representations:
 
 ```csharp
 protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
@@ -66,9 +66,11 @@ protected override StorageOptions InitialStorageConversions() => new StorageOpti
 {
     DateTime = DateTimeStorage.UnixMilliseconds,
     Decimal = DecimalStorage.String,
-    Guid = GuidStorage.String,
+    Guid = GuidStorage.CanonicalLower,
 };
 ```
+
+`GuidStorage` offers compact (`c5d601e083124aa39c44c804720a950b`), canonical (`c5d601e0-8312-4aa3-9c44-c804720a950b`) and braced (`{c5d601e0-8312-4aa3-9c44-c804720a950b}`) text, each in lower or upper case. Reading accepts any format and case, but database comparisons of the stored text are case-sensitive, so pick the form other systems that query the same data use.
 
 These options are the initial state of the database only. They apply before the first upgrade script, are recorded on the `RefactorVersion` node during the first upgrade, and are checked on every later upgrade: once a script has completed, connecting with different options fails. A database without recorded options, such as a v1 database, adopts the model's options. To change a representation later, use `Refactor.RegisterStorageConversion(...)` in an upgrade script, which migrates the existing data. The options are not checked against the capabilities of the connected database.
 
