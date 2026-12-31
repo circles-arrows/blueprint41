@@ -48,11 +48,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
 
         #endregion
 
-        #region ToCompressedString()    -> PERSON_LIVES_IN.AddressLine1
+        #region Convert(CompressedString) -> PERSON_LIVES_IN.AddressLine1
 
         public static void CompressAddrLine1(DatastoreModel model)
         {
-            model.Relations["PERSON_LIVES_IN"].Properties["AddressLine1"].Refactor.ToCompressedString();
+            model.Relations["PERSON_LIVES_IN"].Properties["AddressLine1"].Refactor.Convert(typeof(CompressedString));
         }
 
         #endregion

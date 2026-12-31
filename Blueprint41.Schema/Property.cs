@@ -702,10 +702,6 @@ namespace Blueprint41
             }
         }
 
-        /// <summary>
-        /// Converts the string property to a compressed-string property
-        /// </summary>
-        /// <param name="batchSize">The batch size for applying the conversion to the data-store</param>
         void IRefactorProperty.RegisterStorageConversion(StorageConversion conversion)
         {
             Parent.Parent.EnsureSchemaMigration(allowBatchedOperation: true);
@@ -742,136 +738,86 @@ namespace Blueprint41
             ReindexTransactionKey();
         }
 
-        void IRefactorProperty.ToCompressedString(int batchSize)
+        void IRefactorProperty.Convert(Type target) => ConvertTo(target, null);
+
+        void IRefactorProperty.Convert(Type target, StorageConversion targetStorageConversion) =>
+            ConvertTo(target, targetStorageConversion ?? throw new ArgumentNullException(nameof(targetStorageConversion)));
+
+        void IRefactorProperty.Convert<TFrom, TTo>(Func<TFrom, TTo> customConversionLogic) => ConvertTo(null, customConversionLogic);
+
+        void IRefactorProperty.Convert<TFrom, TTo>(StorageConversion targetStorageConversion, Func<TFrom, TTo> customConversionLogic) =>
+            ConvertTo(targetStorageConversion ?? throw new ArgumentNullException(nameof(targetStorageConversion)), customConversionLogic);
+
+        private void ConvertTo(Type? target, StorageConversion? targetStorageConversion)
         {
-            Parent.Parent.EnsureSchemaMigration();
+            if (target is null)
+                throw new ArgumentNullException(nameof(target));
+            Type from = EnsureTypeCanBeConverted();
+            if (from == target)
+                throw new NotSupportedException(targetStorageConversion is null
+                    ? "The property is already of this type."
+                    : "The property is already of this type; use RegisterStorageConversion to change only its storage conversion.");
 
-            if (ExplicitStorageConversion is not null)
-                throw new InvalidOperationException("A property-specific storage conversion cannot be combined with a CLR type conversion until the stored values are migrated.");
-            if (PropertyType != PropertyType.Attribute || SystemReturnType != typeof(string))
-                throw new NotSupportedException("Only string properties can be converted to compressed string.");
-
-            if (Parent.Parent.Parser.ShouldExecute)
-            {
-
-                foreach (IEntity iEntity in Parent.GetConcreteClasses())
-                {
-                    string cypherRead, cypherWrite;
-                    List<object> list;
-
-                    if (iEntity is Entity entity)
-                    {
-                        cypherRead = $"""
-                            MATCH (node:{entity.Label.Name})
-                            WHERE {Parent.Parent.PersistenceProvider.Translator.TestCompressedString("node", Name)}
-                            RETURN DISTINCT node.`{Name}` as Text
-                            LIMIT {batchSize}
-                            """;
-                        cypherWrite = $"""
-                            UNWIND $Batch as map
-                            MATCH (node:{entity.Label.Name})
-                            WHERE node.`{Name}` = map['Text']
-                            SET node.`{Name}` = map['Blob']
-                            """;
-                    }
-                    else if (iEntity is Relationship relationship)
-                    {
-                        cypherRead = $"""
-                            MATCH (:{relationship.InEntity.Label.Name})-[rel:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name})
-                            WHERE {Parent.Parent.PersistenceProvider.Translator.TestCompressedString("rel", Name)}
-                            RETURN DISTINCT rel.`{Name}` as Text
-                            LIMIT {batchSize}
-                            """;
-                        cypherWrite = $"""
-                            UNWIND $Batch as map
-                            MATCH (:{relationship.InEntity.Label.Name})-[rel:{relationship.Neo4JRelationshipType}]->(:{relationship.OutEntity.Label.Name})
-                            WHERE rel.`{Name}` = map['Text']
-                            SET rel.`{Name}` = map['Blob']
-                            """;
-                    }
-                    else
-                    {
-                        throw new NotSupportedException();
-                    }
-
-                    do
-                    {
-                        list = new List<object>();
-
-                        Parent.Parent.Parser.Execute(cypherRead, null, true, delegate(Persistence.ResultCursor result)
-                        {
-                            foreach (Persistence.Record item in result.ToList())
-                            {
-                                string text = item["Text"]!.As<string>();
-
-                                Dictionary<string, object?> map = new Dictionary<string, object?>();
-                                map.Add("Text", text);
-                                map.Add("Blob", (byte[]?)(CompressedString?)text);
-                                list.Add(map);
-                            }
-                        });
-
-#pragma warning disable S2583 // Conditionally executed code should be reachable
-                        if (list.Count > 0)
-                        {
-                            Dictionary<string, object?> batch = new Dictionary<string, object?>();
-                            batch.Add("Batch", list);
-
-                            Parent.Parent.Parser.Execute(cypherWrite, batch, true);
-                        }
-#pragma warning restore S2583 // Conditionally executed code should be reachable
-                    }
-                    while (list.Count > 0);
-                }
-            }
-
-            // StaticData
-            Parent.DynamicEntityPropertyConverted(this, typeof(CompressedString));
-
-            this.SystemReturnType = typeof(CompressedString);
+            Conversion conversion = Conversion.GetConverter(from, target)
+                ?? throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{target.Name}' is not supported.");
+            ApplyTypeConversion(target, targetStorageConversion, conversion.Convert, conversion.GetReplayIdentity);
         }
 
-        /// <summary>
-        /// Converts the property to a different type
-        /// </summary>
-        /// <param name="target">The target type</param>
-        /// <param name="skipConversionLogic">Whether to skip the conversion logic</param>
-        void IRefactorProperty.Convert(Type target, bool skipConversionLogic)
+        private void ConvertTo<TFrom, TTo>(StorageConversion? targetStorageConversion, Func<TFrom, TTo> customConversionLogic)
+        {
+            if (customConversionLogic is null)
+                throw new ArgumentNullException(nameof(customConversionLogic));
+            Type from = EnsureTypeCanBeConverted();
+            if ((System.Nullable.GetUnderlyingType(typeof(TFrom)) ?? typeof(TFrom)) != from)
+                throw new ArgumentException($"The conversion logic expects '{typeof(TFrom)}', but property '{Parent.Name}.{Name}' is of type '{from}'.", nameof(customConversionLogic));
+
+            // The delegate's method identifies the custom logic, so an interrupted batched conversion only resumes with the same build.
+            MethodInfo method = customConversionLogic.Method;
+            ApplyTypeConversion(System.Nullable.GetUnderlyingType(typeof(TTo)) ?? typeof(TTo), targetStorageConversion, value => customConversionLogic((TFrom)value),
+                () => string.Join(":", "custom", Conversion.GetStableTypeName(typeof(TFrom)) + "->" + Conversion.GetStableTypeName(typeof(TTo)),
+                    method.Module.ModuleVersionId.ToString("N"), method.MetadataToken.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        private Type EnsureTypeCanBeConverted()
         {
             Parent.Parent.EnsureSchemaMigration(allowBatchedOperation: true);
 
-            if (target is null)
-                throw new ArgumentNullException(nameof(target));
             if (PropertyType != PropertyType.Attribute || SystemReturnType is null)
                 throw new NotSupportedException("Only primitive properties can have their return type converted.");
-            if (ExplicitStorageConversion is not null)
-                throw new InvalidOperationException("A property-specific storage conversion cannot be combined with a CLR type conversion until the stored values are migrated.");
             if (PersistenceProvider.IsFrameworkTimestamp(this))
                 throw new NotSupportedException("Framework timestamp properties cannot be converted to another CLR type.");
 
-            Type from = SystemReturnType;
-            Type to = target;
+            return SystemReturnType;
+        }
 
-            if (from == to)
-                throw new NotSupportedException("The property is already of this type.");
-            if (skipConversionLogic && Parent.Parent.IsRunningBatchedUpgradeScript && Parent.Parent.Parser.ShouldExecute)
-                throw new NotSupportedException("Skipping conversion logic is not supported in a new batched schema script because the model change has no replayable operation.");
+        /// <summary>
+        /// Converts the stored values and static data of the property to <paramref name="target"/>: decode with the current storage conversion,
+        /// apply <paramref name="convert"/>, and encode with the target storage conversion, which becomes the property's conversion.
+        /// <paramref name="replayIdentity"/> identifies <paramref name="convert"/> in batched scripts.
+        /// </summary>
+        private void ApplyTypeConversion(Type target, StorageConversion? targetStorageConversion, Func<object, object?> convert, Func<string> replayIdentity, int batchSize = 100)
+        {
+            Type from = SystemReturnType!;
+            PersistenceProvider provider = Parent.Parent.PersistenceProvider;
 
-            if (!skipConversionLogic)
-            {
-                PersistenceProvider provider = Parent.Parent.PersistenceProvider;
-                if (provider.GetStoredType(from) is null || provider.GetStoredType(to) is null)
-                    throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{to.Name}' requires supported storage mappings for both types.");
+            if (targetStorageConversion is not null)
+                provider.ValidatePropertyStorageConversion(this, targetStorageConversion, target);
 
-                Conversion conversion = Conversion.GetConverter(from, to)
-                    ?? throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{to.Name}' is not supported.");
-                provider.MigratePropertyType(this, from, to, conversion);
-            }
+            StorageConversion? sourceStorage = provider.GetStorageConversion(this);
+            StorageConversion? targetStorage = targetStorageConversion ?? provider.GetModelStorageConversion(target);
+            Type? unmapped = sourceStorage is null && provider.GetStoredType(from) is null ? from
+                : targetStorage is null && provider.GetStoredType(target) is null ? target
+                : null;
+            if (unmapped is not null)
+                throw new NotSupportedException($"A refactor conversion from '{from.Name}' to '{target.Name}' is not supported, because '{unmapped.Name}' has no storage mapping on this database.");
+
+            provider.MigratePropertyType(this, from, target, sourceStorage, targetStorage, convert, replayIdentity, batchSize);
 
             // StaticData
-            Parent.DynamicEntityPropertyConverted(this, target);
+            Parent.DynamicEntityPropertyConverted(this, convert);
 
-            this.SystemReturnType = to;
+            SystemReturnType = target;
+            ExplicitStorageConversion = targetStorageConversion;
             ReindexTransactionKey();
         }
 

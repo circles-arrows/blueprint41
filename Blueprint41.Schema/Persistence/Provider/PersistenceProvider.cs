@@ -524,7 +524,7 @@ After:
         private const string ReservedReplayIdentityPrefix = "bp41:";
         private readonly Dictionary<string, Type> storageConversionIdentities = new Dictionary<string, Type>(StringComparer.Ordinal);
 
-        internal void ValidatePropertyStorageConversion(Property property, StorageConversion conversion)
+        internal void ValidatePropertyStorageConversion(Property property, StorageConversion conversion, Type? modelType = null)
         {
             ValidatePropertyOwner(property);
             if (!ReferenceEquals(property.Parent.Parent, DatastoreModel))
@@ -532,8 +532,9 @@ After:
             ValidateStorageConversion(conversion, nameof(conversion));
             if (property.PropertyType != PropertyType.Attribute || property.SystemReturnType is null)
                 throw new NotSupportedException("Storage conversions can only be assigned to attribute properties.");
-            if (property.SystemReturnType != conversion.ModelType)
-                throw new ArgumentException($"The conversion model type '{conversion.ModelType}' does not match property '{property.Name}' type '{property.SystemReturnType}'.", nameof(conversion));
+            modelType ??= property.SystemReturnType;
+            if (modelType != conversion.ModelType)
+                throw new ArgumentException($"The conversion model type '{conversion.ModelType}' does not match property '{property.Name}' type '{modelType}'.", nameof(conversion));
             if (IsFrameworkTimestamp(property))
                 throw new InvalidOperationException($"Framework timestamp property '{property.Parent.Name}.{property.Name}' has a fixed storage representation.");
             ClaimReplayIdentity(conversion);
@@ -747,7 +748,7 @@ After:
             {
                 EnsureBatchedConversionSupported(property);
                 Type modelType = property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Parent.Name}.{property.Name}' has no CLR type.");
-                GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, null);
+                GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, IdentityDirection);
             }
 
             foreach (Property property in properties)
@@ -808,20 +809,23 @@ After:
                 return;
 
             string? signature = DatastoreModel.IsRunningBatchedUpgradeScript
-                ? GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, null)
+                ? GetBatchedConversionSignature(property, modelType, modelType, oldConversion, newConversion, IdentityDirection)
                 : null;
             MigratePropertyValues(property, stored => MigrateStoredValue(property, modelType, stored, oldConversion, newConversion), signature, batchSize);
         }
 
-        internal void MigratePropertyType(Property property, Type sourceType, Type targetType, Conversion conversion, int batchSize = 100)
+        /// <summary>
+        /// Migrates the stored values of a property to a new CLR type: decode with <paramref name="oldConversion"/>, apply <paramref name="convert"/>
+        /// and encode with <paramref name="newConversion"/>. <paramref name="replayIdentity"/> identifies <paramref name="convert"/> in batched scripts.
+        /// </summary>
+        internal void MigratePropertyType(Property property, Type sourceType, Type targetType, StorageConversion? oldConversion, StorageConversion? newConversion,
+            Func<object, object?> convert, Func<string> replayIdentity, int batchSize = 100)
         {
             if (!DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
                 return;
 
-            StorageConversion? oldConversion = GetModelStorageConversion(sourceType);
-            StorageConversion? newConversion = GetModelStorageConversion(targetType);
             string? signature = DatastoreModel.IsRunningBatchedUpgradeScript
-                ? GetBatchedConversionSignature(property, sourceType, targetType, oldConversion, newConversion, conversion)
+                ? GetBatchedConversionSignature(property, sourceType, targetType, oldConversion, newConversion, replayIdentity())
                 : null;
             MigratePropertyValues(property, stored =>
             {
@@ -829,7 +833,7 @@ After:
                 {
                     object source = DecodeStoredValue(sourceType, stored, oldConversion)
                         ?? throw new InvalidOperationException("A non-null stored value was converted to null.");
-                    object converted = conversion.Convert(source)
+                    object converted = convert(source)
                         ?? throw new InvalidOperationException("A non-null model value was converted to null.");
                     return EncodeModelValue(targetType, converted, newConversion)
                         ?? throw new InvalidOperationException("A non-null model value was converted to null.");
@@ -925,11 +929,11 @@ After:
             }
         }
 
-        private string GetBatchedConversionSignature(Property property, Type sourceType, Type targetType, StorageConversion? oldConversion, StorageConversion? newConversion, Conversion? conversion)
+        private const string IdentityDirection = "identity";
+
+        private string GetBatchedConversionSignature(Property property, Type sourceType, Type targetType, StorageConversion? oldConversion, StorageConversion? newConversion, string direction)
         {
             (string match, string variable, string condition) = GetMigrationPattern(property);
-            string direction = conversion is null ? "identity" : conversion.GetReplayIdentity()
-                ?? throw new NotSupportedException($"Conversion from '{sourceType}' to '{targetType}' does not declare a stable replay identity.");
             var features = property.Parent is Entity ? NodePropertyFeatures : RelationshipPropertyFeatures;
             string[] entities = property.Parent.GetSubclassesOrSelf().Select(entity => ComposeMigrationIdentity(
                 entity.Name, entity.Neo4jName, entity.IsAbstract.ToString(), entity.IsVirtual.ToString(),
@@ -964,8 +968,7 @@ After:
 
             Dictionary<Type, Conversion?> cache = decode ? ConvertFromStoredTypeCache : ConvertToStoredTypeCache;
             if (cache.TryGetValue(underlying, out Conversion? converter) && converter is not null)
-                return ComposeMigrationIdentity(typeIdentity, converter.GetReplayIdentity()
-                    ?? throw new NotSupportedException($"Storage mapping for '{underlying}' does not declare a stable replay identity."));
+                return ComposeMigrationIdentity(typeIdentity, converter.GetReplayIdentity());
             return ComposeMigrationIdentity(typeIdentity, "native");
         }
 

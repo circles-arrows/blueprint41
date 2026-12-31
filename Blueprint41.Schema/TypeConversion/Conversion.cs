@@ -48,15 +48,10 @@ namespace Blueprint41.Core
         public abstract Type ToType { get; }
 
         /// <summary>
-        /// The replay identity of a registered conversion, or null when the conversion is not replayable. Directional conversions are built in
-        /// and unique per type pair, so the type pair identifies the conversion.
+        /// The replay identity of the conversion: its type pair. Directional conversions (registered built-ins, cast operators and the
+        /// <see cref="IConvertible"/> fallback) are not user-extensible and must keep their behavior across releases, so the type pair identifies the conversion.
         /// </summary>
-        internal virtual string? GetReplayIdentity()
-        {
-            if (!ReferenceEquals(GetRegisteredReplayDependency(FromType, ToType), this))
-                return null;
-            return ComposeReplayIdentity(FromType, ToType);
-        }
+        internal string GetReplayIdentity() => ComposeReplayIdentity(FromType, ToType);
 
         internal static string ComposeReplayIdentity(Type fromType, Type toType) => "bp41:" + GetStableTypeName(fromType) + "->" + GetStableTypeName(toType);
 
@@ -73,14 +68,7 @@ namespace Blueprint41.Core
             return (definition.FullName ?? definition.Name) + "[" + string.Join(",", type.GetGenericArguments().Select(GetStableTypeName)) + "]";
         }
 
-        internal static Conversion? GetRegisteredReplayDependency(Type from, Type to)
-        {
-            Register();
-            return registeredConverters.FirstOrDefault(item => item.FromType == from && item.ToType == to);
-        }
-
         private static bool registrationsLoaded;
-        private static bool conversionsInUse;
         internal abstract void RegisterConversion();
 
         private static void InitializeRegistrations()
@@ -104,31 +92,11 @@ namespace Blueprint41.Core
             registeredConverters.Add(converter);
         }
 
-        internal static void Register(Conversion converter)
-        {
-            if (converter is null)
-                throw new ArgumentNullException(nameof(converter));
-
-            lock (typeof(Conversion))
-            {
-                if (conversionsInUse)
-                    throw new InvalidOperationException("Conversions must be registered before any conversion is used.");
-
-                InitializeRegistrations();
-                if (registeredConverters.Any(item => item.FromType == converter.FromType && item.ToType == converter.ToType))
-                    throw new InvalidOperationException($"A conversion from '{converter.FromType}' to '{converter.ToType}' is already registered.");
-
-                converter.RegisterConversion();
-                registeredConverters.Add(converter);
-            }
-        }
-
         static private protected void Register()
         {
             lock (typeof(Conversion))
             {
                 InitializeRegistrations();
-                conversionsInUse = true;
             }
         }
 

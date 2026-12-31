@@ -23,13 +23,6 @@ namespace Blueprint41.Refactoring
         void Merge(Property target, MergeAlgorithm mergeAlgorithm);
 
         /// <summary>
-        /// Converts the string property to a compressed-string property
-        /// </summary>
-        /// <param name="batchSize">The batch size for applying the conversion to the data-store</param>
-        [RestrictedTo(PropertyType.Attribute)]
-        void ToCompressedString(int batchSize = 100);
-
-        /// <summary>
         /// Registers the storage conversion for a newly defined scalar property in the current upgrade script.
         /// </summary>
         /// <param name="conversion">The paired model-to-storage conversion</param>
@@ -43,12 +36,42 @@ namespace Blueprint41.Refactoring
         void RemoveStorageConversion();
 
         /// <summary>
-        /// Converts the property to a different type using the registered directional model conversion and storage mappings.
+        /// Converts the property to a different type. Stored values are decoded with the property's current storage conversion, converted with the
+        /// built-in directional conversion and encoded with the target type's model-wide or native storage mapping. A property-specific storage
+        /// conversion is dropped.
         /// </summary>
         /// <param name="target">The target type</param>
-        /// <param name="skipConversionLogic">Skip conversion of stored database values; static model data is still converted.</param>
         [RestrictedTo(PropertyType.Attribute)]
-        void Convert(Type target, bool skipConversionLogic = false);
+        void Convert(Type target);
+
+        /// <summary>
+        /// Converts the property to a different type and stores the converted values with a property-specific storage conversion.
+        /// </summary>
+        /// <param name="target">The target type</param>
+        /// <param name="targetStorageConversion">The property-specific storage conversion for the target type</param>
+        [RestrictedTo(PropertyType.Attribute)]
+        void Convert(Type target, StorageConversion targetStorageConversion);
+
+        /// <summary>
+        /// Converts the property to <typeparamref name="TTo"/> with custom conversion logic instead of the built-in directional conversion.
+        /// Stored values are encoded with the target type's model-wide or native storage mapping.
+        /// </summary>
+        /// <typeparam name="TFrom">The current type of the property (or its nullable form)</typeparam>
+        /// <typeparam name="TTo">The target type (or its nullable form)</typeparam>
+        /// <param name="customConversionLogic">Converts each non-null value; it must not return null nor access the database.</param>
+        [RestrictedTo(PropertyType.Attribute)]
+        void Convert<TFrom, TTo>(Func<TFrom, TTo> customConversionLogic);
+
+        /// <summary>
+        /// Converts the property to <typeparamref name="TTo"/> with custom conversion logic and stores the converted values with a
+        /// property-specific storage conversion.
+        /// </summary>
+        /// <typeparam name="TFrom">The current type of the property (or its nullable form)</typeparam>
+        /// <typeparam name="TTo">The target type (or its nullable form)</typeparam>
+        /// <param name="targetStorageConversion">The property-specific storage conversion for the target type</param>
+        /// <param name="customConversionLogic">Converts each non-null value; it must not return null nor access the database.</param>
+        [RestrictedTo(PropertyType.Attribute)]
+        void Convert<TFrom, TTo>(StorageConversion targetStorageConversion, Func<TFrom, TTo> customConversionLogic);
 
         /// <summary>
         /// Sets the indexing for the property

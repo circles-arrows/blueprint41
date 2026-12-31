@@ -18,7 +18,6 @@ namespace Blueprint41.Persistence
         public override string FnIsNaN => "isNaN({base})";
         public override string FnApocCreateUuid => "randomUUID()";
         public override string CallApocCreateUuid => "WITH randomUUID() as key";
-        public override string TestCompressedString(string alias, string field) => $"toStringOrNull({alias}.`{field}`) = {alias}.`{field}`";
 
         #endregion
 

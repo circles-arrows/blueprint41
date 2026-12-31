@@ -75,9 +75,9 @@ namespace Blueprint41.Core
                             converterMethod = expression.Compile();
                         }
 
-                        // IConvertable
+                        // IConvertable, culture-invariant so converted values don't depend on the machine's culture
                         if (converterMethod is null && typeof(TFrom).GetTypeInfo().ImplementedInterfaces.Any(item => item == typeof(IConvertible)))
-                            converterMethod = delegate (TFrom value) { return (TTo)System.Convert.ChangeType(value, typeof(TTo))!; };
+                            converterMethod = delegate (TFrom value) { return (TTo)System.Convert.ChangeType(value, typeof(TTo), System.Globalization.CultureInfo.InvariantCulture)!; };
 
                         isInitialized = true;
                     }
@@ -224,17 +224,6 @@ namespace Blueprint41.Core
         private ConversionInstance()
         {
             // Effectively make this unusable.. except via reflection...
-        }
-
-        // Nullable wrappers replay as the registered conversion they wrap; other runtime conversions (casts, IConvertible) are not replayable.
-        internal override string? GetReplayIdentity()
-        {
-            Type? source = Nullable.GetUnderlyingType(typeof(TFrom));
-            Type? target = Nullable.GetUnderlyingType(typeof(TTo));
-            if (source is null && target is null)
-                return null;
-            Conversion? dependency = GetRegisteredReplayDependency(source ?? typeof(TFrom), target ?? typeof(TTo));
-            return dependency?.GetReplayIdentity() is null ? null : ComposeReplayIdentity(FromType, ToType);
         }
 
         [return: MaybeNull]

@@ -125,7 +125,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         }
 
         [Test] // Asserts done
-        public void ToCompressedString()
+        public void ConvertToCompressedString()
         {
             SetupTestDataSet();
 
@@ -151,7 +151,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             }
 #elif MEMGRAPH
             Exception ex = Assert.Throws<InvalidOperationException>(() => Execute(CompressAddrLine1));
-            Assert.That(() => ex.Message.Contains("CompressedString is not supported on Memgraph, since ByteArray is not supported on Memgraph."));
+            Assert.That(() => ex.Message.Contains("'CompressedString' has no storage mapping on this database"));
 #endif
         }
 

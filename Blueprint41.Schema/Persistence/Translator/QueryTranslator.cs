@@ -659,7 +659,6 @@ namespace Blueprint41.Persistence
             sb.Append(")");
             return sb.ToString();
         }
-        public virtual string TestCompressedString(string alias, string field) => $"[x IN {alias}.`{field}` | x] <> {alias}.`{field}`";
 
         public virtual string FnApocCreateUuid => "apoc.create.uuid()";
         public virtual string CallMageCreateUuid => throw new NotSupportedException("Neo4j does not support the Mage specific functions as of writing.");

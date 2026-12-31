@@ -501,6 +501,7 @@ namespace Blueprint41
                 IsRunningBatchedUpgradeScript = script.IsBatched;
                 datamigration = script.IsDataMigration;
                 script.Method.Invoke();
+                EnsureAddedPropertiesCanBeStored();
             }
             catch (Exception e)
             {
@@ -543,6 +544,24 @@ namespace Blueprint41
         internal bool WasPropertyAddedInCurrentUpgradeScript(Property property)
         {
             return propertiesAddedInCurrentUpgradeScript.Contains(property);
+        }
+
+        /// <summary>
+        /// Runs when the script finishes rather than in AddProperty, because a property-specific conversion is set after AddProperty returns.
+        /// </summary>
+        private void EnsureAddedPropertiesCanBeStored()
+        {
+            if (propertiesAddedInCurrentUpgradeScript.Count == 0)
+                return;
+
+            IEnumerable<Property> properties = Entities.SelectMany(entity => entity.Properties.Cast<Property>())
+                .Concat(Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
+            foreach (Property property in properties.Where(propertiesAddedInCurrentUpgradeScript.Contains))
+            {
+                if (property.PropertyType == PropertyType.Attribute && property.SystemReturnType is not null && property.GetStoredType() is null)
+                    throw new NotSupportedException($"Property '{property.Parent.Name}.{property.Name}' of type '{property.SystemReturnType}' has no storage mapping on this database. " +
+                        "Register a model-wide storage conversion for the type, or set one for the property with WithStorageConversion(...).");
+            }
         }
 
         /// <summary>

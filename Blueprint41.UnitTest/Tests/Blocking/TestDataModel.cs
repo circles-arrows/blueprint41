@@ -1206,6 +1206,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelWithRowVersion : DatastoreModelEx<DataModelWithRowVersion>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {
@@ -1777,6 +1778,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelWithDeprecatedEntities : DatastoreModelEx<DataModelWithDeprecatedEntities>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {
@@ -2297,8 +2299,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Entities.New("TypeSource", Entities["VirtualTypeBase"])
                     .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
                     .AddProperty("Moment", typeof(DateTime))
-                    .AddProperty("Number", typeof(string))
-                    .AddProperty("AlreadyConverted", typeof(string));
+                    .AddProperty("Number", typeof(string));
                 Entities.New("TypeTarget").AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey();
                 Relations.New(Entities["VirtualTypeBase"], Entities["TypeTarget"], "TYPE_CONVERSION", "TYPE_CONVERSION")
                     .SetOutProperty("Sources", PropertyType.Collection)
@@ -2308,12 +2309,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                     Uid = "static",
                     Moment = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc),
                     Number = "123",
-                    Inherited = "42",
-                    AlreadyConverted = "7"
+                    Inherited = "42"
                 });
                 if (TransactionBase.Current is not null)
                 {
-                    Transaction.Run("UNWIND range(0, 204) AS i CREATE (:TypeSource {Uid: toString(i), Moment: '2020-01-02T03:04:05.0000000Z', Number: toString(i), Inherited: '42', AlreadyConverted: 7})").Consume();
+                    Transaction.Run("UNWIND range(0, 204) AS i CREATE (:TypeSource {Uid: toString(i), Moment: '2020-01-02T03:04:05.0000000Z', Number: toString(i), Inherited: '42'})").Consume();
                     Transaction.Run("MATCH (s:TypeSource {Uid: '0'}) CREATE (t:TypeTarget {Uid: 't'}), (s)-[:TYPE_CONVERSION {Enabled: 'true'}]->(t)").Consume();
                 }
             }
@@ -2323,7 +2323,6 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             {
                 Entities["TypeSource"].Properties["Moment"].Refactor.Convert(typeof(long));
                 Entities["VirtualTypeBase"].Properties["Inherited"].Refactor.Convert(typeof(long));
-                Entities["TypeSource"].Properties["AlreadyConverted"].Refactor.Convert(typeof(long), true);
                 Relations["TYPE_CONVERSION"].Properties["Enabled"].Refactor.Convert(typeof(bool));
             }
         }
@@ -2340,13 +2339,11 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             var staticData = ((OGM)model.Entities["TypeSource"].StaticData.Single()).GetData();
             Assert.That(staticData["Moment"], Is.EqualTo(1577934245000L));
             Assert.That(staticData["Inherited"], Is.EqualTo(42L));
-            Assert.That(staticData["AlreadyConverted"], Is.EqualTo(7L));
             using (Transaction.Begin<LiveTypeConversionModel>())
             {
-                var values = Transaction.Run("MATCH (s:TypeSource {Uid: '0'})-[r:TYPE_CONVERSION]->() RETURN s.Moment AS moment, s.Inherited AS inherited, s.AlreadyConverted AS alreadyConverted, r.Enabled AS enabled").First();
+                var values = Transaction.Run("MATCH (s:TypeSource {Uid: '0'})-[r:TYPE_CONVERSION]->() RETURN s.Moment AS moment, s.Inherited AS inherited, r.Enabled AS enabled").First();
                 Assert.That(values["moment"].As<long>(), Is.EqualTo(1577934245000L));
                 Assert.That(values["inherited"].As<long>(), Is.EqualTo(42L));
-                Assert.That(values["alreadyConverted"].As<long>(), Is.EqualTo(7L));
                 Assert.That(values["enabled"].As<bool>(), Is.True);
                 Transaction.Run("MATCH (s:TypeSource {Uid: '150'}) SET s.Number = 'invalid'").Consume();
                 Transaction.Commit();

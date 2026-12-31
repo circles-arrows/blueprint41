@@ -15,8 +15,8 @@ namespace Blueprint41.UnitTest.Tests
     /// - Within a model, an identity belongs to one conversion class. Registering a different class with the same identity is rejected on every
     ///   registration path; registering the same class again is allowed.
     /// - Identities starting with "bp41:" are reserved for Blueprint41's own conversions.
-    /// - Directional conversions are framework internal: Conversion.Register is not public, and a registered directional conversion is identified by its
-    ///   type pair, without assembly names or versions, so the identity is the same across Blueprint41 releases and target frameworks.
+    /// - Every directional conversion, including casts and IConvertible conversions, is identified by its type pair, without assembly names or versions,
+    ///   so the identity is the same across Blueprint41 releases and target frameworks.
     /// </summary>
     [TestFixture]
     [NonParallelizable]
@@ -162,12 +162,6 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public void ConversionRegisterIsNotPublic()
-        {
-            Assert.That(typeof(Conversion).GetMethod("Register", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(Conversion) }, null), Is.Null);
-        }
-
-        [Test]
         public void DirectionalConversionsAreIdentifiedByTheirTypePair()
         {
             Assert.That(GetReplayIdentity(typeof(DateTime), typeof(long)), Is.EqualTo("bp41:System.DateTime->System.Int64"));
@@ -178,18 +172,20 @@ namespace Blueprint41.UnitTest.Tests
         }
 
         [Test]
-        public void UnregisteredRuntimeConversionsAreNotReplayable()
+        public void CastAndConvertibleConversionsAreIdentifiedByTheirTypePair()
         {
-            Assert.That(GetReplayIdentity(typeof(int), typeof(long)), Is.Null);
-            Assert.That(GetReplayIdentity(typeof(int?), typeof(long?)), Is.Null);
+            Assert.That(GetReplayIdentity(typeof(int), typeof(long)), Is.EqualTo("bp41:System.Int32->System.Int64"));
+            Assert.That(GetReplayIdentity(typeof(int?), typeof(long?)), Is.EqualTo("bp41:System.Nullable`1[System.Int32]->System.Nullable`1[System.Int64]"));
+            Assert.That(GetReplayIdentity(typeof(string), typeof(long)), Is.EqualTo("bp41:System.String->System.Int64"));
+            Assert.That(GetReplayIdentity(typeof(string), typeof(CompressedString)), Is.EqualTo("bp41:System.String->System.CompressedString"));
         }
 
-        private static string? GetReplayIdentity(Type from, Type to)
+        private static string GetReplayIdentity(Type from, Type to)
         {
             MethodInfo getConverter = typeof(Conversion).GetMethod("GetConverter", BindingFlags.NonPublic | BindingFlags.Static)!;
             MethodInfo getReplayIdentity = typeof(Conversion).GetMethod("GetReplayIdentity", BindingFlags.NonPublic | BindingFlags.Instance)!;
             object converter = getConverter.Invoke(null, new object[] { from, to }) ?? throw new InvalidOperationException($"No conversion from '{from}' to '{to}'.");
-            return (string?)getReplayIdentity.Invoke(converter, null);
+            return (string)getReplayIdentity.Invoke(converter, null)!;
         }
     }
 }

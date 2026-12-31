@@ -42,7 +42,13 @@ namespace Blueprint41.UnitTest.Tests
 
             public string Expected { get; }
 
-            protected override StorageOptions InitialStorageConversions() => new StorageOptions { Guid = guid };
+            // MockModel has DateTime and decimal properties, so only the Guid representation varies.
+            protected override StorageOptions InitialStorageConversions()
+            {
+                StorageOptions options = StorageOptions.UseV1Conversions();
+                options.Guid = guid;
+                return options;
+            }
         }
 
         private sealed class DecimalStorageMockModel : MockModel
@@ -62,9 +68,15 @@ namespace Blueprint41.UnitTest.Tests
             protected override StorageOptions InitialStorageConversions() => new StorageOptions { Decimal = storage };
         }
 
-        private sealed class NothingSupportedMockModel : MockModel
+        // MockModel has decimal properties, which cannot be stored without storage options.
+        private sealed class NothingSupportedModel : DatastoreModelEx<NothingSupportedModel>
         {
+            public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override void SubscribeEventHandlers() { }
             protected override StorageOptions InitialStorageConversions() => new StorageOptions();
+
+            [Version(0, 0, 0)]
+            public void Script() => Entities.New("NothingSupported").AddProperty("Name", typeof(string));
         }
 
         private sealed class UndefinedOptionMockModel : MockModel
@@ -72,7 +84,7 @@ namespace Blueprint41.UnitTest.Tests
             protected override StorageOptions InitialStorageConversions() => new StorageOptions { Decimal = (DecimalStorage)99 };
         }
 
-        private static void ExecuteModel(MockModel model, Action<DatastoreModel> script)
+        private static void ExecuteModel(DatastoreModel model, Action<DatastoreModel> script)
         {
             _ = MockModel.Model;
             ((IDatastoreUnitTesting)model).Execute(false, script.Method);
@@ -89,7 +101,7 @@ namespace Blueprint41.UnitTest.Tests
             Assert.That((int)DecimalStorage.NotSupported, Is.Zero);
             Assert.That((int)GuidStorage.NotSupported, Is.Zero);
 
-            ExecuteModel(new NothingSupportedMockModel(), UnsetOptionsAreNotSupportedScript);
+            ExecuteModel(new NothingSupportedModel(), UnsetOptionsAreNotSupportedScript);
         }
 
         private static void UnsetOptionsAreNotSupportedScript(DatastoreModel model)

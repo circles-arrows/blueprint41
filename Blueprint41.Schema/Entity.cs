@@ -902,7 +902,7 @@ namespace Blueprint41
                     item.Value.RefactorActionPropertyRenamed(oldname, property, mergeAlgorithm);
             }
         }
-        internal void DynamicEntityPropertyConverted(Property property, Type target)
+        internal void DynamicEntityPropertyConverted(Property property, Func<object, object?> convert)
         {
             TransactionBase? transaction = TransactionBase.Current;
             if (transaction is not null && !ReferenceEquals(transaction.Model, Parent))
@@ -914,7 +914,7 @@ namespace Blueprint41
                 if (transaction is not null)
                     items = items.Concat(transaction.GetDynamicEntities(entity));
                 foreach (DynamicEntity item in items.Distinct())
-                    item.RefactorActionPropertyConverted(property, target);
+                    item.RefactorActionPropertyConverted(property, convert);
 
                 if (property.IsKey)
                 {

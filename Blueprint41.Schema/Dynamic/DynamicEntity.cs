@@ -176,7 +176,7 @@ namespace Blueprint41.Dynamic
                 }
             }
         }
-        internal void RefactorActionPropertyConverted(Property item, Type target)
+        internal void RefactorActionPropertyConverted(Property item, Func<object, object?> convert)
         {
             if (item.PropertyType != PropertyType.Attribute || item.SystemReturnType is null)
                 throw new NotSupportedException("Only primitive properties can have their return type converted.");
@@ -186,9 +186,7 @@ namespace Blueprint41.Dynamic
             {
                 try
                 {
-                    Conversion conversion = Conversion.GetConverter(item.SystemReturnType, target)
-                        ?? throw new NotSupportedException($"A conversion from '{item.SystemReturnType.Name}' to '{target.Name}' is not supported.");
-                    DynamicEntityValues[item.Name] = conversion.Convert(oldValue)
+                    DynamicEntityValues[item.Name] = convert(oldValue)
                         ?? throw new InvalidOperationException("A non-null model value was converted to null.");
                 }
                 catch (Exception error)

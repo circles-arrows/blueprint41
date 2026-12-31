@@ -117,7 +117,7 @@ namespace Blueprint41
 
         void DynamicEntityPropertyAdded(Property property);
         void DynamicEntityPropertyRenamed(string oldname, Property property, MergeAlgorithm mergeAlgorithm = MergeAlgorithm.NotApplicable);
-        void DynamicEntityPropertyConverted(Property property, Type target);
+        void DynamicEntityPropertyConverted(Property property, Func<object, object?> convert);
         void DynamicEntityPropertyRerouted(string oldname, Entity to, Property property);
         void DynamicEntityPropertyRemoved(Property property);
     }
@@ -204,7 +204,7 @@ namespace Blueprint41
         /// <summary>
         /// For internal use
         /// </summary>
-        void IEntity.DynamicEntityPropertyConverted(Property property, Type target) => DynamicEntityPropertyConverted(property, target);
+        void IEntity.DynamicEntityPropertyConverted(Property property, Func<object, object?> convert) => DynamicEntityPropertyConverted(property, convert);
         /// <summary>
         /// For internal use
         /// </summary>
@@ -318,7 +318,7 @@ namespace Blueprint41
         /// <summary>
         /// For internal use
         /// </summary>
-        void IEntity.DynamicEntityPropertyConverted(Property property, Type target) { }
+        void IEntity.DynamicEntityPropertyConverted(Property property, Func<object, object?> convert) { }
         /// <summary>
         /// For internal use
         /// </summary>

@@ -271,6 +271,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelPropertyMerge : DatastoreModelEx<DataModelPropertyMerge>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {
@@ -331,9 +332,9 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 });
 
                 // TODO: Should this be allowed to merge different types?
-                Entities["Scene"].Properties["Numbers"].Refactor.Merge(Entities["Movie"].Properties["ReleaseDate"], MergeAlgorithm.PreferTarget);
+                // ReleaseDate (DateTime) is stored through a storage conversion and Numbers is not, so the merge is rejected.
+                Assert.Throws<NotSupportedException>(() => Entities["Scene"].Properties["Numbers"].Refactor.Merge(Entities["Movie"].Properties["ReleaseDate"], MergeAlgorithm.PreferTarget));
 
-                Entities["Scene"].AddProperty("Numbers", typeof(List<int>));
                 Assert.Throws<NotImplementedException>(() => Relations["MOVIES_HAS"].OutProperty?.Refactor.Merge(Entities["Scene"].Properties["Numbers"], MergeAlgorithm.PreferSource));
             }
         }
@@ -401,8 +402,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
                 Assert.IsTrue(typeof(string) == Entities["Scene"].Properties["StringToLong"].SystemReturnType);
                 Assert.IsTrue(typeof(string) == Entities["Scene"].Properties["StringToDouble"].SystemReturnType);
 
-                Assert.Throws<ArgumentNullException>(() => Entities["Scene"].Properties["BoolToLong"].Refactor.Convert(null!, true));
-                Assert.Throws<NotSupportedException>(() => Entities["BaseEntity"].Properties["LastModifiedOn"].Refactor.Convert(typeof(long), true));
+                Assert.Throws<ArgumentNullException>(() => Entities["Scene"].Properties["BoolToLong"].Refactor.Convert((Type)null!));
+                Assert.Throws<NotSupportedException>(() => Entities["BaseEntity"].Properties["LastModifiedOn"].Refactor.Convert(typeof(long)));
                 Assert.That(Entities["BaseEntity"].Properties["LastModifiedOn"].SystemReturnType, Is.EqualTo(typeof(DateTime)));
 
                 Assert.DoesNotThrow(() => Entities["Scene"].Properties["BoolToLong"].Refactor.Convert(typeof(long)));
@@ -434,6 +435,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelPropertySetIndexTypeAndDeprecate : DatastoreModelEx<DataModelPropertySetIndexTypeAndDeprecate>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {
@@ -533,6 +535,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelPropertyReroute : DatastoreModelEx<DataModelPropertyReroute>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {
@@ -604,6 +607,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelPropertyConvertRel : DatastoreModelEx<DataModelPropertyConvertRel>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {
@@ -676,6 +680,7 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private class DataModelPropertyMandatory : DatastoreModelEx<DataModelPropertyMandatory>
         {
             public override GDMS DatastoreTechnology => DatabaseConnectionSettings.DatastoreTechnology;
+            protected override StorageOptions InitialStorageConversions() => StorageOptions.UseV1Conversions();
 
             protected override void SubscribeEventHandlers()
             {

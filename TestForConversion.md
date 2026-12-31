@@ -94,7 +94,7 @@ The fixture's one-time setup only registers the custom int-to-Guid converter req
 🔴**InjectedUnusedBatchedStorageConversionIsRejectedButReconstructsTheModel** — Checks an unused conversion is rejected with the expected message, patch remains 1, and reconstruction without execution does not throw.
 - Remove the test; rejecting a registered but unused converter is an implementation restriction without an established requirement.
 🔴~~**InjectedBatchedSkippedConversionIsRejectedButReconstructsTheModel** — Checks skipped conversion is rejected; before reconstruction, the property remains string, 105 non-null values remain, and patch is 1; reconstruction changes its system return type to `long`.~~  
-- Review the batched `skipConversionLogic` rejection in `Property.Convert`; its necessity was not established.
+- Resolved: `skipConversionLogic` has been removed from `Property.Convert`.
 🔴**InjectedBatchedRenameFailsBeforeDataChangesButReconstructsTheModel** — Checks unsupported rename is rejected with 105 original values and patch 1; provider-specific index assertion; reconstruction exposes `RenamedValue` instead of `Value`.
 - Remove the unsupported-rename restriction test; cover rename only if its support or rejection is agreed as a product requirement.
 🟢**InjectedBatchedConversionCallbackCannotIssueDatabaseStatements** — Checks the converter's query attempt is rejected; no forbidden node appears, 105 values remain, and patch is 1.  
