@@ -116,7 +116,10 @@ namespace Blueprint41.Core
                 Func<Data, object?> getValue = BuildGetAccessor(info);
                 Action<Data, object?> setValue = BuildSetAccessor(info);
                 GetValue = data => provider.ConvertToStoredType(property, getValue(data));
-                SetValue = (data, value) => setValue(data, provider.ConvertFromStoredType(property, value));
+                if (property.UsesEnumText)
+                    SetValue = (data, value) => setValue(data, property.ReadStoredEnumText(value));
+                else
+                    SetValue = (data, value) => setValue(data, provider.ConvertFromStoredType(property, value));
             }
 
             public Func<Data, object?> GetValue;

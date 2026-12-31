@@ -558,9 +558,27 @@ namespace Blueprint41
                 .Concat(Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
             foreach (Property property in properties.Where(propertiesAddedInCurrentUpgradeScript.Contains))
             {
-                if (property.PropertyType == PropertyType.Attribute && property.SystemReturnType is not null && property.GetStoredType() is null)
+                if (property.PropertyType != PropertyType.Attribute || property.SystemReturnType is null)
+                    continue;
+                if (property.GetStoredType() is null)
+                {
+                    if (property.SystemReturnType.IsEnum && property.SystemReturnType.IsDefined(typeof(FlagsAttribute), false))
+                        throw new NotSupportedException($"Property '{property.Parent.Name}.{property.Name}' has the [Flags] enum type '{property.SystemReturnType}', which cannot be stored as text. " +
+                            "Register a model-wide storage conversion for the type, or set one for the property with WithStorageConversion(...).");
                     throw new NotSupportedException($"Property '{property.Parent.Name}.{property.Name}' of type '{property.SystemReturnType}' has no storage mapping on this database. " +
                         "Register a model-wide storage conversion for the type, or set one for the property with WithStorageConversion(...).");
+                }
+                if (property.SystemReturnType.IsEnum && property.UsesEnumText)
+                {
+                    try
+                    {
+                        Conversion.ValidateTextEnum(property.SystemReturnType);
+                    }
+                    catch (NotSupportedException error)
+                    {
+                        throw new NotSupportedException($"Property '{property.Parent.Name}.{property.Name}' cannot be stored as text: {error.Message}", error);
+                    }
+                }
             }
         }
 

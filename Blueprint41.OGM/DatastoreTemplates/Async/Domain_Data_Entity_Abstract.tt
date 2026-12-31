@@ -427,8 +427,14 @@ if (DALModel.IsAbstract)
 <#
             foreach (var value in attr.EnumValues)
             {
+                if (value.NeedsEnumValueAttribute)
+                {
 #>
-            <#= value.Name #> = <#= value.Value #>,
+            [EnumValue(<#= value.Name.ToCSharpLiteral() #>)]
+<#
+                }
+#>
+            <#= value.MemberName #> = <#= value.Value #>,
 <#
             }
 #>

@@ -140,6 +140,17 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
+        if (attr.UsesEnumText)
+        {
+            this.Write("            _");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" = Relationship.Properties[\"");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("\"].ReadStoredEnumText(properties.GetValue(\"");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("\"));\r\n");
+            continue;
+        }
 
             
             #line default
@@ -231,6 +242,26 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
+        if (attr.UsesEnumText)
+        {
+            string enumType = attr.SystemReturnType == typeof(string) ? string.Concat(DALRelation.Name, ".", attr.Name, "Enum") : attr.SystemReturnType.ToCSharp();
+            this.Write("        private string _");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(";\r\n        public ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
+            this.Write(" ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" => Relationship.Properties[\"");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("\"].ParseEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(_");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(")");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync.EndsWith("?") ? "" : " ?? default"));
+            this.Write(";\r\n");
+            continue;
+        }
 
             
             #line default
@@ -666,14 +697,14 @@ using q = ");
             
             #line default
             #line hidden
-            this.Write(" == ");
+            this.Write(" == Parameter.Constant(");
             
             #line 175 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Relation.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write(".Value));\r\n");
             
             #line 176 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Relation.tt"
 
@@ -794,6 +825,12 @@ using q = ");
 
             foreach (var value in attr.EnumValues)
             {
+                if (value.NeedsEnumValueAttribute)
+                {
+            this.Write("            [EnumValue(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(value.Name.ToCSharpLiteral()));
+            this.Write(")]\r\n");
+                }
 
             
             #line default
@@ -801,7 +838,7 @@ using q = ");
             this.Write("            ");
             
             #line 231 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(value.Name));
+            this.Write(this.ToStringHelper.ToStringWithCulture(value.MemberName));
             
             #line default
             #line hidden

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -87,7 +88,9 @@ namespace Blueprint41
                         sb.Append(flavor == EntityFlavor.Blocking ? "EntityCollection<" : "EntityCollectionAsync<");
                 }
 
-                if (SystemReturnType is not null)
+                if (SystemReturnType is not null && SystemReturnType.IsEnum && UsesEnumText)
+                    sb.Append("string");
+                else if (SystemReturnType is not null)
                     sb.Append(SystemReturnType.ToCSharp() + (this.Nullable && this.SystemReturnType.IsValueType ? "?" : ""));
                 else if (EntityReturnType is not null)
                     sb.Append(EntityReturnType.ClassName);
@@ -417,6 +420,48 @@ namespace Blueprint41
             return (T)ConvertFromStoredType(ConvertToStoredType(value))!;
         }
 
+        /// <summary>
+        /// Whether the property stores enum text without a storage conversion: a registered enumeration, or an enum type.
+        /// Generated code then keeps the text as read and maps it to the enum only when the property is read or assigned.
+        /// </summary>
+        public bool UsesEnumText
+        {
+            get
+            {
+                if (PropertyType != PropertyType.Attribute || SystemReturnType is null)
+                    return false;
+                bool isEnum = SystemReturnType == typeof(string) ? EnumValues is not null : Conversion.IsTextEnum(SystemReturnType);
+                return isEnum && !PersistenceProvider.IsFrameworkTimestamp(this) && ResolveStorageConversion() is null;
+            }
+        }
+
+        /// <summary>Keeps a stored value as text without validating it, so loading never fails on an unknown enum value.</summary>
+        public string? ReadStoredEnumText(object? stored)
+        {
+            return stored is null or string ? (string?)stored : System.Convert.ToString(stored, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Maps stored enum text to <typeparamref name="TEnum"/>; throws a <see cref="PersistenceException"/> when the text is not a value or alias.</summary>
+        public TEnum? ParseEnum<TEnum>(string? text)
+            where TEnum : struct, Enum
+        {
+            if (text is null)
+                return null;
+            if (Conversion.TryParseEnumText(typeof(TEnum), text, out object? value))
+                return (TEnum)value!;
+
+            var failure = new PersistenceException($"Cannot read {Parent.Name}.{Name} value '{text}': it is not a value or alias of enum '{typeof(TEnum).FullName}'.");
+            failure.Data["Value"] = text;
+            throw failure;
+        }
+
+        /// <summary>Maps <paramref name="value"/> to the text that is stored; throws an <see cref="ArgumentException"/> for an undefined member.</summary>
+        public string? FormatEnum<TEnum>(TEnum? value)
+            where TEnum : struct, Enum
+        {
+            return value.HasValue ? Conversion.GetEnumText(typeof(TEnum), value.Value) : null;
+        }
+
         internal void SetParentEntity(Entity parent)
         {
             Parent = parent;
@@ -730,7 +775,7 @@ namespace Blueprint41
 
             StorageConversion oldConversion = ExplicitStorageConversion;
             StorageConversion? modelConversion = Parent.Parent.PersistenceProvider.GetModelStorageConversion(SystemReturnType);
-            if (modelConversion is null && !Parent.Parent.PersistenceProvider.IsNativeStorageType(SystemReturnType))
+            if (modelConversion is null && !Parent.Parent.PersistenceProvider.HasDefaultStorage(SystemReturnType))
                 throw new NotSupportedException($"Removing the property-specific conversion from '{Parent.Name}.{Name}' would leave an unsupported CLR type without an explicit storage conversion.");
 
             Parent.Parent.PersistenceProvider.MigratePropertyStorageConversion(this, oldConversion, modelConversion);

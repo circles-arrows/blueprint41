@@ -1915,6 +1915,12 @@ if (DALModel.IsAbstract)
 
             foreach (var value in attr.EnumValues)
             {
+                if (value.NeedsEnumValueAttribute)
+                {
+            this.Write("            [EnumValue(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(value.Name.ToCSharpLiteral()));
+            this.Write(")]\r\n");
+                }
 
             
             #line default
@@ -1922,7 +1928,7 @@ if (DALModel.IsAbstract)
             this.Write("            ");
             
             #line 431 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(value.Name));
+            this.Write(this.ToStringHelper.ToStringWithCulture(value.MemberName));
             
             #line default
             #line hidden

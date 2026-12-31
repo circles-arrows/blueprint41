@@ -71,6 +71,17 @@ namespace Blueprint41.Query
                 else
                     PropertyParameters[name] = binding.Value;
             }
+            EnumAliasParameters = new Dictionary<string, Type>();
+            foreach (var binding in state.EnumAliasParameterBindings)
+            {
+                string name = binding.Key.Name;
+                if (name is null)
+                    continue;
+                if (EnumAliasParameters.TryGetValue(name, out Type? existing) && existing != binding.Value)
+                    state.Errors.Add($"Parameter '{name}' is used for different enum types; use separate parameters.");
+                else
+                    EnumAliasParameters[name] = binding.Value;
+            }
             CompiledResultColumns = resultColumns
                 .Where(item => item.GetFieldName() is not null)
                 .Select(item => new FieldInfo(TransactionBase.RunningTransaction, item))
@@ -94,6 +105,7 @@ namespace Blueprint41.Query
         internal HashSet<string> RawParameters { get; private set; }
         internal HashSet<string> CollectionParameters { get; private set; }
         internal Dictionary<string, Property> PropertyParameters { get; private set; }
+        internal Dictionary<string, Type> EnumAliasParameters { get; private set; }
         public IReadOnlyDictionary<string, Type?> ResultColumnTypeByName { get; private set; }
 
         public IReadOnlyList<string> Errors { get; private set; }
@@ -102,6 +114,11 @@ namespace Blueprint41.Query
         {
             if (value is null || RawParameters.Contains(name))
                 return value;
+            if (EnumAliasParameters.TryGetValue(name, out Type? enumType))
+            {
+                IEnumerable<object?> items = value is IEnumerable values && value is not string ? values.Cast<object?>() : new[] { value };
+                return items.Where(item => item is not null).SelectMany(item => Conversion.GetEnumTexts(enumType, item!)).Distinct().Cast<object?>().ToList();
+            }
             bool frameworkTimestamp = FrameworkTimestampParameters.Contains(name);
             if (CollectionParameters.Contains(name))
             {

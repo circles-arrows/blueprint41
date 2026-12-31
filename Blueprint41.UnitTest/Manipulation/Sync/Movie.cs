@@ -451,11 +451,11 @@ namespace Datastore.Manipulation.Sync
                 List<QueryCondition> conditions = new List<QueryCondition>();
 
                 if (CreationDate.HasValue) conditions.Add(alias.CreationDate == CreationDate.Value);
-                if (FrighteningIntense.HasValue) conditions.Add(alias.FrighteningIntense == FrighteningIntense.Value?.ToString());
-                if (ViolenceGore.HasValue) conditions.Add(alias.ViolenceGore == ViolenceGore.Value?.ToString());
-                if (Profanity.HasValue) conditions.Add(alias.Profanity == Profanity.Value?.ToString());
-                if (Substances.HasValue) conditions.Add(alias.Substances == Substances.Value?.ToString());
-                if (SexAndNudity.HasValue) conditions.Add(alias.SexAndNudity == SexAndNudity.Value?.ToString());
+                if (FrighteningIntense.HasValue) conditions.Add(alias.FrighteningIntense == Parameter.Constant(FrighteningIntense.Value));
+                if (ViolenceGore.HasValue) conditions.Add(alias.ViolenceGore == Parameter.Constant(ViolenceGore.Value));
+                if (Profanity.HasValue) conditions.Add(alias.Profanity == Parameter.Constant(Profanity.Value));
+                if (Substances.HasValue) conditions.Add(alias.Substances == Parameter.Constant(Substances.Value));
+                if (SexAndNudity.HasValue) conditions.Add(alias.SexAndNudity == Parameter.Constant(SexAndNudity.Value));
 
                 return conditions.ToArray();
             });
@@ -463,11 +463,11 @@ namespace Datastore.Manipulation.Sync
         public void SetCertification(Rating rating, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            if (FrighteningIntense.HasValue) properties.Add("FrighteningIntense", FrighteningIntense.Value?.ToString());
-            if (ViolenceGore.HasValue) properties.Add("ViolenceGore", ViolenceGore.Value?.ToString());
-            if (Profanity.HasValue) properties.Add("Profanity", Profanity.Value?.ToString());
-            if (Substances.HasValue) properties.Add("Substances", Substances.Value?.ToString());
-            if (SexAndNudity.HasValue) properties.Add("SexAndNudity", SexAndNudity.Value?.ToString());
+            if (FrighteningIntense.HasValue) properties.Add("FrighteningIntense", MOVIE_CERTIFICATION.Relationship.Properties["FrighteningIntense"].ConvertToStoredType(FrighteningIntense.Value));
+            if (ViolenceGore.HasValue) properties.Add("ViolenceGore", MOVIE_CERTIFICATION.Relationship.Properties["ViolenceGore"].ConvertToStoredType(ViolenceGore.Value));
+            if (Profanity.HasValue) properties.Add("Profanity", MOVIE_CERTIFICATION.Relationship.Properties["Profanity"].ConvertToStoredType(Profanity.Value));
+            if (Substances.HasValue) properties.Add("Substances", MOVIE_CERTIFICATION.Relationship.Properties["Substances"].ConvertToStoredType(Substances.Value));
+            if (SexAndNudity.HasValue) properties.Add("SexAndNudity", MOVIE_CERTIFICATION.Relationship.Properties["SexAndNudity"].ConvertToStoredType(SexAndNudity.Value));
 
             ((ILookupHelper<Rating>)InnerData.Certification).SetItem(rating, null, properties);
         }

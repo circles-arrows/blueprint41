@@ -151,6 +151,12 @@ if (!DALModel.IsAbstract)
             <#= attr.Name #> = <#= attr.MandatoryDefaultValue.ToString().ToLower() #>;
 <#
                 }
+                else if(attr.SystemReturnType.IsEnum)
+                {
+#>
+            <#= attr.Name #> = <#= attr.SystemReturnType.ToCSharp() #>.<#= attr.MandatoryDefaultValue.ToString() #>;
+<#
+                }
                 else if(attr.SystemReturnType == attr.MandatoryDefaultValue.GetType())
                 {
 #>
@@ -161,7 +167,7 @@ if (!DALModel.IsAbstract)
             else
             {
 #>
-            <#= attr.Name #> = <#= attr.Parent.Name #>.<#= attr.Name #>Enum.<#= attr.MandatoryDefaultValue #>;
+            <#= attr.Name #> = <#= attr.Parent.Name #>.<#= attr.Name #>Enum.<#= attr.EnumValues.FirstOrDefault(item => item.Name == attr.MandatoryDefaultValue.ToString())?.MemberName ?? attr.MandatoryDefaultValue.ToString() #>;
 <#
             }
         }
@@ -570,7 +576,7 @@ if (!DALModel.IsAbstract)
                     {
                         value = string.Concat("Entity.RowVersion.ConvertToStoredType(", attr.Name, ")");
                     }
-                    else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
+                    else if (attr.UsesEnumText || !Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                     {
                         value = attr.Name;
                     }
@@ -610,6 +616,8 @@ if (!DALModel.IsAbstract)
                     }
                     else if (attr.IsRowVersion)
                         value = string.Concat("(", attr.InnerReturnTypeAsync, ")Entity.RowVersion.ConvertFromStoredType(value);");
+                    else if (attr.UsesEnumText)
+                        value = string.Concat(DALModel.ClassName, ".Members.", attr.Name, ".ReadStoredEnumText(value);");
                     else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                         value = string.Concat("(", attr.InnerReturnTypeAsync, ")value;");
                     else
@@ -796,18 +804,19 @@ if (!DALModel.IsAbstract)
             }
             else
             {
-                if (attr.EnumValues is not null)
+                string enumType = attr.EnumValues is not null && attr.SystemReturnType == typeof(string) ? string.Concat(attr.Parent.Name, ".", attr.Name, "Enum") : attr.UsesEnumText ? attr.SystemReturnType.ToCSharp() : null;
+                if (enumType is not null)
                 {
                     if (attr.Nullable)
                     {
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>); } set { var normalized = value?.ToString(); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Members.<#= attr.Name #>.ParseEnum<<#= enumType #>>(InnerData.<#= attr.Name #>); } set { var normalized = Members.<#= attr.Name #>.FormatEnum<<#= enumType #>>(value); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                     }
                     else
                     {
 #>
-        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(InnerData.<#= attr.Name #>) ?? default; } set { var normalized = value.ToString(); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
+        public <#= attr.OuterReturnTypeAsync  #> <#= attr.Name #> { get { LazyGet(); return Members.<#= attr.Name #>.ParseEnum<<#= enumType #>>(InnerData.<#= attr.Name #>) ?? default; } set { var normalized = Members.<#= attr.Name #>.FormatEnum<<#= enumType #>>(value); if (LazySet(Members.<#= attr.Name #>, InnerData.<#= attr.Name #>, ref normalized)) InnerData.<#= attr.Name #> = normalized; } }
 <#
                     }
                 }
@@ -954,7 +963,7 @@ if (!DALModel.IsAbstract)
         if (argument.SystemReturnType.IsEnum)
         {
 #>
-                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == <#= argument.Name #>.Value?.ToString());
+                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == Parameter.Constant(<#= argument.Name #>.Value));
 <#
         }
         else
@@ -978,7 +987,7 @@ if (!DALModel.IsAbstract)
                     if (p.SystemReturnType.IsEnum)
                     {
 #>
-            if (<#= p.Name #>.HasValue) properties.Add("<#= p.Name #>", <#= p.Name #>.Value?.ToString());
+            if (<#= p.Name #>.HasValue) properties.Add("<#= p.Name #>", <#= attr.Relationship.Name #>.Relationship.Properties["<#= p.Name #>"].ConvertToStoredType(<#= p.Name #>.Value));
 <#
                     }
                     else
@@ -1099,7 +1108,7 @@ if (!DALModel.IsAbstract)
         if (argument.SystemReturnType.IsEnum)
         {
 #>
-                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == <#= argument.Name #>.Value?.ToString());
+                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == Parameter.Constant(<#= argument.Name #>.Value));
 <#
         }
         else
@@ -1127,7 +1136,7 @@ if (!DALModel.IsAbstract)
                     if (p.SystemReturnType.IsEnum)
                     {
 #>
-            if (<#= p.Name #>.HasValue) properties.Add("<#= p.Name #>", <#= p.Name #>.Value?.ToString());
+            if (<#= p.Name #>.HasValue) properties.Add("<#= p.Name #>", <#= attr.Relationship.Name #>.Relationship.Properties["<#= p.Name #>"].ConvertToStoredType(<#= p.Name #>.Value));
 <#
                     }
                     else
@@ -1248,7 +1257,7 @@ if (!DALModel.IsAbstract)
         if (argument.SystemReturnType.IsEnum)
         {
 #>
-                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == <#= argument.Name #>.Value?.ToString());
+                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == Parameter.Constant(<#= argument.Name #>.Value));
 <#
         }
         else
@@ -1272,7 +1281,7 @@ if (!DALModel.IsAbstract)
                     if (p.SystemReturnType.IsEnum)
                     {
 #>
-            if (<#= p.Name #>.HasValue) properties.Add("<#= p.Name #>", <#= p.Name #>.Value?.ToString());
+            if (<#= p.Name #>.HasValue) properties.Add("<#= p.Name #>", <#= attr.Relationship.Name #>.Relationship.Properties["<#= p.Name #>"].ConvertToStoredType(<#= p.Name #>.Value));
 <#
                     }
                     else
@@ -1426,7 +1435,7 @@ if (!DALModel.IsAbstract)
         if (argument.SystemReturnType.IsEnum)
         {
 #>
-                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == <#= argument.Name #>.Value?.ToString());
+                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == Parameter.Constant(<#= argument.Name #>.Value));
 <#
         }
         else
@@ -1478,7 +1487,7 @@ if (!DALModel.IsAbstract)
         if (argument.SystemReturnType.IsEnum)
         {
 #>
-                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == <#= argument.Name #>.Value?.ToString());
+                if (<#= argument.Name #>.HasValue) conditions.Add(alias.<#= argument.Name #> == Parameter.Constant(<#= argument.Name #>.Value));
 <#
         }
         else
@@ -1506,7 +1515,7 @@ if (!DALModel.IsAbstract)
                     if (argument.SystemReturnType.IsEnum)
                     {
 #>
-            if (<#= argument.Name #>.HasValue) properties.Add("<#= argument.Name #>", <#= argument.Name #>.Value?.ToString());
+            if (<#= argument.Name #>.HasValue) properties.Add("<#= argument.Name #>", <#= attr.Relationship.Name #>.Relationship.Properties["<#= argument.Name #>"].ConvertToStoredType(<#= argument.Name #>.Value));
 <#
                     }
                     else
@@ -1723,8 +1732,14 @@ if (!DALModel.IsAbstract)
 <#
             foreach (var value in attr.EnumValues)
             {
+                if (value.NeedsEnumValueAttribute)
+                {
 #>
-            <#= value.Name #> = <#= value.Value #>,
+            [EnumValue(<#= value.Name.ToCSharpLiteral() #>)]
+<#
+                }
+#>
+            <#= value.MemberName #> = <#= value.Value #>,
 <#
             }
 #>
@@ -1886,18 +1901,19 @@ if (!DALModel.IsAbstract)
             }
             else
             {
-                if (attr.EnumValues is not null)
+                string enumType = attr.EnumValues is not null && attr.SystemReturnType == typeof(string) ? string.Concat(attr.Parent.Name, ".", attr.Name, "Enum") : attr.UsesEnumText ? attr.SystemReturnType.ToCSharp() : null;
+                if (enumType is not null)
                 {
                     if (attr.Nullable)
                     {
 #>
-        <#= attr.OuterReturnTypeReadOnlyAsync  #> I<#= inherited.Name #>OriginalData.<#= attr.Name #> { get { return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(OriginalData.<#= attr.Name #>); } }
+        <#= attr.OuterReturnTypeReadOnlyAsync  #> I<#= inherited.Name #>OriginalData.<#= attr.Name #> { get { return Members.<#= attr.Name #>.ParseEnum<<#= enumType #>>(OriginalData.<#= attr.Name #>); } }
 <#
                     }
                     else
                     {
 #>
-        <#= attr.OuterReturnTypeReadOnlyAsync  #> I<#= inherited.Name #>OriginalData.<#= attr.Name #> { get { return Parse<<#= attr.Parent.Name #>.<#= attr.Name #>Enum>(OriginalData.<#= attr.Name #>) ?? default; } }
+        <#= attr.OuterReturnTypeReadOnlyAsync  #> I<#= inherited.Name #>OriginalData.<#= attr.Name #> { get { return Members.<#= attr.Name #>.ParseEnum<<#= enumType #>>(OriginalData.<#= attr.Name #>) ?? default; } }
 <#
                     }
                 }

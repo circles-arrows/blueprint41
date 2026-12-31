@@ -32,11 +32,11 @@ namespace Datastore.Manipulation.Sync
             Rating = @out;
             
             CreationDate = (System.DateTime?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["CreationDate"], properties.GetValue("CreationDate"));
-            FrighteningIntense = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["FrighteningIntense"], properties.GetValue("FrighteningIntense"));
-            ViolenceGore = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["ViolenceGore"], properties.GetValue("ViolenceGore"));
-            Profanity = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["Profanity"], properties.GetValue("Profanity"));
-            Substances = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["Substances"], properties.GetValue("Substances"));
-            SexAndNudity = (Blueprint41.UnitTest.DataStore.RatingComponent?)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["SexAndNudity"], properties.GetValue("SexAndNudity"));
+            _FrighteningIntense = Relationship.Properties["FrighteningIntense"].ReadStoredEnumText(properties.GetValue("FrighteningIntense"));
+            _ViolenceGore = Relationship.Properties["ViolenceGore"].ReadStoredEnumText(properties.GetValue("ViolenceGore"));
+            _Profanity = Relationship.Properties["Profanity"].ReadStoredEnumText(properties.GetValue("Profanity"));
+            _Substances = Relationship.Properties["Substances"].ReadStoredEnumText(properties.GetValue("Substances"));
+            _SexAndNudity = Relationship.Properties["SexAndNudity"].ReadStoredEnumText(properties.GetValue("SexAndNudity"));
         }
         internal string _elementId { get; private set; }
 
@@ -51,11 +51,16 @@ namespace Datastore.Manipulation.Sync
         public Rating Rating { get; private set; }
 
         public System.DateTime? CreationDate { get; private set; }
-        public Blueprint41.UnitTest.DataStore.RatingComponent? FrighteningIntense { get; private set; }
-        public Blueprint41.UnitTest.DataStore.RatingComponent? ViolenceGore { get; private set; }
-        public Blueprint41.UnitTest.DataStore.RatingComponent? Profanity { get; private set; }
-        public Blueprint41.UnitTest.DataStore.RatingComponent? Substances { get; private set; }
-        public Blueprint41.UnitTest.DataStore.RatingComponent? SexAndNudity { get; private set; }
+        private string _FrighteningIntense;
+        public Blueprint41.UnitTest.DataStore.RatingComponent? FrighteningIntense => Relationship.Properties["FrighteningIntense"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_FrighteningIntense);
+        private string _ViolenceGore;
+        public Blueprint41.UnitTest.DataStore.RatingComponent? ViolenceGore => Relationship.Properties["ViolenceGore"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_ViolenceGore);
+        private string _Profanity;
+        public Blueprint41.UnitTest.DataStore.RatingComponent? Profanity => Relationship.Properties["Profanity"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_Profanity);
+        private string _Substances;
+        public Blueprint41.UnitTest.DataStore.RatingComponent? Substances => Relationship.Properties["Substances"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_Substances);
+        private string _SexAndNudity;
+        public Blueprint41.UnitTest.DataStore.RatingComponent? SexAndNudity => Relationship.Properties["SexAndNudity"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_SexAndNudity);
 
         public void Assign(JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
         {
@@ -108,11 +113,11 @@ namespace Datastore.Manipulation.Sync
                 List<QueryCondition> conditions = new List<QueryCondition>();
 
                 if (CreationDate.HasValue) conditions.Add(alias.CreationDate == CreationDate.Value);
-                if (FrighteningIntense.HasValue) conditions.Add(alias.FrighteningIntense == FrighteningIntense.Value?.ToString());
-                if (ViolenceGore.HasValue) conditions.Add(alias.ViolenceGore == ViolenceGore.Value?.ToString());
-                if (Profanity.HasValue) conditions.Add(alias.Profanity == Profanity.Value?.ToString());
-                if (Substances.HasValue) conditions.Add(alias.Substances == Substances.Value?.ToString());
-                if (SexAndNudity.HasValue) conditions.Add(alias.SexAndNudity == SexAndNudity.Value?.ToString());
+                if (FrighteningIntense.HasValue) conditions.Add(alias.FrighteningIntense == Parameter.Constant(FrighteningIntense.Value));
+                if (ViolenceGore.HasValue) conditions.Add(alias.ViolenceGore == Parameter.Constant(ViolenceGore.Value));
+                if (Profanity.HasValue) conditions.Add(alias.Profanity == Parameter.Constant(Profanity.Value));
+                if (Substances.HasValue) conditions.Add(alias.Substances == Parameter.Constant(Substances.Value));
+                if (SexAndNudity.HasValue) conditions.Add(alias.SexAndNudity == Parameter.Constant(SexAndNudity.Value));
                 if (InNode.HasValue) conditions.Add(alias.Movie(InNode.Value));
                 if (OutNode.HasValue) conditions.Add(alias.Rating(OutNode.Value));
 

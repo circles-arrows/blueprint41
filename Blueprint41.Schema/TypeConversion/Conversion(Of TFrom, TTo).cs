@@ -75,6 +75,12 @@ namespace Blueprint41.Core
                             converterMethod = expression.Compile();
                         }
 
+                        // Enums as stored text, so the result matches what Blueprint41 writes for enum properties
+                        if (converterMethod is null && typeof(TTo) == typeof(string) && typeof(TFrom).IsEnum && IsTextEnum(typeof(TFrom)))
+                            converterMethod = delegate (TFrom value) { return (TTo)(object)GetEnumText(typeof(TFrom), value!); };
+                        if (converterMethod is null && typeof(TFrom) == typeof(string) && typeof(TTo).IsEnum && IsTextEnum(typeof(TTo)))
+                            converterMethod = delegate (TFrom value) { return (TTo)ParseEnumText(typeof(TTo), (string)(object)value!); };
+
                         // IConvertable, culture-invariant so converted values don't depend on the machine's culture
                         if (converterMethod is null && typeof(TFrom).GetTypeInfo().ImplementedInterfaces.Any(item => item == typeof(IConvertible)))
                             converterMethod = delegate (TFrom value) { return (TTo)System.Convert.ChangeType(value, typeof(TTo), System.Globalization.CultureInfo.InvariantCulture)!; };

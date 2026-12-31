@@ -107,8 +107,12 @@ namespace Blueprint41.UnitTest.Tests
             template.Datastore = model;
             string source = template.TransformText();
             Assert.That(source, Does.Contain("KeySet(Members.Uid, value, normalized => InnerData.Uid = normalized);"));
-            Assert.That(source, Does.Contain("var normalized = value.ToString(); if (LazySet(Members.State, InnerData.State, ref normalized)) InnerData.State = normalized;"));
-            Assert.That(source, Does.Contain("var normalized = value?.ToString(); if (LazySet(Members.OptionalState, InnerData.OptionalState, ref normalized)) InnerData.OptionalState = normalized;"));
+            Assert.That(source, Does.Contain("var normalized = Members.State.FormatEnum<"));
+            Assert.That(source, Does.Contain(">(value); if (LazySet(Members.State, InnerData.State, ref normalized)) InnerData.State = normalized;"));
+            Assert.That(source, Does.Contain("var normalized = Members.OptionalState.FormatEnum<"));
+            Assert.That(source, Does.Contain(">(value); if (LazySet(Members.OptionalState, InnerData.OptionalState, ref normalized)) InnerData.OptionalState = normalized;"));
+            Assert.That(source, Does.Contain("return Members.State.ParseEnum<"));
+            Assert.That(source, Does.Contain("return Members.OptionalState.ParseEnum<"));
         }
 
         private static void CreateMomentModel(DatastoreModel model) => model.Entities.New("NormalizationTest")

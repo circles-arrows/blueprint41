@@ -463,7 +463,7 @@ After:
             modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
             if (!storageConversions.TryGetValue(modelType, out StorageConversion? oldConversion))
                 throw new InvalidOperationException($"No model-wide storage conversion is registered for '{modelType}'.");
-            if (!IsNativeStorageType(modelType))
+            if (!HasDefaultStorage(modelType))
                 throw new NotSupportedException($"The CLR type '{modelType}' has no supported native storage representation and cannot be migrated to an identity mapping.");
 
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
@@ -499,6 +499,9 @@ After:
                 modelType == typeof(double) || modelType == typeof(string) ||
                 modelType == typeof(byte[]);
         }
+
+        /// <summary>Whether <paramref name="modelType"/> can be stored without a storage conversion: a native type, or a non-[Flags] enum stored as text.</summary>
+        internal bool HasDefaultStorage(Type? modelType) => IsNativeStorageType(modelType) || Conversion.IsTextEnum(modelType);
 
         private void ValidateStorageConversion(StorageConversion conversion, string parameterName)
         {
@@ -607,6 +610,8 @@ After:
             StorageConversion? effective = ResolveConversion(underlying, conversion);
             if (effective is not null)
                 return effective.FromStorageObject(stored) ?? throw new InvalidOperationException($"Storage conversion '{effective.GetType().FullName}' returned null for a non-null stored value.");
+            if (Conversion.IsTextEnum(underlying))
+                return Conversion.ParseEnumText(underlying, stored as string ?? Convert.ToString(stored, CultureInfo.InvariantCulture)!);
 
             if (underlying.IsGenericType)
             {
@@ -657,6 +662,8 @@ After:
             StorageConversion? effective = ResolveEncodeConversion(underlying, conversion);
             if (effective is not null)
                 return effective.ToStorageObject(modelValue) ?? throw new InvalidOperationException($"Storage conversion '{effective.GetType().FullName}' returned null for a non-null model value.");
+            if (Conversion.IsTextEnum(underlying))
+                return Conversion.GetEnumText(underlying, modelValue);
 
             if (underlying.IsGenericType)
             {
@@ -715,6 +722,8 @@ After:
                     ? typeof(Nullable<>).MakeGenericType(storageType)
                     : storageType;
             }
+            if (Conversion.IsTextEnum(underlying))
+                return typeof(string);
             Conversion? converter;
             if (ConvertFromStoredTypeCache.TryGetValue(underlying, out converter) && converter is not null)
                 return Nullable.GetUnderlyingType(modelType) is not null && converter.FromType.IsValueType
@@ -845,6 +854,45 @@ After:
             }, signature, batchSize);
         }
 
+        /// <summary>
+        /// Replaces the stored enumeration value <paramref name="value"/> of <paramref name="property"/> with <paramref name="replacement"/>, or removes it when that is null.
+        /// <para>Only rows that still hold the old value are updated, so the statement can be repeated safely and batched scripts can resume it without recorded progress.</para>
+        /// </summary>
+        internal void ReplaceStoredEnumerationValue(Property property, string value, string? replacement, int batchSize = 100)
+        {
+            if (!DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
+                return;
+            if (batchSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(batchSize));
+
+            object oldStored = property.ConvertToStoredType(value) ?? throw new InvalidOperationException($"The enumeration value '{value}' has no stored representation.");
+            object? newStored = replacement is null ? null : property.ConvertToStoredType(replacement);
+            (string match, string variable, string condition) = GetMigrationPattern(property);
+            string source = $"{variable}.`{property.Name.Replace("`", "``")}`";
+            string where = condition.Length == 0 ? string.Empty : condition + " AND ";
+            string cypher = $"{match} WHERE {where}{source} = $Old WITH {variable} LIMIT {batchSize} SET {source} = $New RETURN count({variable}) AS Count";
+            var parameters = new Dictionary<string, object?> { ["Old"] = oldStored, ["New"] = newStored };
+
+            while (true)
+            {
+                long count;
+                if (DatastoreModel.IsRunningBatchedUpgradeScript)
+                {
+                    using (NewTransaction(ReadWriteMode.ReadWrite))
+                    {
+                        count = RunConversionStatement(cypher, parameters).First()["Count"].As<long>();
+                        Transaction.Commit();
+                    }
+                }
+                else
+                {
+                    count = Transaction.Run(cypher, parameters).First()["Count"].As<long>();
+                }
+                if (count == 0)
+                    break;
+            }
+        }
+
         private void MigratePropertyValues(Property property, Func<object, object?> convert, string? replaySignature, int batchSize)
         {
             string readCypher;
@@ -955,6 +1003,8 @@ After:
             StorageConversion? effective = decode ? ResolveConversion(underlying, policy) : ResolveEncodeConversion(underlying, policy);
             if (effective is not null)
                 return ComposeMigrationIdentity(typeIdentity, effective.ReplayIdentity);
+            if (Conversion.IsTextEnum(underlying))
+                return ComposeMigrationIdentity(typeIdentity, "bp41:enum-text");
 
             if (underlying.IsGenericType)
             {
@@ -1268,6 +1318,10 @@ After:
             if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(returnType) ?? returnType, out StorageConversion? storageConversion))
                 return storageConversion.ToStorageObject(value);
 
+            // Text that is already stored passes through unchanged, so an unread (possibly invalid) value is written back as it was read.
+            if (Conversion.IsTextEnum(returnType))
+                return value is null or string ? value : Conversion.GetEnumText(Nullable.GetUnderlyingType(returnType) ?? returnType, value);
+
             Conversion? converter = null;
             bool mapped = !ContainsBuiltInStorageType(returnType) && ConvertToStoredTypeCache.TryGetValue(returnType, out converter);
             if (!mapped)
@@ -1315,6 +1369,9 @@ After:
 
             if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(returnType) ?? returnType, out StorageConversion? storageConversion))
                 return storageConversion.FromStorageObject(value);
+
+            if (Conversion.IsTextEnum(returnType))
+                return value is null ? null : Conversion.ParseEnumText(Nullable.GetUnderlyingType(returnType) ?? returnType, value as string ?? Convert.ToString(value, CultureInfo.InvariantCulture)!);
 
             Conversion? converter = null;
             bool mapped = !ContainsBuiltInStorageType(returnType) && ConvertFromStoredTypeCache.TryGetValue(returnType, out converter);
@@ -1365,7 +1422,7 @@ After:
 
         internal bool RequiresStorageConversion(Type returnType)
         {
-            if (HasRegisteredStorageConversion(returnType))
+            if (HasRegisteredStorageConversion(returnType) || Conversion.IsTextEnum(returnType))
                 return true;
             if (GetRegisteredCollectionStorageType(returnType) is not null)
                 return true;
@@ -1436,6 +1493,8 @@ After:
                 return GetRegisteredCollectionStorageType(returnType);
             if (IsNativeStorageType(returnType))
                 return returnType;
+            if (Conversion.IsTextEnum(returnType))
+                return typeof(string);
 
             Conversion? converter;
             if (!ConvertFromStoredTypeCache.TryGetValue(returnType, out converter))

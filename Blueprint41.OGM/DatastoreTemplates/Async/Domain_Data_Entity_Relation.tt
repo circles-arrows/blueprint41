@@ -45,9 +45,18 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
+        if (attr.UsesEnumText)
+        {
+#>
+            _<#= attr.Name #> = Relationship.Properties["<#= attr.Name #>"].ReadStoredEnumText(properties.GetValue("<#= attr.Name #>"));
+<#
+        }
+        else
+        {
 #>
             <#= attr.Name #> = (<#= attr.OuterReturnTypeAsync #>)Relationship.Parent.PersistenceProvider.ConvertFromStoredType(Relationship.Properties["<#= attr.Name #>"], properties.GetValue("<#= attr.Name #>"));
 <#
+        }
     }
 #>
         }
@@ -66,9 +75,20 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
+        if (attr.UsesEnumText)
+        {
+            string enumType = attr.SystemReturnType == typeof(string) ? string.Concat(DALRelation.Name, ".", attr.Name, "Enum") : attr.SystemReturnType.ToCSharp();
+#>
+        private string _<#= attr.Name #>;
+        public <#= attr.OuterReturnTypeAsync #> <#= attr.Name #> => Relationship.Properties["<#= attr.Name #>"].ParseEnum<<#= enumType #>>(_<#= attr.Name #>)<#= attr.OuterReturnTypeAsync.EndsWith("?") ? "" : " ?? default" #>;
+<#
+        }
+        else
+        {
 #>
         public <#= attr.OuterReturnTypeAsync #> <#= attr.Name #> { get; private set; }
 <#
+        }
     }
 #>
 
@@ -172,7 +192,7 @@ namespace <#= Settings.FullCRUDNamespace #>
         if (attr.SystemReturnType.IsEnum)
         {
 #>
-                if (<#= attr.Name #>.HasValue) conditions.Add(alias.<#= attr.Name #> == <#= attr.Name #>.Value?.ToString());
+                if (<#= attr.Name #>.HasValue) conditions.Add(alias.<#= attr.Name #> == Parameter.Constant(<#= attr.Name #>.Value));
 <#
         }
         else
@@ -227,8 +247,14 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
             foreach (var value in attr.EnumValues)
             {
+                if (value.NeedsEnumValueAttribute)
+                {
 #>
-            <#= value.Name #> = <#= value.Value #>,
+            [EnumValue(<#= value.Name.ToCSharpLiteral() #>)]
+<#
+                }
+#>
+            <#= value.MemberName #> = <#= value.Value #>,
 <#
             }
 #>

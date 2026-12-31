@@ -503,6 +503,16 @@ if (!DALModel.IsAbstract)
             #line 152 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
                 }
+                else if(attr.SystemReturnType.IsEnum)
+                {
+            this.Write("            ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" = ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.SystemReturnType.ToCSharp()));
+            this.Write(".");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.MandatoryDefaultValue.ToString()));
+            this.Write(";\r\n");
+                }
                 else if(attr.SystemReturnType == attr.MandatoryDefaultValue.GetType())
                 {
 
@@ -559,7 +569,7 @@ if (!DALModel.IsAbstract)
             this.Write("Enum.");
             
             #line 164 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.MandatoryDefaultValue));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.EnumValues.FirstOrDefault(item => item.Name == attr.MandatoryDefaultValue.ToString())?.MemberName ?? attr.MandatoryDefaultValue.ToString()));
             
             #line default
             #line hidden
@@ -2309,7 +2319,7 @@ if (!DALModel.IsAbstract)
                     {
                         value = string.Concat("Entity.RowVersion.ConvertToStoredType(", attr.Name, ")");
                     }
-                    else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
+                    else if (attr.UsesEnumText || !Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                     {
                         value = attr.Name;
                     }
@@ -2370,6 +2380,8 @@ if (!DALModel.IsAbstract)
                     }
                     else if (attr.IsRowVersion)
                         value = string.Concat("(", attr.InnerReturnTypeAsync, ")Entity.RowVersion.ConvertFromStoredType(value);");
+                    else if (attr.UsesEnumText)
+                        value = string.Concat(DALModel.ClassName, ".Members.", attr.Name, ".ReadStoredEnumText(value);");
                     else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                         value = string.Concat("(", attr.InnerReturnTypeAsync, ")value;");
                     else
@@ -3030,7 +3042,8 @@ if (!DALModel.IsAbstract)
             }
             else
             {
-                if (attr.EnumValues is not null)
+                string enumType = attr.EnumValues is not null && attr.SystemReturnType == typeof(string) ? string.Concat(attr.Parent.Name, ".", attr.Name, "Enum") : attr.UsesEnumText ? attr.SystemReturnType.ToCSharp() : null;
+                if (enumType is not null)
                 {
                     if (attr.Nullable)
                     {
@@ -3052,28 +3065,22 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" { get { LazyGet(); return Parse<");
-            
-            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".");
+            this.Write(" { get { LazyGet(); return Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(".ParseEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(InnerData.");
             
             #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
-            this.Write("Enum>(InnerData.");
-            
-            #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write("); } set { var normalized = Members.");
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write("); } set { var normalized = value?.ToString(); if (LazySet(Members.");
+            this.Write(".FormatEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(value); if (LazySet(Members.");
             
             #line 804 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3119,28 +3126,22 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" { get { LazyGet(); return Parse<");
-            
-            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".");
+            this.Write(" { get { LazyGet(); return Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(".ParseEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(InnerData.");
             
             #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
             
             #line default
             #line hidden
-            this.Write("Enum>(InnerData.");
-            
-            #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(") ?? default; } set { var normalized = Members.");
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write(") ?? default; } set { var normalized = value.ToString(); if (LazySet(Members.");
+            this.Write(".FormatEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(value); if (LazySet(Members.");
             
             #line 810 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -3768,14 +3769,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" == ");
+            this.Write(" == Parameter.Constant(");
             
             #line 957 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write(".Value));\r\n");
             
             #line 958 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -3873,13 +3874,12 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write("\", ");
-            
-            #line 981 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
+            this.Write(".Relationship.Properties[\"");
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write("\"].ConvertToStoredType(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
+            this.Write(".Value));\r\n");
             
             #line 982 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -4464,14 +4464,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" == ");
+            this.Write(" == Parameter.Constant(");
             
             #line 1102 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write(".Value));\r\n");
             
             #line 1103 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -4572,13 +4572,12 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write("\", ");
-            
-            #line 1130 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
+            this.Write(".Relationship.Properties[\"");
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write("\"].ConvertToStoredType(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
+            this.Write(".Value));\r\n");
             
             #line 1131 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -5164,14 +5163,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" == ");
+            this.Write(" == Parameter.Constant(");
             
             #line 1251 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write(".Value));\r\n");
             
             #line 1252 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -5269,13 +5268,12 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write("\", ");
-            
-            #line 1275 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
+            this.Write(".Relationship.Properties[\"");
             this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write("\"].ConvertToStoredType(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
+            this.Write(".Value));\r\n");
             
             #line 1276 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -5964,14 +5962,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" == ");
+            this.Write(" == Parameter.Constant(");
             
             #line 1429 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write(".Value));\r\n");
             
             #line 1430 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -6239,14 +6237,14 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" == ");
+            this.Write(" == Parameter.Constant(");
             
             #line 1481 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
             
             #line default
             #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write(".Value));\r\n");
             
             #line 1482 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -6347,13 +6345,12 @@ if (!DALModel.IsAbstract)
             #line default
             #line hidden
             this.Write("\", ");
-            
-            #line 1509 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Name));
+            this.Write(".Relationship.Properties[\"");
             this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value?.ToString());\r\n");
+            this.Write("\"].ConvertToStoredType(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
+            this.Write(".Value));\r\n");
             
             #line 1510 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
@@ -6950,6 +6947,12 @@ if (!DALModel.IsAbstract)
 
             foreach (var value in attr.EnumValues)
             {
+                if (value.NeedsEnumValueAttribute)
+                {
+            this.Write("            [EnumValue(");
+            this.Write(this.ToStringHelper.ToStringWithCulture(value.Name.ToCSharpLiteral()));
+            this.Write(")]\r\n");
+                }
 
             
             #line default
@@ -6957,7 +6960,7 @@ if (!DALModel.IsAbstract)
             this.Write("            ");
             
             #line 1727 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(value.Name));
+            this.Write(this.ToStringHelper.ToStringWithCulture(value.MemberName));
             
             #line default
             #line hidden
@@ -7510,7 +7513,8 @@ if (!DALModel.IsAbstract)
             }
             else
             {
-                if (attr.EnumValues is not null)
+                string enumType = attr.EnumValues is not null && attr.SystemReturnType == typeof(string) ? string.Concat(attr.Parent.Name, ".", attr.Name, "Enum") : attr.UsesEnumText ? attr.SystemReturnType.ToCSharp() : null;
+                if (enumType is not null)
                 {
                     if (attr.Nullable)
                     {
@@ -7539,21 +7543,11 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" { get { return Parse<");
-            
-            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".");
-            
-            #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(" { get { return Members.");
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write("Enum>(OriginalData.");
+            this.Write(".ParseEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(OriginalData.");
             
             #line 1894 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
@@ -7592,21 +7586,11 @@ if (!DALModel.IsAbstract)
             
             #line default
             #line hidden
-            this.Write(" { get { return Parse<");
-            
-            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Parent.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".");
-            
-            #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
+            this.Write(" { get { return Members.");
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
-            
-            #line default
-            #line hidden
-            this.Write("Enum>(OriginalData.");
+            this.Write(".ParseEnum<");
+            this.Write(this.ToStringHelper.ToStringWithCulture(enumType));
+            this.Write(">(OriginalData.");
             
             #line 1900 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
             this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));

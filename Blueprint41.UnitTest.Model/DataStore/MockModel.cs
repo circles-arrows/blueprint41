@@ -44,8 +44,6 @@ namespace Blueprint41.UnitTest.DataStore
             FunctionalIds.Default = FunctionalIds.UUID;
 #endif
 
-            Refactor.RegisterStorageConversion(new RatingComponentStorageConversion());
-
             Entities.New("BaseEntity")
                 .Abstract()
                 .Virtual()
@@ -184,13 +182,6 @@ namespace Blueprint41.UnitTest.DataStore
         Mild,
         Moderate,
         Severe,
-    }
-
-    public sealed class RatingComponentStorageConversion : Blueprint41.Core.StorageConversion<RatingComponent, string>
-    {
-        public override string ReplayIdentity => "test:rating-component-name";
-        public override string ToStorage(RatingComponent value) => value.ToString();
-        public override RatingComponent FromStorage(string value) => (RatingComponent)Enum.Parse(typeof(RatingComponent), value);
     }
 
 

@@ -223,6 +223,9 @@ namespace Blueprint41.Query
                 }
             }
 
+            if (TryCompileEnumAliasCondition(self, condition, state))
+                return;
+
             state.Text.Append("(");
             if (condition.Operator == Operator.Not || condition.Operator == Operator.NotPattern)
                 state.Text.Append("NOT(");
@@ -595,6 +598,39 @@ namespace Blueprint41.Query
 
         #region Translator Helper Methods
 
+        /// <summary>
+        /// Rows of an enum property can still hold an alias (see <see cref="EnumValueAttribute"/>), so comparing with the written value alone would miss them.
+        /// Equality and In are therefore compiled to IN over the value and its aliases; the parameter is expanded when the query runs.
+        /// </summary>
+        private static bool TryCompileEnumAliasCondition(QueryTranslator self, QueryCondition condition, CompileState state)
+        {
+            if (condition.Operator != Operator.Equals && condition.Operator != Operator.NotEquals && condition.Operator != Operator.In)
+                return false;
+            if (condition.Left is not FieldResult field || field.IsComputed || field.Property is not Property property || condition.Right is not Parameter parameter)
+                return false;
+            if (parameter.IsConstant && parameter.Value is null)
+                return false;
+            Type? enumType = property.SystemReturnType;
+            if (enumType is null || !enumType.IsEnum || !property.UsesEnumText || !Conversion.HasEnumAliases(enumType))
+                return false;
+
+            if (state.EnumAliasParameterBindings.TryGetValue(parameter, out Type? existing) && existing != enumType)
+                state.Errors.Add($"Parameter '{parameter.Name}' is used for different enum types; use separate parameters.");
+            else
+                state.EnumAliasParameterBindings[parameter] = enumType;
+
+            state.Text.Append("(");
+            if (condition.Operator == Operator.NotEquals)
+                state.Text.Append("NOT(");
+            self.CompileOperand(state, condition.Left);
+            Operator.In.Compile(state, false);
+            self.CompileOperand(state, condition.Right);
+            if (condition.Operator == Operator.NotEquals)
+                state.Text.Append(")");
+            state.Text.Append(")");
+            return true;
+        }
+
         private static object? Substitute(this QueryTranslator self, CompileState state, object? operand, FieldResult? otherField)
         {
             if (operand is null)
@@ -614,7 +650,7 @@ namespace Blueprint41.Query
                     Property? property = otherField?.IsComputed == false ? otherField.Property : null;
                     Type? resultType = otherField?.GetResultType();
                     if (mapping is null && (property?.SystemReturnType != type || resultType is null ||
-                        (Nullable.GetUnderlyingType(resultType) ?? resultType) != type || !self.PersistenceProvider.HasStorageConversion(property)))
+                        (Nullable.GetUnderlyingType(resultType) ?? resultType) != type || !(self.PersistenceProvider.HasStorageConversion(property) || property.UsesEnumText)))
                         return operand;
 
                     return Parameter.Constant(operand, type);

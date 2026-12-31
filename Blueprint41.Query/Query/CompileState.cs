@@ -35,6 +35,7 @@ namespace Blueprint41.Query
         internal readonly Dictionary<Parameter, bool> RawParameterBindings = new Dictionary<Parameter, bool>();
         internal readonly Dictionary<Parameter, bool> CollectionParameterBindings = new Dictionary<Parameter, bool>();
         internal readonly Dictionary<Parameter, Property> PropertyParameterBindings = new Dictionary<Parameter, Property>();
+        internal readonly Dictionary<Parameter, Type> EnumAliasParameterBindings = new Dictionary<Parameter, Type>();
 
         internal void BindParameter(FieldResult field, object? operand, bool collection = false)
         {

@@ -41,6 +41,10 @@ Assembly scanning and `[assembly: Conversion(...)]` discovery have been removed.
 - [ ] Add native storage options once driver and query behavior are verified: a native `UUID` for `Guid`, to be named `GuidStorage.Uuid` (needs Neo4j 2026.08 or later and driver 6.2 or later; Memgraph has no UUID type) and a native temporal type such as `ZONED DATETIME` for `DateTime`.
 - [ ] Consider initial options for more CLR types, for example `DateTimeOffset`, `TimeSpan`, and `DateOnly`/`TimeOnly` (not available on net48). Unrecorded fields count as `NotSupported`, so new fields keep existing databases valid.
 - [ ] Adopt custom v1 conversions without migration. A v1 database can store custom CLR types (for example `Uri`) in the representation of a v1 `[assembly: Conversion(...)]` conversion. In v2, registering the matching `StorageConversion` with `Refactor.RegisterStorageConversion` in the first script migrates the values as if they were stored natively, which corrupts them. Provide a way to install custom conversions as part of the initial state, without migration, for example through `InitialStorageConversions()`, and record them by their `ReplayIdentity` like the built-in options.
+- [x] Store enums as text without a storage conversion, for registered enumerations and enum-typed properties: the member name or the `[EnumValue]` text is written, aliases are only read. Generated code keeps the raw text in `InnerData` and relationship items, and only the property getter throws a `PersistenceException` for unknown text. Query `==`, `!=` and `In` match aliases. `Enumeration.Refactor.RemoveValue(name, replaceWith)` and `RemoveValues` rewrite stored values and static data, also in `[Batched]` scripts. `[Flags]` enums, shared numeric values and duplicate texts are rejected unless a storage conversion applies.
+- [ ] Add a built-in storage conversion for `[Flags]` enums, storing the numeric value as a long.
+- [ ] Support `List<enum>` properties.
+- [ ] Check that a mandatory enum property's default value does not name a removed enumeration value.
 
 #### 3. Refactor existing data when the storage representation changes (in progress)
 

@@ -384,6 +384,31 @@ namespace Blueprint41.DatastoreTemplates
                 .Replace("&apos;", "'");
         }
 
+        /// <summary>The text as a quoted C# string literal.</summary>
+        public static string ToCSharpLiteral(this string self)
+        {
+            var sb = new System.Text.StringBuilder(self.Length + 2).Append('"');
+            foreach (char c in self)
+            {
+                switch (c)
+                {
+                    case '\\': sb.Append("\\\\"); break;
+                    case '"': sb.Append("\\\""); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    case '\0': sb.Append("\\0"); break;
+                    default:
+                        if (char.IsControl(c) || c == '\u2028' || c == '\u2029' || c == '\u0085')
+                            sb.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
+                        else
+                            sb.Append(c);
+                        break;
+                }
+            }
+            return sb.Append('"').ToString();
+        }
+
         public static string ToJsonNotation(this IEnumerable<Property> properties, Relationship? relation = null, bool prepend = false, bool creationDate = false)
         {
             //if (relation is not null)
