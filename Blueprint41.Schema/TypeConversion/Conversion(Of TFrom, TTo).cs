@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -72,7 +73,7 @@ namespace Blueprint41.Core
                             ParameterExpression fromParam = Expression.Parameter(typeof(TFrom), "value");
                             ParameterExpression toParam = Expression.Parameter(typeof(TTo));
                             Expression<Func<TFrom, TTo>> expression = (Expression<Func<TFrom, TTo>>)Expression.Lambda<Func<TFrom, TTo>>(Expression.Call(null, op_Impl_Expl, fromParam), fromParam);
-                            converterMethod = expression.Compile();
+                            converterMethod = WithInvariantCulture(expression.Compile());
                         }
 
                         // Enums as stored text, so the result matches what Blueprint41 writes for enum properties
@@ -81,14 +82,31 @@ namespace Blueprint41.Core
                         if (converterMethod is null && typeof(TFrom) == typeof(string) && typeof(TTo).IsEnum && IsTextEnum(typeof(TTo)))
                             converterMethod = delegate (TFrom value) { return (TTo)ParseEnumText(typeof(TTo), (string)(object)value!); };
 
-                        // IConvertable, culture-invariant so converted values don't depend on the machine's culture
+                        // IConvertible implementations can also consult the ambient culture.
                         if (converterMethod is null && typeof(TFrom).GetTypeInfo().ImplementedInterfaces.Any(item => item == typeof(IConvertible)))
-                            converterMethod = delegate (TFrom value) { return (TTo)System.Convert.ChangeType(value, typeof(TTo), System.Globalization.CultureInfo.InvariantCulture)!; };
+                            converterMethod = WithInvariantCulture(value => (TTo)System.Convert.ChangeType(value, typeof(TTo), CultureInfo.InvariantCulture)!);
 
                         isInitialized = true;
                     }
                 }
             }
+        }
+
+        private static Func<TFrom, TTo> WithInvariantCulture(Func<TFrom, TTo> conversion)
+        {
+            return value =>
+            {
+                CultureInfo previousCulture = CultureInfo.CurrentCulture;
+                try
+                {
+                    CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+                    return conversion(value);
+                }
+                finally
+                {
+                    CultureInfo.CurrentCulture = previousCulture;
+                }
+            };
         }
 
         #region Standard Conversions
