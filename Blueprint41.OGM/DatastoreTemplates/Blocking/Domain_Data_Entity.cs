@@ -2137,6 +2137,10 @@ if (!DALModel.IsAbstract)
                     {
                         value = string.Concat("Entity.RowVersion.ConvertToStoredType(", attr.Name, ")");
                     }
+                    else if (attr.UsesEnumTextList)
+                    {
+                        value = string.Concat(attr.Name, "?.SyncText(", DALModel.ClassName, ".Members.", attr.Name, ")");
+                    }
                     else if (attr.UsesEnumText || !Datastore.PersistenceProvider.RequiresStorageConversion(attr))
                     {
                         value = attr.Name;
@@ -2198,6 +2202,8 @@ if (!DALModel.IsAbstract)
                     }
                     else if (attr.IsRowVersion)
                         value = string.Concat("(", attr.InnerReturnType, ")Entity.RowVersion.ConvertFromStoredType(value);");
+                    else if (attr.UsesEnumTextList)
+                        value = string.Concat(attr.InnerReturnType, ".Read(", DALModel.ClassName, ".Members.", attr.Name, ", value);");
                     else if (attr.UsesEnumText)
                         value = string.Concat(DALModel.ClassName, ".Members.", attr.Name, ".ReadStoredEnumText(value);");
                     else if (!Datastore.PersistenceProvider.RequiresStorageConversion(attr))
@@ -2906,6 +2912,30 @@ if (!DALModel.IsAbstract)
 
                 }
             }
+            else if (attr.UsesEnumTextList)
+            {
+            this.Write("        public ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnType));
+            this.Write(" ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" { get { LazyGet(); return InnerData.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("?.Parse(Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("); } set { var normalized = ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.InnerReturnType));
+            this.Write(".Format(Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(", value); if (LazySet(Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(", InnerData.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("?.SyncText(Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("), ref normalized)) InnerData.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" = normalized; } }\r\n");
+            }
             else
             {
                 string enumType = attr.EnumValues is not null && attr.SystemReturnType == typeof(string) ? string.Concat(attr.Parent.Name, ".", attr.Name, "Enum") : attr.UsesEnumText ? attr.SystemReturnType.ToCSharp() : null;
@@ -3613,7 +3643,7 @@ if (!DALModel.IsAbstract)
             
             #line 890 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties)
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (argument.SystemReturnType.IsEnum)
         {
@@ -3717,7 +3747,7 @@ if (!DALModel.IsAbstract)
             
             #line 914 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-                foreach (var p in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var p in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
                     if (p.SystemReturnType.IsEnum)
                     {
@@ -4298,7 +4328,7 @@ if (!DALModel.IsAbstract)
             
             #line 1031 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties)
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (argument.Name == attr.Relationship.StartDate || argument.Name == attr.Relationship.EndDate)
             continue;
@@ -4408,7 +4438,7 @@ if (!DALModel.IsAbstract)
             
             #line 1062 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-                foreach (var p in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var p in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
                     if (p.SystemReturnType.IsEnum)
                     {
@@ -4992,7 +5022,7 @@ if (!DALModel.IsAbstract)
             
             #line 1182 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties)
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (argument.SystemReturnType.IsEnum)
         {
@@ -5096,7 +5126,7 @@ if (!DALModel.IsAbstract)
             
             #line 1206 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-                foreach (var p in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var p in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
                     if (p.SystemReturnType.IsEnum)
                     {
@@ -5786,7 +5816,7 @@ if (!DALModel.IsAbstract)
             
             #line 1357 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties)
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (argument.Name == attr.Relationship.StartDate || argument.Name == attr.Relationship.EndDate)
             continue;
@@ -6061,7 +6091,7 @@ if (!DALModel.IsAbstract)
             
             #line 1409 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties)
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (argument.Name == attr.Relationship.StartDate || argument.Name == attr.Relationship.EndDate)
             continue;
@@ -6171,7 +6201,7 @@ if (!DALModel.IsAbstract)
             
             #line 1440 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
-                foreach (var argument in attr.Relationship.Properties.Where(item => item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
                     if (argument.SystemReturnType.IsEnum)
                     {
@@ -7324,6 +7354,20 @@ if (!DALModel.IsAbstract)
             #line 1820 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity.tt"
 
                 }
+            }
+            else if (attr.UsesEnumTextList)
+            {
+            this.Write("        ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeReadOnly));
+            this.Write(" I");
+            this.Write(this.ToStringHelper.ToStringWithCulture(inherited.Name));
+            this.Write("OriginalData.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" { get { return OriginalData.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("?.Parse(Members.");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("); } }\r\n");
             }
             else
             {

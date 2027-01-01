@@ -571,24 +571,29 @@ namespace Blueprint41
         {
             Parent.EnsureSchemaMigration();
 
-            if (!Parent.Parser.ShouldExecute)
-                return;
-
             dynamic tmp = new ExpandoObject();
             values.Invoke(tmp);
             IDictionary<string, object?> fields = (IDictionary<string, object?>)tmp;
 
+            List<(Property Property, object? Value)> defaults = new List<(Property, object?)>();
             foreach (string key in fields.Keys)
             {
                 Property? property = GetPropertiesOfBaseTypesAndSelf().FirstOrDefault(item => item.Name == key);
                 if (property is null)
                     throw new ArgumentException(string.Format("The field '{0}' was not present on entity '{1}'. ", key, Name));
+                defaults.Add((property, property.ValidateDefaultValue(fields[key])));
+            }
 
+            if (!Parent.Parser.ShouldExecute)
+                return;
+
+            foreach ((Property property, object? value) in defaults)
+            {
                 Parent.PersistenceProvider.Templates.SetDefaultConstantValue(template =>
                 {
                     template.Caller = this;
                     template.Property = property;
-                    template.Value = Parent.PersistenceProvider.ConvertToStoredType(property, fields[key]);
+                    template.Value = Parent.PersistenceProvider.ConvertToStoredType(property, value);
                 }).RunBatched();
             }
         }

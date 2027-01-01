@@ -87,29 +87,33 @@ namespace Blueprint41
         void IRefactorEnumeration.RemoveValue(string name, string? replaceWith)
         {
             (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration(allowBatchedOperation: true);
-            //if (Parent is null)
-            //    throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
+            EnsureValueExists(name);
 
             RemoveValueAndStoredData(name, replaceWith);
         }
         void IRefactorEnumeration.RemoveValues(params string[] names)
         {
             (Parent ?? PropertyReference.Parent.Parent).EnsureSchemaMigration(allowBatchedOperation: true);
-            if (Parent is null)
-                throw new InvalidOperationException("You cannot change an 'ad-hoc' enumeration.");
+            foreach (string name in names)
+                EnsureValueExists(name);
 
             foreach (string name in names.Distinct())
                 RemoveValueAndStoredData(name, null);
         }
 
+        private void EnsureValueExists(string name)
+        {
+            if (!values.Any(item => item.Name == name))
+                throw new ArgumentException($"Enumeration '{Name}' has no value '{name}'.", nameof(name));
+        }
+
         /// <summary>
         /// Removes the value and replaces it in the database and in static data of every property that uses this enumeration, so no stored value is left that
         /// the enumeration no longer defines. Without a replacement the stored value is removed, which a mandatory property does not allow.
+        /// A mandatory default that names the removed value moves to the replacement.
         /// </summary>
         private void RemoveValueAndStoredData(string name, string? replaceWith)
         {
-            if (!values.Any(item => item.Name == name))
-                return;
             if (replaceWith is not null && (replaceWith == name || !values.Any(item => item.Name == replaceWith)))
                 throw new ArgumentException($"The replacement '{replaceWith}' must be another value of enumeration '{Name}'.", nameof(replaceWith));
 
@@ -122,6 +126,7 @@ namespace Blueprint41
             {
                 property.Parent.Parent.PersistenceProvider.ReplaceStoredEnumerationValue(property, name, replaceWith);
                 property.Parent.DynamicEntityPropertyConverted(property, value => value is string text && text == name ? replaceWith : value, allowNull: true);
+                property.ReplaceRemovedEnumerationDefault(name, replaceWith);
             }
 
             values.RemoveAll(item => item.Name == name);

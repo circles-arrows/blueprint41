@@ -326,7 +326,7 @@ using m = ");
             
             #line 135 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
 
-    var properties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.SystemReturnType is not null && p.PropertyType == PropertyType.Attribute && (p.SystemReturnType.Namespace == "System" || Datastore.PersistenceProvider.GetStoredType(p) is not null)).OrderBy(p => p.Name).ToList();
+    var properties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsJsNotationArgument() && (p.SystemReturnType.Namespace == "System" || Datastore.PersistenceProvider.GetStoredType(p) is not null)).OrderBy(p => p.Name).ToList();
 
             
             #line default

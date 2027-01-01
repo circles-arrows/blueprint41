@@ -62,7 +62,8 @@ namespace Blueprint41.UnitTest.DataStore
                 .AddProperty("Name", typeof(string));
 
             Entities.New("Movie", Entities["BaseEntity"])
-                   .AddProperty("Title", typeof(string), false, IndexType.Unique);
+                   .AddProperty("Title", typeof(string), false, IndexType.Unique)
+                   .AddProperty("ContentWarnings", typeof(List<RatingComponent>));
 
             Entities.New("Document", Entities["BaseEntity"])
                 .Abstract()
@@ -144,7 +145,8 @@ namespace Blueprint41.UnitTest.DataStore
                 .AddProperty("ViolenceGore", typeof(RatingComponent))
                 .AddProperty("Profanity", typeof(RatingComponent))
                 .AddProperty("Substances", typeof(RatingComponent)) // IMDB: AlcoholDrugsSmoking
-                .AddProperty("SexAndNudity", typeof(RatingComponent));
+                .AddProperty("SexAndNudity", typeof(RatingComponent))
+                .AddProperty("Advisories", typeof(List<RatingComponent>));
 
             /*
               

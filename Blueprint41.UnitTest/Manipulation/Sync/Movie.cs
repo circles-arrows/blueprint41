@@ -22,6 +22,7 @@ namespace Datastore.Manipulation.Sync
     public interface IMovieOriginalData : IBaseEntityOriginalData
     {
         string Title { get; }
+        System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent> ContentWarnings { get; }
         Person Director { get; }
         IEnumerable<Person> Actors { get; }
         Rating Certification { get; }
@@ -121,6 +122,7 @@ namespace Datastore.Manipulation.Sync
             public DebuggerView(Movie entity) => this.entity = entity;
             public PersistenceState PersistenceState => entity.PersistenceState;
             public string Title => entity.InnerData.Title;
+            public InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent> ContentWarnings => entity.InnerData.ContentWarnings;
             public EntityCollection<Person> Director => entity.InnerData.Director;
             public EntityCollection<Person> Actors => entity.InnerData.Actors;
             public EntityCollection<Rating> Certification => entity.InnerData.Certification;
@@ -175,6 +177,7 @@ namespace Datastore.Manipulation.Sync
             public MovieData(MovieData data)
             {
                 Title = data.Title;
+                ContentWarnings = data.ContentWarnings;
                 Director = data.Director;
                 Actors = data.Actors;
                 Certification = data.Certification;
@@ -204,6 +207,7 @@ namespace Datastore.Manipulation.Sync
             {
                 IDictionary<string, object> dictionary = new Dictionary<string, object>();
                 dictionary.Add("Title",  Title);
+                dictionary.Add("ContentWarnings",  ContentWarnings?.SyncText(Movie.Members.ContentWarnings));
                 dictionary.Add("Uid",  Uid);
                 dictionary.Add("LastModifiedOn",  Entity.RowVersion.ConvertToStoredType(LastModifiedOn));
                 return dictionary;
@@ -214,6 +218,8 @@ namespace Datastore.Manipulation.Sync
                 object value;
                 if (properties.TryGetValue("Title", out value))
                     Title = (string)value;
+                if (properties.TryGetValue("ContentWarnings", out value))
+                    ContentWarnings = InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent>.Read(Movie.Members.ContentWarnings, value);
                 if (properties.TryGetValue("Uid", out value))
                     Uid = (string)value;
                 if (properties.TryGetValue("LastModifiedOn", out value))
@@ -225,6 +231,7 @@ namespace Datastore.Manipulation.Sync
             #region Members for interface IMovie
 
             public string Title { get; set; }
+            public InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent> ContentWarnings { get; set; }
             public EntityCollection<Person> Director { get; private set; }
             public EntityCollection<Person> Actors { get; private set; }
             public EntityCollection<Rating> Certification { get; private set; }
@@ -245,6 +252,7 @@ namespace Datastore.Manipulation.Sync
         #region Members for interface IMovie
 
         public string Title { get { LazyGet(); return InnerData.Title; } set { var normalized = value; if (LazySet(Members.Title, InnerData.Title, ref normalized)) InnerData.Title = normalized; } }
+        public System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent> ContentWarnings { get { LazyGet(); return InnerData.ContentWarnings?.Parse(Members.ContentWarnings); } set { var normalized = InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent>.Format(Members.ContentWarnings, value); if (LazySet(Members.ContentWarnings, InnerData.ContentWarnings?.SyncText(Members.ContentWarnings), ref normalized)) InnerData.ContentWarnings = normalized; } }
         public Person Director
         {
             get { return ((ILookupHelper<Person>)InnerData.Director).GetItem(null); }
@@ -504,6 +512,7 @@ namespace Datastore.Manipulation.Sync
             #region Members for interface IMovie
 
             public EntityProperty Title { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["Title"];
+            public EntityProperty ContentWarnings { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["ContentWarnings"];
             public EntityProperty Director { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["Director"];
             public EntityProperty Actors { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["Actors"];
             public EntityProperty Certification { get; } = Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["Certification"];
@@ -627,6 +636,7 @@ namespace Datastore.Manipulation.Sync
         #region Members for interface IMovie
 
         string IMovieOriginalData.Title { get { return OriginalData.Title; } }
+        System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent> IMovieOriginalData.ContentWarnings { get { return OriginalData.ContentWarnings?.Parse(Members.ContentWarnings); } }
         Person IMovieOriginalData.Director { get { return ((ILookupHelper<Person>)OriginalData.Director).GetOriginalItem(null); } }
         IEnumerable<Person> IMovieOriginalData.Actors { get { return OriginalData.Actors.OriginalData; } }
         Rating IMovieOriginalData.Certification { get { return ((ILookupHelper<Rating>)OriginalData.Certification).GetOriginalItem(null); } }

@@ -218,6 +218,7 @@ namespace Datastore.Query
                     m_AliasFields = new Dictionary<string, FieldResult>()
                     {
                         { "Title", new StringResult(this, "Title", Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"], Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["Title"]) },
+                        { "ContentWarnings", new StringListResult(this, "ContentWarnings", Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"], Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"].Properties["ContentWarnings"]) },
                         { "Uid", new StringResult(this, "Uid", Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"], Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["BaseEntity"].Properties["Uid"]) },
                         { "LastModifiedOn", new DateTimeResult(this, "LastModifiedOn", Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["Movie"], Blueprint41.UnitTest.DataStore.MockModel.Model.Entities["BaseEntity"].Properties["LastModifiedOn"]) },
                     };
@@ -241,6 +242,17 @@ namespace Datastore.Query
             }
         }
         private StringResult m_Title = null;
+        public StringListResult ContentWarnings
+        {
+            get
+            {
+                if (m_ContentWarnings is null)
+                    m_ContentWarnings = (StringListResult)AliasFields["ContentWarnings"];
+
+                return m_ContentWarnings;
+            }
+        }
+        private StringListResult m_ContentWarnings = null;
         public StringResult Uid
         {
             get

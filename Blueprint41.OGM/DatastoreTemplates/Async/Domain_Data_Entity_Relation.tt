@@ -45,7 +45,13 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
-        if (attr.UsesEnumText)
+        if (attr.UsesEnumTextList)
+        {
+#>
+            _<#= attr.Name #> = <#= attr.InnerReturnTypeAsync #>.Read(Relationship.Properties["<#= attr.Name #>"], properties.GetValue("<#= attr.Name #>"));
+<#
+        }
+        else if (attr.UsesEnumText)
         {
 #>
             _<#= attr.Name #> = Relationship.Properties["<#= attr.Name #>"].ReadStoredEnumText(properties.GetValue("<#= attr.Name #>"));
@@ -75,7 +81,14 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
-        if (attr.UsesEnumText)
+        if (attr.UsesEnumTextList)
+        {
+#>
+        private <#= attr.InnerReturnTypeAsync #> _<#= attr.Name #>;
+        public <#= attr.OuterReturnTypeAsync #> <#= attr.Name #> => _<#= attr.Name #>?.Parse(Relationship.Properties["<#= attr.Name #>"]);
+<#
+        }
+        else if (attr.UsesEnumText)
         {
             string enumType = attr.SystemReturnType == typeof(string) ? string.Concat(DALRelation.Name, ".", attr.Name, "Enum") : attr.SystemReturnType.ToCSharp();
 #>
@@ -122,7 +135,7 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name))
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
             continue;
 #>
                 if (<#= attr.Name #>.HasValue) assignments.Add(new Assignment(alias.<#= attr.Name #>, <#= attr.Name #>));
@@ -187,7 +200,7 @@ namespace <#= Settings.FullCRUDNamespace #>
                 List<QueryCondition> conditions = new List<QueryCondition>();
 
 <#
-    foreach (var attr in DALRelation.Properties)
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (attr.SystemReturnType.IsEnum)
         {
@@ -413,7 +426,7 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name))
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
             continue;
 #>
                 if (<#= attr.Name #>.HasValue) assignments.Add(new Assignment(alias.<#= attr.Name #>, <#= attr.Name #>));

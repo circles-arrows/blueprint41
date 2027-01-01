@@ -409,13 +409,17 @@ namespace Blueprint41.DatastoreTemplates
             return sb.Append('"').ToString();
         }
 
+        /// <summary>Whether <see cref="ToJsonNotation"/> generates a parameter for the property; generated bodies that use those parameters must apply the same filter.</summary>
+        public static bool IsJsNotationArgument(this Property property) =>
+            property.SystemReturnType is not null && property.PropertyType == PropertyType.Attribute && (property.SystemReturnType.Namespace == "System" || property.SystemReturnType.IsEnum);
+
         public static string ToJsonNotation(this IEnumerable<Property> properties, Relationship? relation = null, bool prepend = false, bool creationDate = false)
         {
             //if (relation is not null)
             //    prepend = true;
 
             IEnumerable<Property> items = properties
-                .Where(p => p.SystemReturnType is not null && p.PropertyType == PropertyType.Attribute && (p.SystemReturnType.Namespace == "System" || p.SystemReturnType.IsEnum))
+                .Where(p => p.IsJsNotationArgument())
                 .OrderBy(p => p.Name);
 
             if (relation is not null)

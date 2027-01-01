@@ -37,6 +37,7 @@ namespace Datastore.Manipulation.Sync
             _Profanity = Relationship.Properties["Profanity"].ReadStoredEnumText(properties.GetValue("Profanity"));
             _Substances = Relationship.Properties["Substances"].ReadStoredEnumText(properties.GetValue("Substances"));
             _SexAndNudity = Relationship.Properties["SexAndNudity"].ReadStoredEnumText(properties.GetValue("SexAndNudity"));
+            _Advisories = InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent>.Read(Relationship.Properties["Advisories"], properties.GetValue("Advisories"));
         }
         internal string _elementId { get; private set; }
 
@@ -61,6 +62,8 @@ namespace Datastore.Manipulation.Sync
         public Blueprint41.UnitTest.DataStore.RatingComponent? Substances => Relationship.Properties["Substances"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_Substances);
         private string _SexAndNudity;
         public Blueprint41.UnitTest.DataStore.RatingComponent? SexAndNudity => Relationship.Properties["SexAndNudity"].ParseEnum<Blueprint41.UnitTest.DataStore.RatingComponent>(_SexAndNudity);
+        private InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent> _Advisories;
+        public System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent> Advisories => _Advisories?.Parse(Relationship.Properties["Advisories"]);
 
         public void Assign(JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
         {
@@ -225,6 +228,17 @@ namespace Datastore.Manipulation.Sync
                 }
             }
             private StringResult _sexAndNudity = null;
+            public StringListResult Advisories
+            {
+                get
+                {
+                    if (_advisories is null)
+                        _advisories = _relAlias.Advisories;
+
+                    return _advisories;
+                }
+            }
+            private StringListResult _advisories = null;
 
             /// <summary>
             /// Movie in-node: (Movie)-[MOVIE_CERTIFICATION]->(Rating)

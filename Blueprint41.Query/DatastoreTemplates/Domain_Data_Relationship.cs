@@ -893,7 +893,7 @@ namespace ");
             
             #line 220 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Relationship.tt"
 
-    foreach (var attr in DALRelation.Properties)
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
     {
 
             

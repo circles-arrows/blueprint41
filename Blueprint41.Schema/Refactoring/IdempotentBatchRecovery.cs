@@ -30,7 +30,7 @@ namespace Blueprint41.Refactoring
                 if (properties.Keys.Any(IsConversionProgressProperty))
                     ValidateReplayScript(properties, scriptIdentity, scriptFingerprint);
                 else
-                    transaction.Run("MATCH (n:BP41DbUpgradeLock {key: $key}) SET n.conversionFormat = 'v3', n.conversionPrefix = $prefix, n.conversionVersion = $version, n.conversionFingerprint = $fingerprint",
+                    transaction.Run("MATCH (n:BP41DbUpgradeLock {key: $key}) SET n.conversionFormat = 'v4', n.conversionPrefix = $prefix, n.conversionVersion = $version, n.conversionFingerprint = $fingerprint",
                         new Dictionary<string, object?> { ["key"] = UpgradeLock.Key, ["prefix"] = Guid.NewGuid().ToString("N"), ["version"] = scriptIdentity, ["fingerprint"] = scriptFingerprint }).Consume();
                 return true;
             }, "starting a batched script");
@@ -183,7 +183,7 @@ namespace Blueprint41.Refactoring
             List<string> keys = properties.Keys.Where(IsConversionProgressProperty).ToList();
             if (keys.Count == 0)
                 return keys;
-            if (!properties.TryGetValue("conversionFormat", out object? format) || !Equals(format, "v3"))
+            if (!properties.TryGetValue("conversionFormat", out object? format) || !Equals(format, "v4"))
                 throw new InvalidOperationException("The persisted conversion progress format is unsupported. Delete and recreate the affected development or test database before upgrading.");
             if (!properties.TryGetValue("conversionVersion", out object? versionValue) || versionValue is not string version ||
                 !properties.TryGetValue("conversionFingerprint", out object? fingerprintValue) || fingerprintValue is not string fingerprint || string.IsNullOrWhiteSpace(fingerprint) ||

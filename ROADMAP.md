@@ -43,8 +43,9 @@ Assembly scanning and `[assembly: Conversion(...)]` discovery have been removed.
 - [ ] Adopt custom v1 conversions without migration. A v1 database can store custom CLR types (for example `Uri`) in the representation of a v1 `[assembly: Conversion(...)]` conversion. In v2, registering the matching `StorageConversion` with `Refactor.RegisterStorageConversion` in the first script migrates the values as if they were stored natively, which corrupts them. Provide a way to install custom conversions as part of the initial state, without migration, for example through `InitialStorageConversions()`, and record them by their `ReplayIdentity` like the built-in options.
 - [x] Store enums as text without a storage conversion, for registered enumerations and enum-typed properties: the member name or the `[EnumValue]` text is written, aliases are only read. Generated code keeps the raw text in `InnerData` and relationship items, and only the property getter throws a `PersistenceException` for unknown text. Query `==`, `!=` and `In` match aliases. `Enumeration.Refactor.RemoveValue(name, replaceWith)` and `RemoveValues` rewrite stored values and static data, also in `[Batched]` scripts. `[Flags]` enums, shared numeric values and duplicate texts are rejected unless a storage conversion applies.
 - [ ] Add a built-in storage conversion for `[Flags]` enums, storing the numeric value as a long.
-- [ ] Support `List<enum>` properties.
-- [ ] Check that a mandatory enum property's default value does not name a removed enumeration value.
+- [ ] Detect in-place changes to list properties (`List<T>`, including `List<enum>`) on loaded entities. Today they are saved only when the entity is otherwise changed.
+- [x] Support `List<enum>` properties: generated code keeps the text in an `InnerEnumList<TEnum>` and the property returns one kept `List<TEnum>` instance.
+- [x] Refactors only write valid enum values: `RemoveValue` and `RemoveValues` reject unknown names and move a mandatory default to the replacement, and default values are validated. Enumeration value removal uses the shared `MigratePropertyValues` loop; batched conversions mark copied records so null results are supported for nullable properties.
 
 #### 3. Refactor existing data when the storage representation changes (in progress)
 

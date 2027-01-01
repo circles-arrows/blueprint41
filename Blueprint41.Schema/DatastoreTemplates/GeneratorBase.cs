@@ -277,7 +277,7 @@ namespace Blueprint41.DatastoreTemplates
                 case "DateTime":
                     return "DateTimeResult";
                 case "List`1":
-                    if (type.GenericTypeArguments[0] == typeof(string))
+                    if (type.GenericTypeArguments[0] == typeof(string) || type.GenericTypeArguments[0].IsEnum)
                         return "StringListResult";
                     else
                         return "ListResult";

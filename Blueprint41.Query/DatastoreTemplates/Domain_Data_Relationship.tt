@@ -218,7 +218,7 @@ public partial class <#= DALRelation.Name #>_REL : RELATIONSHIP, IFromIn_<#= DAL
         {
             List<Assignment> assignments = new List<Assignment>();
 <#
-    foreach (var attr in DALRelation.Properties)
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
     {
 #>
             if (<#= attr.Name #>.HasValue) assignments.Add(new Assignment(this.<#= attr.Name #>, <#= attr.Name #>));

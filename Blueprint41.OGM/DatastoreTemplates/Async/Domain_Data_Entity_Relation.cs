@@ -140,6 +140,19 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
+        if (attr.UsesEnumTextList)
+        {
+            this.Write("            _");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" = ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.InnerReturnTypeAsync));
+            this.Write(".Read(Relationship.Properties[\"");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("\"], properties.GetValue(\"");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("\"));\r\n");
+            continue;
+        }
         if (attr.UsesEnumText)
         {
             this.Write("            _");
@@ -242,6 +255,23 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
+        if (attr.UsesEnumTextList)
+        {
+            this.Write("        private ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.InnerReturnTypeAsync));
+            this.Write(" _");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(";\r\n        public ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.OuterReturnTypeAsync));
+            this.Write(" ");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write(" => _");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("?.Parse(Relationship.Properties[\"");
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Name));
+            this.Write("\"]);\r\n");
+            continue;
+        }
         if (attr.UsesEnumText)
         {
             string enumType = attr.SystemReturnType == typeof(string) ? string.Concat(DALRelation.Name, ".", attr.Name, "Enum") : attr.SystemReturnType.ToCSharp();
@@ -431,7 +461,7 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name))
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
             continue;
 
             
@@ -675,7 +705,7 @@ using q = ");
             
             #line 169 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Relation.tt"
 
-    foreach (var attr in DALRelation.Properties)
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
     {
         if (attr.SystemReturnType.IsEnum)
         {
@@ -1634,7 +1664,7 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name))
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
             continue;
 
             

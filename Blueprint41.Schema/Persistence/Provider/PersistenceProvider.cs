@@ -856,45 +856,33 @@ After:
 
         /// <summary>
         /// Replaces the stored enumeration value <paramref name="value"/> of <paramref name="property"/> with <paramref name="replacement"/>, or removes it when that is null.
-        /// <para>Only rows that still hold the old value are updated, so the statement can be repeated safely and batched scripts can resume it without recorded progress.</para>
         /// </summary>
         internal void ReplaceStoredEnumerationValue(Property property, string value, string? replacement, int batchSize = 100)
         {
             if (!DatastoreModel.Parser.ShouldExecute || IsVoidProvider)
                 return;
-            if (batchSize < 1)
-                throw new ArgumentOutOfRangeException(nameof(batchSize));
 
             object oldStored = property.ConvertToStoredType(value) ?? throw new InvalidOperationException($"The enumeration value '{value}' has no stored representation.");
             object? newStored = replacement is null ? null : property.ConvertToStoredType(replacement);
-            (string match, string variable, string condition) = GetMigrationPattern(property);
-            string source = $"{variable}.`{property.Name.Replace("`", "``")}`";
-            string where = condition.Length == 0 ? string.Empty : condition + " AND ";
-            string cypher = $"{match} WHERE {where}{source} = $Old WITH {variable} LIMIT {batchSize} SET {source} = $New RETURN count({variable}) AS Count";
-            var parameters = new Dictionary<string, object?> { ["Old"] = oldStored, ["New"] = newStored };
-
-            while (true)
-            {
-                long count;
-                if (DatastoreModel.IsRunningBatchedUpgradeScript)
-                {
-                    using (NewTransaction(ReadWriteMode.ReadWrite))
-                    {
-                        count = RunConversionStatement(cypher, parameters).First()["Count"].As<long>();
-                        Transaction.Commit();
-                    }
-                }
-                else
-                {
-                    count = Transaction.Run(cypher, parameters).First()["Count"].As<long>();
-                }
-                if (count == 0)
-                    break;
-            }
+            Type modelType = property.SystemReturnTypeWithNullability ?? throw new InvalidOperationException($"Property '{property.Parent.Name}.{property.Name}' has no CLR type.");
+            StorageConversion? conversion = GetStorageConversion(property);
+            string? signature = DatastoreModel.IsRunningBatchedUpgradeScript
+                ? GetBatchedConversionSignature(property, modelType, modelType, conversion, conversion, ComposeMigrationIdentity("bp41:enum-remove", value, replacement ?? string.Empty))
+                : null;
+            MigratePropertyValues(property, stored => Equals(stored, oldStored) ? newStored : stored, signature, batchSize);
         }
 
         private void MigratePropertyValues(Property property, Func<object, object?> convert, string? replaySignature, int batchSize)
         {
+            Func<object, object?> uncheckedConvert = convert;
+            convert = stored =>
+            {
+                object? migrated = uncheckedConvert(stored);
+                if (migrated is null && !property.Nullable)
+                    throw property.ConversionFailure("during migration", stored, new InvalidOperationException("The mandatory property cannot be set to null."));
+                return migrated;
+            };
+
             string readCypher;
             string writeCypher;
             if (property.Parent is Entity entity)
@@ -1154,9 +1142,10 @@ After:
             (string Match, string Variable, string Condition) = GetMigrationPattern(property);
             string source = $"{Variable}.`{property.Name.Replace("`", "``")}`";
             string temporary = $"{Variable}.`{temporaryProperty.Replace("`", "``")}`";
+            string copied = $"{Variable}.`{CopiedFlag(temporaryProperty).Replace("`", "``")}`";
             string where = Condition.Length == 0 ? string.Empty : Condition + " AND ";
-            string readCypher = $"{Match} WHERE {where}{source} IS NOT NULL AND {temporary} IS NULL AND id({Variable}) > $LastId RETURN id({Variable}) AS Id, {source} AS Value ORDER BY Id LIMIT {batchSize}";
-            string writeCypher = $"UNWIND $Batch AS map {Match} WHERE {where}id({Variable}) = map['Id'] AND {source} IS NOT NULL AND {temporary} IS NULL SET {temporary} = map['New']";
+            string readCypher = $"{Match} WHERE {where}{source} IS NOT NULL AND {copied} IS NULL AND id({Variable}) > $LastId RETURN id({Variable}) AS Id, {source} AS Value ORDER BY Id LIMIT {batchSize}";
+            string writeCypher = $"UNWIND $Batch AS map {Match} WHERE {where}id({Variable}) = map['Id'] AND {source} IS NOT NULL AND {copied} IS NULL SET {temporary} = map['New'], {copied} = true";
 
             long lastId = -1;
             while (true)
@@ -1175,8 +1164,6 @@ After:
                         nextLastId = Math.Max(nextLastId, id);
                         object stored = item["Value"].As<object>() ?? throw new InvalidOperationException("A stored source value unexpectedly decoded to null.");
                         object? migrated = convert(stored);
-                        if (migrated is null)
-                            throw property.ConversionFailure("during batched conversion", stored, new InvalidOperationException("A non-null source value converted to null."));
                         batch.Add(new Dictionary<string, object?> { ["Id"] = id, ["New"] = migrated });
                     }
 
@@ -1194,9 +1181,11 @@ After:
             (string Match, string Variable, string Condition) = GetMigrationPattern(property);
             string source = $"{Variable}.`{property.Name.Replace("`", "``")}`";
             string temporary = $"{Variable}.`{temporaryProperty.Replace("`", "``")}`";
+            string copied = $"{Variable}.`{CopiedFlag(temporaryProperty).Replace("`", "``")}`";
             string where = Condition.Length == 0 ? string.Empty : Condition + " AND ";
-            string readCypher = $"{Match} WHERE {where}{temporary} IS NOT NULL AND id({Variable}) > $LastId RETURN id({Variable}) AS Id ORDER BY Id LIMIT {batchSize}";
-            string promoteCypher = $"UNWIND $Batch AS map {Match} WHERE {where}id({Variable}) = map['Id'] AND {temporary} IS NOT NULL SET {source} = {temporary} REMOVE {temporary}";
+            string readCypher = $"{Match} WHERE {where}{copied} IS NOT NULL AND id({Variable}) > $LastId RETURN id({Variable}) AS Id ORDER BY Id LIMIT {batchSize}";
+            // A copied null leaves the temporary property absent, so the promotion then removes the source property.
+            string promoteCypher = $"UNWIND $Batch AS map {Match} WHERE {where}id({Variable}) = map['Id'] AND {copied} IS NOT NULL SET {source} = {temporary} REMOVE {temporary}, {copied}";
 
             long lastId = -1;
             while (true)
@@ -1228,14 +1217,18 @@ After:
             (string Match, string Variable, string Condition) = GetMigrationPattern(property);
             string where = Condition.Length == 0 ? string.Empty : Condition + " AND ";
             string temporary = $"{Variable}.`{temporaryProperty.Replace("`", "``")}`";
+            string copied = $"{Variable}.`{CopiedFlag(temporaryProperty).Replace("`", "``")}`";
             using (NewTransaction(ReadWriteMode.ReadOnly))
             {
-                List<Record> records = RunConversionStatement($"{Match} WHERE {where}{temporary} IS NOT NULL RETURN count({Variable}) > 0 AS Exists").ToList();
+                List<Record> records = RunConversionStatement($"{Match} WHERE {where}({temporary} IS NOT NULL OR {copied} IS NOT NULL) RETURN count({Variable}) > 0 AS Exists").ToList();
                 if (records.Count != 1)
                     throw new InvalidOperationException("The temporary-property collision check did not return exactly one result.");
                 return records[0]["Exists"].As<bool>();
             }
         }
+
+        /// <summary>Marks a row as copied; the temporary property alone cannot, because a value converted to null leaves it absent.</summary>
+        private static string CopiedFlag(string temporaryProperty) => temporaryProperty + "_copied";
 
         private ResultCursor RunConversionStatement(string cypher, Dictionary<string, object?>? parameters = null)
         {
@@ -1511,7 +1504,7 @@ After:
             if (definition != typeof(List<>) && definition != typeof(Dictionary<,>))
                 return null;
             Type[] arguments = type.GetGenericArguments();
-            if (!arguments.Any(argument => storageConversions.ContainsKey(Nullable.GetUnderlyingType(argument) ?? argument)))
+            if (!arguments.Any(argument => storageConversions.ContainsKey(Nullable.GetUnderlyingType(argument) ?? argument) || (definition == typeof(List<>) && argument.IsEnum && Conversion.IsTextEnum(argument))))
                 return null;
             foreach (Type argument in arguments)
             {

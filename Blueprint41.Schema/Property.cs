@@ -88,7 +88,9 @@ namespace Blueprint41
                         sb.Append(flavor == EntityFlavor.Blocking ? "EntityCollection<" : "EntityCollectionAsync<");
                 }
 
-                if (SystemReturnType is not null && SystemReturnType.IsEnum && UsesEnumText)
+                if (UsesEnumTextList)
+                    sb.Append($"InnerEnumList<{SystemReturnType!.GetGenericArguments()[0].ToCSharp()}>");
+                else if (SystemReturnType is not null && SystemReturnType.IsEnum && UsesEnumText)
                     sb.Append("string");
                 else if (SystemReturnType is not null)
                     sb.Append(SystemReturnType.ToCSharp() + (this.Nullable && this.SystemReturnType.IsValueType ? "?" : ""));
@@ -435,6 +437,22 @@ namespace Blueprint41
             }
         }
 
+        /// <summary>
+        /// Whether the property is a <c>List</c> of an enum type whose items are stored as text without a storage conversion.
+        /// Generated code then keeps the text in an <c>InnerEnumList</c> and maps it to the enum only when the property is read or assigned.
+        /// </summary>
+        public bool UsesEnumTextList
+        {
+            get
+            {
+                if (PropertyType != PropertyType.Attribute || SystemReturnType is null || !SystemReturnType.IsGenericType || SystemReturnType.GetGenericTypeDefinition() != typeof(List<>))
+                    return false;
+                Type elementType = SystemReturnType.GetGenericArguments()[0];
+                return elementType.IsEnum && Conversion.IsTextEnum(elementType) && ResolveStorageConversion() is null &&
+                    !Parent.Parent.PersistenceProvider.HasRegisteredStorageConversion(elementType);
+            }
+        }
+
         /// <summary>Keeps a stored value as text without validating it, so loading never fails on an unknown enum value.</summary>
         public string? ReadStoredEnumText(object? stored)
         {
@@ -460,6 +478,44 @@ namespace Blueprint41
             where TEnum : struct, Enum
         {
             return value.HasValue ? Conversion.GetEnumText(typeof(TEnum), value.Value) : null;
+        }
+
+        /// <summary>
+        /// Checks that a default value that a refactor action writes is a value of the property's enumeration or enum type, so no invalid value reaches the database.
+        /// Enum text (a value or alias) is returned as the enum member. Values of other properties are returned unchanged.
+        /// </summary>
+        internal object? ValidateDefaultValue(object? value)
+        {
+            if (value is null || PropertyType != PropertyType.Attribute || SystemReturnType is null)
+                return value;
+
+            if (SystemReturnType == typeof(string))
+            {
+                if (EnumValues is null || (value is string name && EnumValues.Any(item => item.Name == name)))
+                    return value;
+                throw new ArgumentException($"The default value '{value}' of property '{Parent.Name}.{Name}' is not a value of its enumeration.", nameof(value));
+            }
+
+            Type enumType = System.Nullable.GetUnderlyingType(SystemReturnType) ?? SystemReturnType;
+            if (!enumType.IsEnum)
+                return value;
+            if (value is string text)
+            {
+                if (Conversion.IsTextEnum(enumType) && Conversion.TryParseEnumText(enumType, text, out object? member))
+                    return member;
+            }
+            else if (value.GetType() == enumType && (enumType.IsDefined(typeof(FlagsAttribute), false) || Enum.IsDefined(enumType, value)))
+            {
+                return value;
+            }
+            throw new ArgumentException($"The default value '{value}' of property '{Parent.Name}.{Name}' is not a member, value or alias of enum '{enumType.FullName}'.", nameof(value));
+        }
+
+        /// <summary>Moves a mandatory default that names a removed enumeration value to its replacement.</summary>
+        internal void ReplaceRemovedEnumerationDefault(string name, string? replacement)
+        {
+            if (m_MandatoryDefaultValue is string text && text == name)
+                m_MandatoryDefaultValue = replacement;
         }
 
         internal void SetParentEntity(Entity parent)
@@ -991,6 +1047,7 @@ namespace Blueprint41
 
             if (PropertyType == PropertyType.Attribute && !(SystemReturnType is null))
             {
+                defaultValue = ValidateDefaultValue(defaultValue)!;
                 Nullable = false;
                 foreach (var entity in Parent.GetConcreteClasses())
                 {
@@ -1035,6 +1092,7 @@ namespace Blueprint41
 
             if (PropertyType == PropertyType.Attribute && !(SystemReturnType is null))
             {
+                defaultValue = ValidateDefaultValue(defaultValue)!;
                 foreach (var entity in Parent.GetConcreteClasses())
                 {
                     Parent.Parent.PersistenceProvider.Templates.SetDefaultConstantValue(template =>
