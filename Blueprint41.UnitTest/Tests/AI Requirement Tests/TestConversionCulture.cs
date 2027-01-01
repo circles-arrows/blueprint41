@@ -1,6 +1,9 @@
 using System;
 using System.Globalization;
+using System.Reflection;
 using Blueprint41.Core;
+using Blueprint41.Dynamic;
+using Blueprint41.UnitTest.DataStore;
 using NUnit.Framework;
 
 namespace Blueprint41.UnitTest.Tests
@@ -10,6 +13,48 @@ namespace Blueprint41.UnitTest.Tests
     internal class TestConversionCulture : IConvertible
     {
         private bool throwOnConversion;
+
+        [TestCase("fr-FR")]
+        [TestCase("ar-SA")]
+        public void DynamicEntityAssignmentsUseInvariantCulture(string cultureName)
+        {
+            CultureInfo original = CultureInfo.CurrentCulture;
+            CultureInfo caller = CultureInfo.GetCultureInfo(cultureName);
+            try
+            {
+                CultureInfo.CurrentCulture = caller;
+                _ = MockModel.Model;
+                MockModel model = new MockModel();
+                ((IDatastoreUnitTesting)model).Execute(false, typeof(TestConversionCulture).GetMethod(nameof(CheckDynamicAssignments), BindingFlags.Static | BindingFlags.NonPublic));
+                Assert.That(CultureInfo.CurrentCulture, Is.SameAs(caller));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = original;
+            }
+        }
+
+        private static void CheckDynamicAssignments(DatastoreModel model)
+        {
+            Entity entity = model.Entities.New("CultureAssignments")
+                .AddProperty("Uid", typeof(string), false, IndexType.Unique).SetKey()
+                .AddProperty("Number", typeof(double))
+                .AddProperty("Amount", typeof(decimal))
+                .AddProperty("Text", typeof(string))
+                .HasStaticData();
+            DynamicEntity node = (DynamicEntity)entity.Refactor.CreateNode(new { Uid = "1", Number = "1.5", Amount = "2.5", Text = 3.5 });
+            Assert.That(node.GetDynamicEntityValues()["Number"], Is.EqualTo(1.5));
+            Assert.That(node.GetDynamicEntityValues()["Amount"], Is.EqualTo(2.5m));
+            Assert.That(node.GetDynamicEntityValues()["Text"], Is.EqualTo("3.5"));
+
+            dynamic dynamicNode = node;
+            dynamicNode.Number = "4.5";
+            Assert.That(node.GetDynamicEntityValues()["Number"], Is.EqualTo(4.5));
+            Assert.That(node.TrySetMember("Text", 6.5), Is.True);
+            Assert.That(node.GetDynamicEntityValues()["Text"], Is.EqualTo("6.5"));
+            Assert.Throws<InvalidCastException>(() => node.TrySetMember("Number", "invalid"));
+            Assert.That(node.GetDynamicEntityValues()["Number"], Is.EqualTo(4.5));
+        }
 
         [TestCase("fr-FR")]
         [TestCase("ar-SA")]

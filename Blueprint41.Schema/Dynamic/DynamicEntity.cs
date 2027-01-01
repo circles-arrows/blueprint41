@@ -295,7 +295,7 @@ namespace Blueprint41.Dynamic
                             try
                             {
                                 if (type != property.SystemReturnType)
-                                    value = Convert.ChangeType(value, property.SystemReturnType!);
+                                    value = Convert.ChangeType(value, property.SystemReturnType!, System.Globalization.CultureInfo.InvariantCulture);
                             }
                             catch
                             {

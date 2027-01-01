@@ -193,7 +193,7 @@ Rule of thumb: anything that the model or the generated code depends on must be 
 
 **Mental model:** A `DynamicEntity` is an entity *as it is at that point in the upgrade scripts*. Generated classes always reflect the latest model, so they cannot be used in an upgrade script that runs against an older shape. A dynamic entity is an untyped (`dynamic`) object whose properties are the properties the entity has at that moment. When a later script refactors the entity (add, rename, convert, reroute or remove a property), every existing dynamic entity of that entity changes shape with it (`RefactorActionProperty*`).
 
-Dynamic entities are only meant for upgrade scripts. Using them after the model has been upgraded throws. Like the rest of the upgrade mechanism they are blocking only (`EntityFlavor.Dynamic`).
+Dynamic entities are only meant for upgrade scripts. Using them after the model has been upgraded throws. Like the rest of the upgrade mechanism they are blocking only (`EntityFlavor.Dynamic`). Attribute assignment converts mismatched types with `Convert.ChangeType` and the invariant format provider; it does not use directional `Conversion` or change the current culture.
 
 They are used in two ways:
 

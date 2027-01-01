@@ -123,7 +123,7 @@ Migration guards are a script-author contract, not a security boundary: retained
 
 To compress a string property, use `property.Refactor.Convert(typeof(CompressedString))`: stored values are decoded with the property's current storage conversion, compressed through `CompressedString`'s implicit conversion from `string`, and stored as byte arrays; a property-specific conversion is dropped. It also works in `[Batched]` scripts. It is not supported on Memgraph, which has no byte arrays.
 
-Inside upgrade scripts, data is accessed with **dynamic entities**: untyped objects that have the shape of the entity at that point in the scripts (generated classes always have the latest shape, so they cannot be used there). Explicit functional-ID keys, including UUID keys, may be assigned to dynamic entities only inside an upgrade script.
+Inside upgrade scripts, data is accessed with **dynamic entities**: untyped objects that have the shape of the entity at that point in the scripts (generated classes always have the latest shape, so they cannot be used there). When an assigned attribute value has a different type, `Convert.ChangeType` uses the invariant format provider; custom `IConvertible` implementations must honor it. Explicit functional-ID keys, including UUID keys, may be assigned to dynamic entities only inside an upgrade script.
 
 **Deployment requirement:** stop all application traffic and outstanding database work before running upgrades and resume traffic only after the upgrade completes. Take a verified, restorable backup before upgrading. These are the operator's responsibilities; Blueprint41 does not enforce them or verify backups. Upgrade scripts run sequentially and must not start concurrent upgrade work.
 
