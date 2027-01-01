@@ -423,6 +423,34 @@ namespace Blueprint41
         }
 
         /// <summary>
+        /// How this attribute property's value is stored. With a storage conversion it is <see cref="PropertyValueKind.Scalar"/> when the conversion
+        /// is both <see cref="StorageConversion.IsImmutable"/> and <see cref="StorageConversion.IsDeterministic"/>, otherwise <see cref="PropertyValueKind.Blob"/>.
+        /// Without one, a <c>List</c> is <see cref="PropertyValueKind.List"/>, a string or value type (including enums) is <see cref="PropertyValueKind.Scalar"/>,
+        /// and anything else (dictionaries, byte arrays, compressed strings) is <see cref="PropertyValueKind.Blob"/>.
+        /// </summary>
+        public PropertyValueKind ValueKind
+        {
+            get
+            {
+                if (PropertyType != PropertyType.Attribute || SystemReturnType is null)
+                    throw new InvalidOperationException($"Property '{Parent.Name}.{Name}' is not an attribute property with a CLR type.");
+                if (PersistenceProvider.IsFrameworkTimestamp(this))
+                    return PropertyValueKind.Scalar;
+
+                StorageConversion? conversion = ResolveStorageConversion();
+                if (conversion is not null)
+                    return conversion.IsImmutable && conversion.IsDeterministic ? PropertyValueKind.Scalar : PropertyValueKind.Blob;
+
+                Type type = System.Nullable.GetUnderlyingType(SystemReturnType) ?? SystemReturnType;
+                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))
+                    return PropertyValueKind.List;
+                if (type == typeof(string) || type.IsValueType)
+                    return PropertyValueKind.Scalar;
+                return PropertyValueKind.Blob;
+            }
+        }
+
+        /// <summary>
         /// Whether the property stores enum text without a storage conversion: a registered enumeration, or an enum type.
         /// Generated code then keeps the text as read and maps it to the enum only when the property is read or assigned.
         /// </summary>
@@ -445,11 +473,11 @@ namespace Blueprint41
         {
             get
             {
-                if (PropertyType != PropertyType.Attribute || SystemReturnType is null || !SystemReturnType.IsGenericType || SystemReturnType.GetGenericTypeDefinition() != typeof(List<>))
+                if (PropertyType != PropertyType.Attribute || SystemReturnType is null || !SystemReturnType.IsGenericType ||
+                    SystemReturnType.GetGenericTypeDefinition() != typeof(List<>) || ResolveStorageConversion() is not null)
                     return false;
                 Type elementType = SystemReturnType.GetGenericArguments()[0];
-                return elementType.IsEnum && Conversion.IsTextEnum(elementType) && ResolveStorageConversion() is null &&
-                    !Parent.Parent.PersistenceProvider.HasRegisteredStorageConversion(elementType);
+                return elementType.IsEnum && Conversion.IsTextEnum(elementType) && !Parent.Parent.PersistenceProvider.HasRegisteredStorageConversion(elementType);
             }
         }
 

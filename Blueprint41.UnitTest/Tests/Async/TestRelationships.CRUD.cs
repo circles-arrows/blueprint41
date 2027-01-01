@@ -839,7 +839,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         Assert.IsNotNull(actual);
                         Assert.AreEqual(properties.Count, actual.Count);
                         foreach (var value in properties)
-                            Assert.AreEqual(value.Value, actual!.GetValue(value.Key));
+                            Assert.AreEqual(SUBSCRIBED_TO_STREAMING_SERVICE.Relationship.Properties[value.Key].ConvertToStoredType(value.Value), actual!.GetValue(value.Key));
                     }
 
                     await AsyncTransaction.CommitAsync();
@@ -919,7 +919,7 @@ namespace Blueprint41.UnitTest.Tests.Async
 
                         Assert.AreEqual(p.Count, actual.properties.Count);
                         foreach (var value in p)
-                            Assert.AreEqual(value.Value, actual.properties!.GetValue(value.Key));
+                            Assert.AreEqual(SUBSCRIBED_TO_STREAMING_SERVICE.Relationship.Properties[value.Key].ConvertToStoredType(value.Value), actual.properties!.GetValue(value.Key));
                     }
                     await AsyncTransaction.CommitAsync();
                 }
@@ -982,7 +982,7 @@ namespace Blueprint41.UnitTest.Tests.Async
                         Assert.IsNotNull(actual);
                         Assert.AreEqual(properties.Count, actual.Count);
                         foreach (var value in properties)
-                            Assert.AreEqual(value.Value, actual!.GetValue(value.Key));
+                            Assert.AreEqual(SUBSCRIBED_TO_STREAMING_SERVICE.Relationship.Properties[value.Key].ConvertToStoredType(value.Value), actual!.GetValue(value.Key));
                     }
 
                     await AsyncTransaction.CommitAsync();

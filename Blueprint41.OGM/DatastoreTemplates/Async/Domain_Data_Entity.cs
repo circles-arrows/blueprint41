@@ -3873,7 +3873,7 @@ if (!DALModel.IsAbstract)
             this.Write("WhereAsync(");
             
             #line 966 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true)));
             
             #line default
             #line hidden
@@ -3896,7 +3896,7 @@ if (!DALModel.IsAbstract)
             
             #line 972 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsComparableArgument()))
     {
         if (argument.SystemReturnType.IsEnum)
         {
@@ -3991,7 +3991,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             
             #line 993 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -4000,10 +4000,8 @@ if (!DALModel.IsAbstract)
             
             #line 996 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                foreach (var p in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var p in attr.Relationship.Properties.Where(item => item.IsAssignableArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
-                    if (p.SystemReturnType.IsEnum)
-                    {
 
             
             #line default
@@ -4047,39 +4045,6 @@ if (!DALModel.IsAbstract)
             
             #line 1003 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                    }
-                    else
-                    {
-
-            
-            #line default
-            #line hidden
-            this.Write("            if (");
-            
-            #line 1008 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".HasValue) properties.Add(\"");
-            
-            #line 1008 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write("\", ");
-            
-            #line 1008 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value);\r\n");
-            
-            #line 1009 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-
-                    }
                 }
 
             
@@ -4580,7 +4545,7 @@ if (!DALModel.IsAbstract)
             this.Write("WhereAsync(JsNotation<DateTime?> Moment = default");
             
             #line 1108 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true)));
             
             #line default
             #line hidden
@@ -4603,7 +4568,7 @@ if (!DALModel.IsAbstract)
             
             #line 1114 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsComparableArgument()))
     {
         if (argument.Name == attr.Relationship.StartDate || argument.Name == attr.Relationship.EndDate)
             continue;
@@ -4703,7 +4668,7 @@ if (!DALModel.IsAbstract)
             this.Write(", DateTime? moment");
             
             #line 1139 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -4713,10 +4678,8 @@ if (!DALModel.IsAbstract)
             
             #line 1145 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                foreach (var p in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var p in attr.Relationship.Properties.Where(item => item.IsAssignableArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
-                    if (p.SystemReturnType.IsEnum)
-                    {
 
             
             #line default
@@ -4760,39 +4723,6 @@ if (!DALModel.IsAbstract)
             
             #line 1152 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                    }
-                    else
-                    {
-
-            
-            #line default
-            #line hidden
-            this.Write("            if (");
-            
-            #line 1157 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".HasValue) properties.Add(\"");
-            
-            #line 1157 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write("\", ");
-            
-            #line 1157 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value);\r\n");
-            
-            #line 1158 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-
-                    }
                 }
 
             
@@ -5297,7 +5227,7 @@ if (!DALModel.IsAbstract)
             this.Write("IfAsync(");
             
             #line 1260 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true)));
             
             #line default
             #line hidden
@@ -5320,7 +5250,7 @@ if (!DALModel.IsAbstract)
             
             #line 1266 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsComparableArgument()))
     {
         if (argument.SystemReturnType.IsEnum)
         {
@@ -5415,7 +5345,7 @@ if (!DALModel.IsAbstract)
             #line hidden
             
             #line 1287 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -5424,10 +5354,8 @@ if (!DALModel.IsAbstract)
             
             #line 1290 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                foreach (var p in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var p in attr.Relationship.Properties.Where(item => item.IsAssignableArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
-                    if (p.SystemReturnType.IsEnum)
-                    {
 
             
             #line default
@@ -5471,39 +5399,6 @@ if (!DALModel.IsAbstract)
             
             #line 1297 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                    }
-                    else
-                    {
-
-            
-            #line default
-            #line hidden
-            this.Write("            if (");
-            
-            #line 1302 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".HasValue) properties.Add(\"");
-            
-            #line 1302 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write("\", ");
-            
-            #line 1302 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(p.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value);\r\n");
-            
-            #line 1303 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-
-                    }
                 }
 
             
@@ -6108,7 +6003,7 @@ if (!DALModel.IsAbstract)
             this.Write("IfAsync(DateTime? moment");
             
             #line 1435 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true)));
             
             #line default
             #line hidden
@@ -6131,7 +6026,7 @@ if (!DALModel.IsAbstract)
             
             #line 1441 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsComparableArgument()))
     {
         if (argument.Name == attr.Relationship.StartDate || argument.Name == attr.Relationship.EndDate)
             continue;
@@ -6383,7 +6278,7 @@ if (!DALModel.IsAbstract)
             this.Write("WhereAsync(JsNotation<DateTime?> Moment = default");
             
             #line 1487 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true)));
             
             #line default
             #line hidden
@@ -6406,7 +6301,7 @@ if (!DALModel.IsAbstract)
             
             #line 1493 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var argument in attr.Relationship.Properties.Where(item => item.IsComparableArgument()))
     {
         if (argument.Name == attr.Relationship.StartDate || argument.Name == attr.Relationship.EndDate)
             continue;
@@ -6506,7 +6401,7 @@ if (!DALModel.IsAbstract)
             this.Write(", DateTime? moment");
             
             #line 1518 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -6516,10 +6411,8 @@ if (!DALModel.IsAbstract)
             
             #line 1524 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                foreach (var argument in attr.Relationship.Properties.Where(item => item.IsJsNotationArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
+                foreach (var argument in attr.Relationship.Properties.Where(item => item.IsAssignableArgument() && item.Name != attr.Relationship.StartDate && item.Name != attr.Relationship.EndDate && item.Name != attr.Relationship.CreationDate))
                 {
-                    if (argument.SystemReturnType.IsEnum)
-                    {
 
             
             #line default
@@ -6563,39 +6456,6 @@ if (!DALModel.IsAbstract)
             
             #line 1531 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
 
-                    }
-                    else
-                    {
-
-            
-            #line default
-            #line hidden
-            this.Write("            if (");
-            
-            #line 1536 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".HasValue) properties.Add(\"");
-            
-            #line 1536 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
-            
-            #line default
-            #line hidden
-            this.Write("\", ");
-            
-            #line 1536 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(argument.Name));
-            
-            #line default
-            #line hidden
-            this.Write(".Value);\r\n");
-            
-            #line 1537 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity.tt"
-
-                    }
                 }
 
             

@@ -97,7 +97,7 @@ namespace Datastore.Query
 
             return this;
         }
-        public MovieNode Assign(JsNotation<System.DateTime> LastModifiedOn = default, JsNotation<string> Title = default, JsNotation<string> Uid = default)
+        public MovieNode Assign(JsNotation<System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent>> ContentWarnings = default, JsNotation<System.DateTime> LastModifiedOn = default, JsNotation<string> Title = default, JsNotation<string> Uid = default)
         {
             if (InlineConditions is not null || InlineAssignments is not null)
                 throw new NotSupportedException("You cannot, at the same time, have inline-assignments and inline-conditions defined on a node.");
@@ -108,6 +108,7 @@ namespace Datastore.Query
                 return a;
             });
             List<Assignment> assignments = new List<Assignment>();
+            if (ContentWarnings.HasValue) assignments.Add(new Assignment(alias.Value.ContentWarnings, ContentWarnings));
             if (LastModifiedOn.HasValue) assignments.Add(new Assignment(alias.Value.LastModifiedOn, LastModifiedOn));
             if (Title.HasValue) assignments.Add(new Assignment(alias.Value.Title, Title));
             if (Uid.HasValue) assignments.Add(new Assignment(alias.Value.Uid, Uid));
@@ -198,9 +199,10 @@ namespace Datastore.Query
             Node = alias.Node;
         }
 
-        public Assignment[] Assign(JsNotation<System.DateTime> LastModifiedOn = default, JsNotation<string> Title = default, JsNotation<string> Uid = default)
+        public Assignment[] Assign(JsNotation<System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent>> ContentWarnings = default, JsNotation<System.DateTime> LastModifiedOn = default, JsNotation<string> Title = default, JsNotation<string> Uid = default)
         {
             List<Assignment> assignments = new List<Assignment>();
+            if (ContentWarnings.HasValue) assignments.Add(new Assignment(this.ContentWarnings, ContentWarnings));
             if (LastModifiedOn.HasValue) assignments.Add(new Assignment(this.LastModifiedOn, LastModifiedOn));
             if (Title.HasValue) assignments.Add(new Assignment(this.Title, Title));
             if (Uid.HasValue) assignments.Add(new Assignment(this.Uid, Uid));

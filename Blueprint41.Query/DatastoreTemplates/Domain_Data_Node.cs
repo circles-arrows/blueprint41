@@ -326,7 +326,8 @@ using m = ");
             
             #line 135 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
 
-    var properties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsJsNotationArgument() && (p.SystemReturnType.Namespace == "System" || Datastore.PersistenceProvider.GetStoredType(p) is not null)).OrderBy(p => p.Name).ToList();
+    var comparableProperties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsComparableArgument()).OrderBy(p => p.Name).ToList();
+    var assignableProperties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsAssignableArgument()).OrderBy(p => p.Name).ToList();
 
             
             #line default
@@ -341,7 +342,7 @@ using m = ");
             this.Write("Node Where(");
             
             #line 138 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(comparableProperties.ToJsonNotation(forComparison: true)));
             
             #line default
             #line hidden
@@ -370,7 +371,7 @@ using m = ");
             
             #line 149 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
 
-    foreach (var p in properties)
+    foreach (var p in comparableProperties)
     {
 
             
@@ -417,7 +418,7 @@ using m = ");
             this.Write("Node Assign(");
             
             #line 162 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(assignableProperties.ToJsonNotation(forComparison: false)));
             
             #line default
             #line hidden
@@ -446,7 +447,7 @@ using m = ");
             
             #line 173 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
 
-    foreach (var p in properties)
+    foreach (var p in assignableProperties)
     {
 
             
@@ -968,7 +969,7 @@ using m = ");
                     "n(");
             
             #line 337 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(assignableProperties.ToJsonNotation(forComparison: false)));
             
             #line default
             #line hidden
@@ -977,7 +978,7 @@ using m = ");
             
             #line 340 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
 
-    foreach (var p in properties)
+    foreach (var p in assignableProperties)
     {
 
             

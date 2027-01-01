@@ -214,11 +214,11 @@ public partial class <#= DALRelation.Name #>_REL : RELATIONSHIP, IFromIn_<#= DAL
 #>
         }
 
-        public Assignment[] Assign(<#= DALRelation.Properties.ToJsonNotation() #>)
+        public Assignment[] Assign(<#= DALRelation.Properties.ToJsonNotation(forComparison: false) #>)
         {
             List<Assignment> assignments = new List<Assignment>();
 <#
-    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsAssignableArgument()))
     {
 #>
             if (<#= attr.Name #>.HasValue) assignments.Add(new Assignment(this.<#= attr.Name #>, <#= attr.Name #>));

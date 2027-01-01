@@ -68,7 +68,7 @@ namespace Datastore.Manipulation.Async
         private InnerEnumList<Blueprint41.UnitTest.DataStore.RatingComponent> _Advisories;
         public System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent> Advisories => _Advisories?.Parse(Relationship.Properties["Advisories"]);
 
-        public async Task AssignAsync(JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
+        public async Task AssignAsync(JsNotation<System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent>> Advisories = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
         {
             var query = Cypher
                 .Match(node.Movie.Alias(out var inAlias).In.MOVIE_CERTIFICATION.Alias(out var relAlias).Out.Rating.Alias(out var outAlias))
@@ -87,6 +87,7 @@ namespace Datastore.Manipulation.Async
                 if (Profanity.HasValue) assignments.Add(new Assignment(alias.Profanity, Profanity));
                 if (Substances.HasValue) assignments.Add(new Assignment(alias.Substances, Substances));
                 if (SexAndNudity.HasValue) assignments.Add(new Assignment(alias.SexAndNudity, SexAndNudity));
+                if (Advisories.HasValue) assignments.Add(new Assignment(alias.Advisories, Advisories));
                
                 return assignments.ToArray();
             }
@@ -312,7 +313,7 @@ namespace Datastore.Manipulation.Async
 
     public static partial class RelationshipAssignmentExtensions
     {
-        public static async Task AssignAsync(this IEnumerable<MOVIE_CERTIFICATION> @this, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
+        public static async Task AssignAsync(this IEnumerable<MOVIE_CERTIFICATION> @this, JsNotation<System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent>> Advisories = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
         {
             var query = Cypher
                 .Match(node.Movie.Alias(out var inAlias).In.MOVIE_CERTIFICATION.Alias(out var relAlias).Out.Rating.Alias(out var outAlias))
@@ -331,6 +332,7 @@ namespace Datastore.Manipulation.Async
                 if (Profanity.HasValue) assignments.Add(new Assignment(alias.Profanity, Profanity));
                 if (Substances.HasValue) assignments.Add(new Assignment(alias.Substances, Substances));
                 if (SexAndNudity.HasValue) assignments.Add(new Assignment(alias.SexAndNudity, SexAndNudity));
+                if (Advisories.HasValue) assignments.Add(new Assignment(alias.Advisories, Advisories));
                
                 return assignments.ToArray();
             }

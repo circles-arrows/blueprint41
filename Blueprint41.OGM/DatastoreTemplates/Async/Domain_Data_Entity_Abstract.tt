@@ -157,8 +157,8 @@ if (DALModel.IsAbstract)
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name.ToSingular() #>RelationsAsync();
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition> expression);
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition[]> expression);
-        Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(<#= attr.Relationship.Properties.ToJsonNotation() #>);
-        Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #><#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>);
+        Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(<#= attr.Relationship.Properties.ToJsonNotation(forComparison: true) #>);
+        Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #><#= attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true) #>);
         Task Remove<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>);
 
         #endregion
@@ -178,8 +178,8 @@ if (DALModel.IsAbstract)
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name.ToSingular() #>RelationsAsync();
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition> expression);
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition[]> expression);
-        Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(JsNotation<DateTime?> Moment = default<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true) #>);
-        Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>);
+        Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(JsNotation<DateTime?> Moment = default<#= attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true) #>);
+        Task Add<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true) #>);
         Task Remove<#= attr.Name.ToSingular() #>Async(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment);
 
         #endregion
@@ -202,8 +202,8 @@ if (DALModel.IsAbstract)
         Task<<#= attr.Relationship.Name #>> <#= attr.Name #>RelationAsync();
         Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition> expression);
         Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition[]> expression);
-        Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(<#= attr.Relationship.Properties.ToJsonNotation() #>);
-        void Set<#= attr.Name #>(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #><#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>);
+        Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(<#= attr.Relationship.Properties.ToJsonNotation(forComparison: true) #>);
+        void Set<#= attr.Name #>(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #><#= attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true) #>);
 
         #endregion
 <#
@@ -223,11 +223,11 @@ if (DALModel.IsAbstract)
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>RelationsAsync();
         Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(DateTime? moment, Func<<#= attr.Relationship.Name #>.Alias, QueryCondition> expression);
         Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(DateTime? moment, Func<<#= attr.Relationship.Name #>.Alias, QueryCondition[]> expression);
-        Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true) #>);
+        Task<<#= attr.Relationship.Name #>> Get<#= attr.Name #>IfAsync(DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true) #>);
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition> expression);
         Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(Func<<#= attr.Relationship.Name #>.Alias, QueryCondition[]> expression);
-        Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(JsNotation<DateTime?> Moment = default<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true) #>);
-        void Set<#= attr.Name #>(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true) #>);
+        Task<List<<#= attr.Relationship.Name #>>> <#= attr.Name #>WhereAsync(JsNotation<DateTime?> Moment = default<#= attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true) #>);
+        void Set<#= attr.Name #>(<#= attr.ForeignEntity.ClassName #> <#= attr.ForeignEntity.Name.ToCamelCase() #>, DateTime? moment<#= attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true) #>);
 
         #endregion
 <#

@@ -468,7 +468,7 @@ namespace Datastore.Manipulation.Sync
                 return conditions.ToArray();
             });
         }
-        public void SetCertification(Rating rating, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
+        public void SetCertification(Rating rating, JsNotation<System.Collections.Generic.List<Blueprint41.UnitTest.DataStore.RatingComponent>> Advisories = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> FrighteningIntense = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Profanity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> SexAndNudity = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> Substances = default, JsNotation<Blueprint41.UnitTest.DataStore.RatingComponent?> ViolenceGore = default)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
             if (FrighteningIntense.HasValue) properties.Add("FrighteningIntense", MOVIE_CERTIFICATION.Relationship.Properties["FrighteningIntense"].ConvertToStoredType(FrighteningIntense.Value));
@@ -476,6 +476,7 @@ namespace Datastore.Manipulation.Sync
             if (Profanity.HasValue) properties.Add("Profanity", MOVIE_CERTIFICATION.Relationship.Properties["Profanity"].ConvertToStoredType(Profanity.Value));
             if (Substances.HasValue) properties.Add("Substances", MOVIE_CERTIFICATION.Relationship.Properties["Substances"].ConvertToStoredType(Substances.Value));
             if (SexAndNudity.HasValue) properties.Add("SexAndNudity", MOVIE_CERTIFICATION.Relationship.Properties["SexAndNudity"].ConvertToStoredType(SexAndNudity.Value));
+            if (Advisories.HasValue) properties.Add("Advisories", MOVIE_CERTIFICATION.Relationship.Properties["Advisories"].ConvertToStoredType(Advisories.Value));
 
             ((ILookupHelper<Rating>)InnerData.Certification).SetItem(rating, null, properties);
         }

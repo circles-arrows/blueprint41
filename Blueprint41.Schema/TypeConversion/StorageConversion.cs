@@ -18,9 +18,23 @@ namespace Blueprint41.Core
 
         /// <summary>
         /// Whether generated setters replace an assigned model value with its storage round trip.
-        /// Opt in only when replacing the value is appropriate, such as for an immutable model type.
+        /// Opt in only when replacing the value is appropriate, such as when <see cref="IsImmutable"/> is true.
         /// </summary>
         public virtual bool NormalizeOnAssignment => false;
+
+        /// <summary>
+        /// Whether a model value can never change in place, so saving never has to inspect it for changes. Defaults to false.
+        /// A property is <see cref="PropertyValueKind.Scalar"/> only when both this and <see cref="IsDeterministic"/> are true; otherwise it is
+        /// <see cref="PropertyValueKind.Blob"/>.
+        /// </summary>
+        public virtual bool IsImmutable => false;
+
+        /// <summary>
+        /// Whether equal model values always produce equal stored values, so comparing stored values in the database is meaningful. Defaults to false.
+        /// For example, a decimal stored as text must not keep trailing zeros, because 1.0 and 1.00 are equal but "1.0" and "1.00" are not.
+        /// Generated <c>Where</c> methods only have a parameter for the property when it is <see cref="PropertyValueKind.Scalar"/>.
+        /// </summary>
+        public virtual bool IsDeterministic => false;
 
         public abstract object? ToStorageObject(object? value);
         public abstract object? FromStorageObject(object? value);

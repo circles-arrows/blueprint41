@@ -884,7 +884,7 @@ namespace ");
             this.Write("        }\r\n\r\n        public Assignment[] Assign(");
             
             #line 217 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Relationship.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation(forComparison: false)));
             
             #line default
             #line hidden
@@ -893,7 +893,7 @@ namespace ");
             
             #line 220 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Relationship.tt"
 
-    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsAssignableArgument()))
     {
 
             

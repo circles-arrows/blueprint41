@@ -409,17 +409,24 @@ namespace Blueprint41.DatastoreTemplates
             return sb.Append('"').ToString();
         }
 
-        /// <summary>Whether <see cref="ToJsonNotation"/> generates a parameter for the property; generated bodies that use those parameters must apply the same filter.</summary>
-        public static bool IsJsNotationArgument(this Property property) =>
-            property.SystemReturnType is not null && property.PropertyType == PropertyType.Attribute && (property.SystemReturnType.Namespace == "System" || property.SystemReturnType.IsEnum);
+        /// <summary>
+        /// Whether <see cref="ToJsonNotation"/> generates an assignment parameter (<c>Assign</c>, <c>Set</c>, <c>Add</c>) for the property;
+        /// generated bodies that use those parameters must apply the same filter.
+        /// </summary>
+        public static bool IsAssignableArgument(this Property property) =>
+            property.PropertyType == PropertyType.Attribute && property.SystemReturnType is not null;
 
-        public static string ToJsonNotation(this IEnumerable<Property> properties, Relationship? relation = null, bool prepend = false, bool creationDate = false)
+        /// <summary>
+        /// Whether <see cref="ToJsonNotation"/> generates a comparison parameter (<c>Where</c>, <c>GetIf</c>) for the property: only
+        /// <see cref="PropertyValueKind.Scalar"/> values can be compared in the database. Generated bodies must apply the same filter.
+        /// </summary>
+        public static bool IsComparableArgument(this Property property) =>
+            property.IsAssignableArgument() && property.ValueKind == PropertyValueKind.Scalar;
+
+        public static string ToJsonNotation(this IEnumerable<Property> properties, bool forComparison, Relationship? relation = null, bool prepend = false, bool creationDate = false)
         {
-            //if (relation is not null)
-            //    prepend = true;
-
             IEnumerable<Property> items = properties
-                .Where(p => p.IsJsNotationArgument())
+                .Where(p => forComparison ? p.IsComparableArgument() : p.IsAssignableArgument())
                 .OrderBy(p => p.Name);
 
             if (relation is not null)

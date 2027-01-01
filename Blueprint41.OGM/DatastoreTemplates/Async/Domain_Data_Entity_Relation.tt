@@ -105,7 +105,7 @@ namespace <#= Settings.FullCRUDNamespace #>
     }
 #>
 
-        public async Task AssignAsync(<#= DALRelation.Properties.ToJsonNotation(DALRelation) #>)
+        public async Task AssignAsync(<#= DALRelation.Properties.ToJsonNotation(forComparison: false, DALRelation) #>)
         {
             var query = Cypher
 <#
@@ -135,7 +135,7 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsAssignableArgument())
             continue;
 #>
                 if (<#= attr.Name #>.HasValue) assignments.Add(new Assignment(alias.<#= attr.Name #>, <#= attr.Name #>));
@@ -193,14 +193,14 @@ namespace <#= Settings.FullCRUDNamespace #>
 
             return LoadAsync(query);
         }
-        public static Task<List<<#= DALRelation.Name #>>> WhereAsync(<#= DALRelation.Properties.ToJsonNotation() #>, JsNotation<<#= DALRelation.InEntity.ClassName #>> InNode = default, JsNotation<<#= DALRelation.OutEntity.ClassName #>> OutNode = default)
+        public static Task<List<<#= DALRelation.Name #>>> WhereAsync(<#= DALRelation.Properties.ToJsonNotation(forComparison: true) #>, JsNotation<<#= DALRelation.InEntity.ClassName #>> InNode = default, JsNotation<<#= DALRelation.OutEntity.ClassName #>> OutNode = default)
         {
             return WhereAsync(delegate(Alias alias)
             {
                 List<QueryCondition> conditions = new List<QueryCondition>();
 
 <#
-    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsComparableArgument()))
     {
         if (attr.SystemReturnType.IsEnum)
         {
@@ -396,7 +396,7 @@ namespace <#= Settings.FullCRUDNamespace #>
 
     public static partial class RelationshipAssignmentExtensions
     {
-        public static async Task AssignAsync(this IEnumerable<<#= DALRelation.Name #>> @this<#= DALRelation.Properties.ToJsonNotation(DALRelation, true) #>)
+        public static async Task AssignAsync(this IEnumerable<<#= DALRelation.Name #>> @this<#= DALRelation.Properties.ToJsonNotation(forComparison: false, DALRelation, true) #>)
         {
             var query = Cypher
 <#
@@ -426,7 +426,7 @@ namespace <#= Settings.FullCRUDNamespace #>
 <#
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsAssignableArgument())
             continue;
 #>
                 if (<#= attr.Name #>.HasValue) assignments.Add(new Assignment(alias.<#= attr.Name #>, <#= attr.Name #>));

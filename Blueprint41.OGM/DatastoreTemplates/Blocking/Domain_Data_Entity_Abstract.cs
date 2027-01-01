@@ -527,7 +527,7 @@ if (DALModel.IsAbstract)
             this.Write("Where(");
             
             #line 158 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true)));
             
             #line default
             #line hidden
@@ -554,7 +554,7 @@ if (DALModel.IsAbstract)
             #line hidden
             
             #line 159 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -675,7 +675,7 @@ if (DALModel.IsAbstract)
             this.Write("Where(JsNotation<DateTime?> Moment = default");
             
             #line 179 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true)));
             
             #line default
             #line hidden
@@ -703,7 +703,7 @@ if (DALModel.IsAbstract)
             this.Write(", DateTime? moment");
             
             #line 180 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -827,7 +827,7 @@ if (DALModel.IsAbstract)
             this.Write("If(");
             
             #line 203 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true)));
             
             #line default
             #line hidden
@@ -854,7 +854,7 @@ if (DALModel.IsAbstract)
             #line hidden
             
             #line 204 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden
@@ -968,7 +968,7 @@ if (DALModel.IsAbstract)
             this.Write("If(DateTime? moment");
             
             #line 224 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true)));
             
             #line default
             #line hidden
@@ -1031,7 +1031,7 @@ if (DALModel.IsAbstract)
             this.Write("Where(JsNotation<DateTime?> Moment = default");
             
             #line 227 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: true, attr.Relationship, true, true)));
             
             #line default
             #line hidden
@@ -1059,7 +1059,7 @@ if (DALModel.IsAbstract)
             this.Write(", DateTime? moment");
             
             #line 228 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Abstract.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(attr.Relationship, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(attr.Relationship.Properties.ToJsonNotation(forComparison: false, attr.Relationship, true)));
             
             #line default
             #line hidden

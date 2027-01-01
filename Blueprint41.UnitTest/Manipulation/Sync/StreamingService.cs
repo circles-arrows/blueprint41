@@ -316,7 +316,7 @@ namespace Datastore.Manipulation.Sync
                 moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            if (MonthlyFee.HasValue) properties.Add("MonthlyFee", MonthlyFee.Value);
+            if (MonthlyFee.HasValue) properties.Add("MonthlyFee", SUBSCRIBED_TO_STREAMING_SERVICE.Relationship.Properties["MonthlyFee"].ConvertToStoredType(MonthlyFee.Value));
             ((ILookupHelper<Person>)InnerData.Subscribers).AddItem(person, moment, properties);
         }
         public void RemoveSubscriber(Person person, DateTime? moment)

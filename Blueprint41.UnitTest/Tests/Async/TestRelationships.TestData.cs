@@ -700,7 +700,7 @@ namespace Blueprint41.UnitTest.Tests.Async
             if (inEntity.Key is null || outEntity.Key is null)
                 throw new InvalidOperationException("No key has been defined for this entity.");
 
-            Dictionary<string, object?> map = properties.ToDictionary(item => item.Key, item => (object?)item.Value);
+            Dictionary<string, object?> map = properties.ToDictionary(item => item.Key, item => relationship.Properties[item.Key].ConvertToStoredType(item.Value));
             map.AddOrSet(relationship.StartDate, Conversion<DateTime?, long?>.Convert(from));
             map.AddOrSet(relationship.EndDate, Conversion<DateTime?, long?>.Convert(till));
             map.AddOrSet(relationship.CreationDate, Conversion<DateTime, long>.Convert(AsyncTransaction.RunningTransaction.TransactionDate));

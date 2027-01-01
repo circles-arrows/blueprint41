@@ -628,7 +628,7 @@ namespace Datastore.Manipulation.Async
                 moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            if (MonthlyFee.HasValue) properties.Add("MonthlyFee", MonthlyFee.Value);
+            if (MonthlyFee.HasValue) properties.Add("MonthlyFee", SUBSCRIBED_TO_STREAMING_SERVICE.Relationship.Properties["MonthlyFee"].ConvertToStoredType(MonthlyFee.Value));
             await InnerData.StreamingServiceSubscriptions.LoadAsync().ConfigureAwait(false);
             ((ILookupHelperAsync<StreamingService>)InnerData.StreamingServiceSubscriptions).AddItem(streamingService, moment, properties);
         }
@@ -690,7 +690,7 @@ namespace Datastore.Manipulation.Async
         public async Task AddWatchedMovieAsync(Movie movie, JsNotation<int> MinutesWatched = default)
         {
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            if (MinutesWatched.HasValue) properties.Add("MinutesWatched", MinutesWatched.Value);
+            if (MinutesWatched.HasValue) properties.Add("MinutesWatched", WATCHED_MOVIE.Relationship.Properties["MinutesWatched"].ConvertToStoredType(MinutesWatched.Value));
             await InnerData.WatchedMovies.LoadAsync().ConfigureAwait(false);
             ((ILookupHelperAsync<Movie>)InnerData.WatchedMovies).AddItem(movie, null, properties);
         }
@@ -818,9 +818,9 @@ namespace Datastore.Manipulation.Async
                 moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            if (AddressLine1.HasValue) properties.Add("AddressLine1", AddressLine1.Value);
-            if (AddressLine2.HasValue) properties.Add("AddressLine2", AddressLine2.Value);
-            if (AddressLine3.HasValue) properties.Add("AddressLine3", AddressLine3.Value);
+            if (AddressLine1.HasValue) properties.Add("AddressLine1", PERSON_LIVES_IN.Relationship.Properties["AddressLine1"].ConvertToStoredType(AddressLine1.Value));
+            if (AddressLine2.HasValue) properties.Add("AddressLine2", PERSON_LIVES_IN.Relationship.Properties["AddressLine2"].ConvertToStoredType(AddressLine2.Value));
+            if (AddressLine3.HasValue) properties.Add("AddressLine3", PERSON_LIVES_IN.Relationship.Properties["AddressLine3"].ConvertToStoredType(AddressLine3.Value));
         
             return ((ILookupHelperAsync<City>)InnerData.City).SetItemAsync(city, moment, properties);
         }

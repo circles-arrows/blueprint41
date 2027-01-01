@@ -133,9 +133,10 @@ namespace <#= Settings.FullQueryNamespace #>
         }
 
 <#
-    var properties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsJsNotationArgument() && (p.SystemReturnType.Namespace == "System" || Datastore.PersistenceProvider.GetStoredType(p) is not null)).OrderBy(p => p.Name).ToList();
+    var comparableProperties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsComparableArgument()).OrderBy(p => p.Name).ToList();
+    var assignableProperties = DALModel.GetPropertiesOfBaseTypesAndSelf().Where(p => p.IsAssignableArgument()).OrderBy(p => p.Name).ToList();
 #>
-        public <#= DALModel.Name #>Node Where(<#= properties.ToJsonNotation() #>)
+        public <#= DALModel.Name #>Node Where(<#= comparableProperties.ToJsonNotation(forComparison: true) #>)
         {
             if (InlineConditions is not null || InlineAssignments is not null)
                 throw new NotSupportedException("You cannot, at the same time, have inline-assignments and inline-conditions defined on a node.");
@@ -147,7 +148,7 @@ namespace <#= Settings.FullQueryNamespace #>
             });
             List<QueryCondition> conditions = new List<QueryCondition>();
 <#
-    foreach (var p in properties)
+    foreach (var p in comparableProperties)
     {
 #>
             if (<#= p.Name #>.HasValue) conditions.Add(new QueryCondition(alias.Value.<#= p.Name #>, Operator.Equals, ((IValue)<#= p.Name #>).GetValue()));
@@ -159,7 +160,7 @@ namespace <#= Settings.FullQueryNamespace #>
 
             return this;
         }
-        public <#= DALModel.Name #>Node Assign(<#= properties.ToJsonNotation() #>)
+        public <#= DALModel.Name #>Node Assign(<#= assignableProperties.ToJsonNotation(forComparison: false) #>)
         {
             if (InlineConditions is not null || InlineAssignments is not null)
                 throw new NotSupportedException("You cannot, at the same time, have inline-assignments and inline-conditions defined on a node.");
@@ -171,7 +172,7 @@ namespace <#= Settings.FullQueryNamespace #>
             });
             List<Assignment> assignments = new List<Assignment>();
 <#
-    foreach (var p in properties)
+    foreach (var p in assignableProperties)
     {
 #>
             if (<#= p.Name #>.HasValue) assignments.Add(new Assignment(alias.Value.<#= p.Name #>, <#= p.Name #>));
@@ -334,11 +335,11 @@ namespace <#= Settings.FullQueryNamespace #>
             Node = alias.Node;
         }
 
-        public Assignment[] Assign(<#= properties.ToJsonNotation() #>)
+        public Assignment[] Assign(<#= assignableProperties.ToJsonNotation(forComparison: false) #>)
         {
             List<Assignment> assignments = new List<Assignment>();
 <#
-    foreach (var p in properties)
+    foreach (var p in assignableProperties)
     {
 #>
             if (<#= p.Name #>.HasValue) assignments.Add(new Assignment(this.<#= p.Name #>, <#= p.Name #>));

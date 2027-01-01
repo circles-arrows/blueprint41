@@ -11,6 +11,8 @@ namespace Blueprint41.TypeConversion
     {
         public override string ReplayIdentity => "bp41:datetime-unix-milliseconds";
         public override bool NormalizeOnAssignment => true;
+        public override bool IsImmutable => true;
+        public override bool IsDeterministic => true;
         public override long ToStorage(DateTime value) => DateTimeToLong.ConvertValue(value);
         public override DateTime FromStorage(long value) => LongToDateTime.ConvertValue(value);
     }
@@ -39,6 +41,8 @@ namespace Blueprint41.TypeConversion
 
         public override string ReplayIdentity => "bp41:decimal-scaled-long-" + Scale.ToString(CultureInfo.InvariantCulture);
         public override bool NormalizeOnAssignment => true;
+        public override bool IsImmutable => true;
+        public override bool IsDeterministic => true;
         public override long ToStorage(decimal value) => DecimalToLong.ConvertValue(value, factor);
         public override decimal FromStorage(long value) => LongToDecimal.ConvertValue(value, factor);
     }
@@ -49,6 +53,8 @@ namespace Blueprint41.TypeConversion
     public sealed class DecimalToStringStorageConversion : StorageConversion<decimal, string>
     {
         public override string ReplayIdentity => "bp41:decimal-string";
+        public override bool IsImmutable => true;
+        public override bool IsDeterministic => true;
         // Dividing by one with the maximum scale yields the smallest scale that represents the value, which removes trailing zeros.
         public override string ToStorage(decimal value) => (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
         public override decimal FromStorage(string value) => decimal.Parse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
@@ -83,6 +89,8 @@ namespace Blueprint41.TypeConversion
         public GuidStorage Storage { get; }
 
         public override string ReplayIdentity => "bp41:guid-" + name;
+        public override bool IsImmutable => true;
+        public override bool IsDeterministic => true;
         public override string ToStorage(Guid value) => upperCase ? value.ToString(format).ToUpperInvariant() : value.ToString(format);
         public override Guid FromStorage(string value) => Guid.Parse(value);
     }

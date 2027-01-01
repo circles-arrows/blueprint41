@@ -319,7 +319,7 @@ using q = ");
             this.Write("\r\n        public void Assign(");
             
             #line 72 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation(DALRelation)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation(forComparison: false, DALRelation)));
             
             #line default
             #line hidden
@@ -454,7 +454,7 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsAssignableArgument())
             continue;
 
             
@@ -674,7 +674,7 @@ using q = ");
             this.Write("> Where(");
             
             #line 160 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation()));
+            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation(forComparison: true)));
             
             #line default
             #line hidden
@@ -698,7 +698,7 @@ using q = ");
             
             #line 166 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Relation.tt"
 
-    foreach (var attr in DALRelation.Properties.Where(item => item.IsJsNotationArgument()))
+    foreach (var attr in DALRelation.Properties.Where(item => item.IsComparableArgument()))
     {
         if (attr.SystemReturnType.IsEnum)
         {
@@ -1567,7 +1567,7 @@ using q = ");
             this.Write("> @this");
             
             #line 358 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Blocking\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation(DALRelation, true)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(DALRelation.Properties.ToJsonNotation(forComparison: false, DALRelation, true)));
             
             #line default
             #line hidden
@@ -1664,7 +1664,7 @@ using q = ");
 
     foreach (var attr in DALRelation.Properties)
     {
-        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsJsNotationArgument())
+        if (DALRelation.ExcludedProperties().Contains(attr.Name) || !attr.IsAssignableArgument())
             continue;
 
             

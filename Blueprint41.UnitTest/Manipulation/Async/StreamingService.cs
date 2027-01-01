@@ -323,7 +323,7 @@ namespace Datastore.Manipulation.Async
                 moment = TransactionBase.Current?.TransactionDate ??  DateTime.UtcNow;
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
-            if (MonthlyFee.HasValue) properties.Add("MonthlyFee", MonthlyFee.Value);
+            if (MonthlyFee.HasValue) properties.Add("MonthlyFee", SUBSCRIBED_TO_STREAMING_SERVICE.Relationship.Properties["MonthlyFee"].ConvertToStoredType(MonthlyFee.Value));
             await InnerData.Subscribers.LoadAsync().ConfigureAwait(false);
             ((ILookupHelperAsync<Person>)InnerData.Subscribers).AddItem(person, moment, properties);
         }
