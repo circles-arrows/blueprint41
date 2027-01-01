@@ -980,7 +980,7 @@ using q = ");
             this.Write("            public ");
             
             #line 264 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr)));
             
             #line default
             #line hidden
@@ -1023,7 +1023,7 @@ using q = ");
             this.Write(";\r\n                }\r\n            }\r\n            private ");
             
             #line 274 "C:\_CirclesArrows\blueprint41\Blueprint41.OGM\DatastoreTemplates\Async\Domain_Data_Entity_Relation.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr)));
             
             #line default
             #line hidden

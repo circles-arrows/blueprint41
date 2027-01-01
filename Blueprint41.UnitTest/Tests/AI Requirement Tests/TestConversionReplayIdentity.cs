@@ -25,6 +25,8 @@ namespace Blueprint41.UnitTest.Tests
         private sealed class FirstSharedIdentityConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test:shared-identity";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value) => "first:" + value;
             public override string FromStorage(string value) => value.Substring("first:".Length);
         }
@@ -32,6 +34,8 @@ namespace Blueprint41.UnitTest.Tests
         private sealed class SecondSharedIdentityConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test:shared-identity";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value) => "second:" + value;
             public override string FromStorage(string value) => value.Substring("second:".Length);
         }
@@ -40,6 +44,8 @@ namespace Blueprint41.UnitTest.Tests
         {
             public static string Identity = "";
             public override string ReplayIdentity => Identity;
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value) => value;
             public override string FromStorage(string value) => value;
         }

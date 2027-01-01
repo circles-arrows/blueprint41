@@ -208,7 +208,7 @@ public partial class <#= DALRelation.Name #>_REL : RELATIONSHIP, IFromIn_<#= DAL
     foreach (var attr in DALRelation.Properties)
     {
 #>
-            <#= attr.Name #> = new <#= GetResultType(attr.SystemReturnType) #>(this, "<#= attr.Name #>", <#= Datastore.GetType().FullName.Replace("+", ".") #>.Model.Relations["<#= DALRelation.Name #>"], <#= Datastore.GetType().FullName #>.Model.Relations["<#= attr.Parent.Name #>"].Properties["<#= attr.Name #>"]);
+            <#= attr.Name #> = new <#= GetResultType(attr) #>(this, "<#= attr.Name #>", <#= Datastore.GetType().FullName.Replace("+", ".") #>.Model.Relations["<#= DALRelation.Name #>"], <#= Datastore.GetType().FullName #>.Model.Relations["<#= attr.Parent.Name #>"].Properties["<#= attr.Name #>"]);
 <#
     }
 #>
@@ -233,7 +233,7 @@ public partial class <#= DALRelation.Name #>_REL : RELATIONSHIP, IFromIn_<#= DAL
     foreach (var attr in DALRelation.Properties)
     {
 #>
-        public <#= GetResultType(attr.SystemReturnType) #> <#= attr.Name #> { get; private set; } 
+        public <#= GetResultType(attr) #> <#= attr.Name #> { get; private set; } 
 <#
     }
     if (DALRelation.IsTimeDependent)

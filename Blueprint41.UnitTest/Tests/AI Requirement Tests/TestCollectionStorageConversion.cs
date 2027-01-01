@@ -18,7 +18,7 @@ namespace Blueprint41.UnitTest.Tests
     /// </summary>
     [TestFixture]
     [NonParallelizable]
-    internal class TestCollectionStorageConversion
+    internal class TestCollectionStorageConversion : TestBase
     {
         internal sealed class LinesStorageConversion : StorageConversion<List<string>, string>
         {

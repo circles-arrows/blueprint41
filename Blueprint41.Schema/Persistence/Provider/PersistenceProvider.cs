@@ -126,6 +126,13 @@ After:
                     },
                     true
                 );
+
+            nativeStorageTypes = new Lazy<HashSet<Type>>(
+                    () => new HashSet<Type>(FilterSupportedTypeMappings(GetSupportedTypeMappings())
+                        .Where(item => item.ReturnType == item.PersistedType)
+                        .Select(item => Nullable.GetUnderlyingType(item.ReturnType) ?? item.ReturnType)),
+                    true
+                );
         }
 #pragma warning restore IDE0200
 
@@ -375,7 +382,6 @@ After:
             Type underlyingStorageType = Nullable.GetUnderlyingType(storageType) ?? storageType;
             TypeMapping storageMapping = mappings.FirstOrDefault(item => item.ReturnType == storageType) ??
                 mappings.FirstOrDefault(item => item.ReturnType == underlyingStorageType) ??
-                mappings.FirstOrDefault(item => item.PersistedType == underlyingStorageType) ??
                 throw new NotSupportedException($"The storage type '{storageType}' has no supported type mapping.");
             var mapping = new TypeMapping(modelType, storageType, storageMapping.ComparisonGroup);
             int index = mappings.FindIndex(item => item.ReturnType == modelType);
@@ -393,7 +399,7 @@ After:
             }
             else if (IsMemgraph)
             {
-                return mappings.Where(item => !item.ShortReturnType.Contains(nameof(CompressedString)));
+                return mappings.Where(item => !item.ShortReturnType.Contains(nameof(CompressedString)) && item.ReturnType != typeof(byte[]));
             }
             throw new NotSupportedException();
         }
@@ -405,6 +411,7 @@ After:
         internal Dictionary<Type, Conversion?> ConvertFromStoredTypeCache
         { get { return convertFromStoredType.Value; } }
         private readonly Lazy<Dictionary<Type, Conversion?>> convertFromStoredType;
+        private readonly Lazy<HashSet<Type>> nativeStorageTypes;
         private readonly Dictionary<Type, StorageConversion> storageConversions = new Dictionary<Type, StorageConversion>();
 
         #region Conversion
@@ -432,7 +439,13 @@ After:
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
                 .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
             Property[] affected = properties.Where(property => property.PropertyType == PropertyType.Attribute &&
-                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)).ToArray();
+                !IsFrameworkTimestamp(property) && IsStoredThroughModelConversion(property, conversion.ModelType)).ToArray();
+            foreach (Property property in affected)
+            {
+                Type propertyType = Nullable.GetUnderlyingType(property.SystemReturnType!) ?? property.SystemReturnType!;
+                if (propertyType != conversion.ModelType)
+                    EnsureItemConversionSupported(propertyType, conversion.ModelType, conversion);
+            }
             PreflightBatchedStorageConversions(affected, oldConversion, conversion);
             foreach (Property property in affected)
             {
@@ -440,8 +453,20 @@ After:
             }
 
             storageConversions[conversion.ModelType] = conversion;
-            foreach (Property property in properties.Where(property => property.IsKey && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, conversion.ModelType)))
+            foreach (Property property in properties.Where(property => property.IsKey && IsStoredThroughModelConversion(property, conversion.ModelType)))
                 property.ReindexTransactionKey();
+        }
+
+        /// <summary>
+        /// Whether <paramref name="property"/> is stored through the model-wide conversion for <paramref name="modelType"/>: it has that type, or it is a
+        /// <c>List</c> or <c>Dictionary</c> of it without a conversion of its own.
+        /// </summary>
+        private bool IsStoredThroughModelConversion(Property property, Type modelType)
+        {
+            if (property.ExplicitStorageConversion is not null || !UsesModelType(property.SystemReturnType, modelType))
+                return false;
+            Type type = Nullable.GetUnderlyingType(property.SystemReturnType!) ?? property.SystemReturnType!;
+            return type == modelType || !storageConversions.ContainsKey(type);
         }
 
         private static bool ContainsBuiltInStorageType(Type type)
@@ -469,7 +494,7 @@ After:
             IEnumerable<Property> properties = DatastoreModel.Entities.SelectMany(entity => entity.Properties.Cast<Property>())
                 .Concat(DatastoreModel.Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
             Property[] affected = properties.Where(property => property.PropertyType == PropertyType.Attribute &&
-                !IsFrameworkTimestamp(property) && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, modelType)).ToArray();
+                !IsFrameworkTimestamp(property) && IsStoredThroughModelConversion(property, modelType)).ToArray();
             PreflightBatchedStorageConversions(affected, oldConversion, null);
             foreach (Property property in affected)
             {
@@ -477,7 +502,7 @@ After:
             }
 
             storageConversions.Remove(modelType);
-            foreach (Property property in properties.Where(property => property.IsKey && property.ExplicitStorageConversion is null && UsesModelType(property.SystemReturnType, modelType)))
+            foreach (Property property in properties.Where(property => property.IsKey && IsStoredThroughModelConversion(property, modelType)))
                 property.ReindexTransactionKey();
         }
 
@@ -490,14 +515,49 @@ After:
             return conversion;
         }
 
+        /// <summary>Whether this database stores <paramref name="modelType"/> as itself, that is, a supported type mapping maps it to itself.</summary>
         internal bool IsNativeStorageType(Type? modelType)
         {
             if (modelType is null)
                 return false;
-            modelType = Nullable.GetUnderlyingType(modelType) ?? modelType;
-            return modelType == typeof(bool) || modelType == typeof(long) ||
-                modelType == typeof(double) || modelType == typeof(string) ||
-                modelType == typeof(byte[]);
+            return nativeStorageTypes.Value.Contains(Nullable.GetUnderlyingType(modelType) ?? modelType);
+        }
+
+        /// <summary>Whether <paramref name="type"/> is a supported <c>List</c> whose items this database stores as themselves, so it is stored as a native list.</summary>
+        internal bool IsNativeListStorageType(Type type)
+        {
+            if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(List<>) || !ConvertFromStoredTypeCache.ContainsKey(type))
+                return false;
+            Type itemType = type.GetGenericArguments()[0];
+            return Nullable.GetUnderlyingType(itemType) is null && IsNativeStorageType(itemType);
+        }
+
+        /// <summary>Whether <paramref name="storageType"/> can be an item of a natively stored list or of a dictionary stored as JSON.</summary>
+        private bool IsItemStorageType(Type storageType)
+        {
+            Type type = Nullable.GetUnderlyingType(storageType) ?? storageType;
+            return type != typeof(byte[]) && IsNativeStorageType(type);
+        }
+
+        /// <summary>
+        /// A <c>List</c> or <c>Dictionary</c> without a conversion of its own stores each item through the item type's conversion, so that conversion must store a single value.
+        /// Blueprint41 doesn't nest lists: the developer registers a conversion for the collection type itself instead.
+        /// A <c>Dictionary</c> key must also be Scalar: a key that changes in place or is stored differently for equal values breaks the dictionary.
+        /// </summary>
+        private void EnsureItemConversionSupported(Type collectionType, Type itemType, StorageConversion itemConversion)
+        {
+            itemType = Nullable.GetUnderlyingType(itemType) ?? itemType;
+            if (!IsItemStorageType(itemConversion.StorageType))
+                throw new NotSupportedException($"The type '{collectionType}' stores its items with the storage conversion for '{itemType}', which stores '{itemConversion.StorageType}'. " +
+                    "Items of a List or Dictionary must be stored as a single value (bool, long, double or string). " +
+                    $"Register a storage conversion for '{collectionType}' itself that stores a native list or a string, for example JSON.");
+
+            Type[] arguments = collectionType.GetGenericArguments();
+            bool isKey = collectionType.GetGenericTypeDefinition() == typeof(Dictionary<,>) && (Nullable.GetUnderlyingType(arguments[0]) ?? arguments[0]) == itemType;
+            if (isKey && !(itemConversion.IsImmutable && itemConversion.IsDeterministic))
+                throw new NotSupportedException($"The type '{collectionType}' uses '{itemType}' as its key, but the storage conversion '{itemConversion.GetType()}' isn't Scalar. " +
+                    $"A Dictionary key must be immutable and stored deterministically: override {nameof(StorageConversion.IsImmutable)} and {nameof(StorageConversion.IsDeterministic)} " +
+                    $"to return true when both hold, or register a storage conversion for '{collectionType}' itself.");
         }
 
         /// <summary>Whether <paramref name="modelType"/> can be stored without a storage conversion: a native type, or a non-[Flags] enum stored as text.</summary>
@@ -509,8 +569,11 @@ After:
                 throw new ArgumentNullException(parameterName);
             if (Nullable.GetUnderlyingType(conversion.ModelType) is not null)
                 throw new ArgumentException("Register the non-nullable model type; nullable values use the same conversion.", parameterName);
-            if (conversion.StorageType != typeof(bool) && conversion.StorageType != typeof(long) && conversion.StorageType != typeof(double) && conversion.StorageType != typeof(string))
-                throw new NotSupportedException($"The storage type '{conversion.StorageType}' is not a supported scalar database type.");
+            Type storageType = conversion.StorageType;
+            bool nativeValue = Nullable.GetUnderlyingType(storageType) is null && IsNativeStorageType(storageType);
+            if (!nativeValue && !IsNativeListStorageType(storageType))
+                throw new NotSupportedException($"The storage type '{storageType}' is not stored natively by {DatastoreTechnology}. " +
+                    "A storage conversion must store a type the database stores as itself, or a List of such a type.");
 
             Type conversionType = conversion.GetType();
             string identity = conversion.ReplayIdentity;
@@ -1508,9 +1571,10 @@ After:
                 return null;
             foreach (Type argument in arguments)
             {
+                if (storageConversions.TryGetValue(Nullable.GetUnderlyingType(argument) ?? argument, out StorageConversion? itemConversion))
+                    EnsureItemConversionSupported(type, argument, itemConversion);
                 Type? stored = GetStoredType(argument);
-                Type? scalar = stored is null ? null : Nullable.GetUnderlyingType(stored) ?? stored;
-                if (scalar != typeof(bool) && scalar != typeof(long) && scalar != typeof(double) && scalar != typeof(string))
+                if (stored is null || !IsItemStorageType(stored))
                     return null;
             }
             return definition == typeof(List<>) ? typeof(List<object>) : typeof(string);

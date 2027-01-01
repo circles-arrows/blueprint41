@@ -1,10 +1,18 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
 
 namespace Blueprint41.Core
 {
     public abstract class StorageConversion
     {
         public abstract Type ModelType { get; }
+
+        /// <summary>
+        /// The type written to the database: a type the database stores as itself (bool, long, double, string, and byte[] on Neo4j), or a <c>List</c> of
+        /// bool, long, double or string, which is stored as a native list. Other storage types are rejected when the conversion is registered.
+        /// </summary>
         public abstract Type StorageType { get; }
 
         /// <summary>
@@ -24,8 +32,9 @@ namespace Blueprint41.Core
 
         /// <summary>
         /// Whether a model value can never change in place, so saving never has to inspect it for changes. Defaults to false.
-        /// A property is <see cref="PropertyValueKind.Scalar"/> only when both this and <see cref="IsDeterministic"/> are true; otherwise it is
-        /// <see cref="PropertyValueKind.Blob"/>.
+        /// A property stored as a list is <see cref="PropertyValueKind.List"/> and one stored as byte[] is <see cref="PropertyValueKind.Blob"/>, whatever this returns.
+        /// Otherwise it is <see cref="PropertyValueKind.Scalar"/> only when both this and <see cref="IsDeterministic"/> are true, and
+        /// <see cref="PropertyValueKind.Blob"/> when either is false.
         /// </summary>
         public virtual bool IsImmutable => false;
 
@@ -61,7 +70,22 @@ namespace Blueprint41.Core
             if (value is null)
                 return null;
 
-            return FromStorage((TStorage)value) ?? throw new InvalidOperationException($"Storage conversion '{GetType().FullName}' returned null for a non-null stored value.");
+            TStorage stored = value is TStorage typed ? typed : CoerceStoredValue(value);
+            return FromStorage(stored) ?? throw new InvalidOperationException($"Storage conversion '{GetType().FullName}' returned null for a non-null stored value.");
+        }
+
+        // The database returns a list as List<object>; copy its items into the declared List<T>.
+        private static TStorage CoerceStoredValue(object value)
+        {
+            Type storageType = typeof(TStorage);
+            if (value is not IEnumerable items || value is string || !storageType.IsGenericType || storageType.GetGenericTypeDefinition() != typeof(List<>))
+                return (TStorage)value;
+
+            Type itemType = storageType.GetGenericArguments()[0];
+            var list = (IList)Activator.CreateInstance(storageType)!;
+            foreach (object? item in items)
+                list.Add(item is null || itemType.IsInstanceOfType(item) ? item : Convert.ChangeType(item, itemType, CultureInfo.InvariantCulture));
+            return (TStorage)list;
         }
     }
 }

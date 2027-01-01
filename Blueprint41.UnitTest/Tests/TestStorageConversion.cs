@@ -30,6 +30,8 @@ namespace Blueprint41.UnitTest.Tests
         internal sealed class PrefixStringStorageConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test:string-prefix";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public bool ReturnNullToStorage { get; set; }
             public bool ReturnNullFromStorage { get; set; }
 
@@ -47,6 +49,8 @@ namespace Blueprint41.UnitTest.Tests
         internal sealed class DateTimeToStringStorageConversion : StorageConversion<DateTime, string>
         {
             public override string ReplayIdentity => "test:datetime-roundtrip";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(DateTime value) => value.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
             public override DateTime FromStorage(string value) => DateTime.Parse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind);
         }
@@ -319,10 +323,10 @@ namespace Blueprint41.UnitTest.Tests
             var strings = new List<string?> { "value", null };
             Assert.That(provider.ConvertToStoredType(strings), Is.EqualTo(new object?[] { "stored:value", null }));
             Assert.That(provider.ConvertFromStoredType<List<string?>>(new List<object?> { "stored:value", null }), Is.EqualTo(strings));
-            var dictionary = new Dictionary<Uri, string?> { [uri] = "value" };
+            var dictionary = new Dictionary<string, Uri?> { ["key"] = uri, ["missing"] = null };
             object? stored = provider.ConvertToStoredType(dictionary);
             Assert.That(provider.GetStoredType(dictionary.GetType()), Is.EqualTo(typeof(string)));
-            Assert.That(provider.ConvertFromStoredType<Dictionary<Uri, string?>>(stored), Is.EquivalentTo(dictionary));
+            Assert.That(provider.ConvertFromStoredType<Dictionary<string, Uri?>>(stored), Is.EquivalentTo(dictionary));
         }
 
         [Test]

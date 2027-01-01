@@ -423,8 +423,9 @@ namespace Blueprint41
         }
 
         /// <summary>
-        /// How this attribute property's value is stored. With a storage conversion it is <see cref="PropertyValueKind.Scalar"/> when the conversion
-        /// is both <see cref="StorageConversion.IsImmutable"/> and <see cref="StorageConversion.IsDeterministic"/>, otherwise <see cref="PropertyValueKind.Blob"/>.
+        /// How this attribute property's value is stored. With a storage conversion, a conversion that stores a <c>List</c> makes it <see cref="PropertyValueKind.List"/>
+        /// and one that stores byte[] makes it <see cref="PropertyValueKind.Blob"/>. Otherwise it is <see cref="PropertyValueKind.Scalar"/> when the conversion
+        /// is both <see cref="StorageConversion.IsImmutable"/> and <see cref="StorageConversion.IsDeterministic"/>, and <see cref="PropertyValueKind.Blob"/> when it isn't.
         /// Without one, a <c>List</c> is <see cref="PropertyValueKind.List"/>, a string or value type (including enums) is <see cref="PropertyValueKind.Scalar"/>,
         /// and anything else (dictionaries, byte arrays, compressed strings) is <see cref="PropertyValueKind.Blob"/>.
         /// </summary>
@@ -439,7 +440,14 @@ namespace Blueprint41
 
                 StorageConversion? conversion = ResolveStorageConversion();
                 if (conversion is not null)
+                {
+                    Type storageType = conversion.StorageType;
+                    if (storageType.IsGenericType && storageType.GetGenericTypeDefinition() == typeof(List<>))
+                        return PropertyValueKind.List;
+                    if (storageType == typeof(byte[]))
+                        return PropertyValueKind.Blob;
                     return conversion.IsImmutable && conversion.IsDeterministic ? PropertyValueKind.Scalar : PropertyValueKind.Blob;
+                }
 
                 Type type = System.Nullable.GetUnderlyingType(SystemReturnType) ?? SystemReturnType;
                 if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))

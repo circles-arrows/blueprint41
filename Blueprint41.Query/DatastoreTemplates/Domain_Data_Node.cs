@@ -1054,7 +1054,7 @@ using m = ");
             this.Write("\", new ");
             
             #line 367 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property)));
             
             #line default
             #line hidden
@@ -1280,7 +1280,7 @@ using m = ");
             this.Write("        public ");
             
             #line 406 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property)));
             
             #line default
             #line hidden
@@ -1308,7 +1308,7 @@ using m = ");
             this.Write(" = (");
             
             #line 411 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property)));
             
             #line default
             #line hidden
@@ -1329,7 +1329,7 @@ using m = ");
             this.Write(";\r\n            }\r\n        }\r\n        private ");
             
             #line 416 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Node.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(property)));
             
             #line default
             #line hidden

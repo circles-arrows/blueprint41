@@ -250,6 +250,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public static bool AttemptStatement;
             public static string Version = "injected-prefix-v1";
             public override string ReplayIdentity => Version + "|" + prefix;
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value)
             {
                 if (++Calls == InterruptAt && Interrupt)
@@ -327,6 +329,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private sealed class ConstantStringStorageConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test-constant-string-v1";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value) => "same";
             public override string FromStorage(string value) => value;
         }
@@ -334,6 +338,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private sealed class PrefixedStringStorageConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test-prefixed-string-v1";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value) => "stored:" + value;
             public override string FromStorage(string value) => value.Substring("stored:".Length);
         }
@@ -2027,6 +2033,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private sealed class LivePrefixStringStorageConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test:live-prefix";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(string value) => "stored:" + value;
             public override string FromStorage(string value)
             {
@@ -2152,6 +2160,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
         private sealed class LiveReplacementPrefixStorageConversion : StorageConversion<string, string>
         {
             public override string ReplayIdentity => "test:live-replacement-prefix";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public string? FailOnValue { get; set; }
             public override string ToStorage(string value)
             {
@@ -2229,6 +2239,8 @@ namespace Blueprint41.UnitTest.Tests.Blocking
             public static int InterruptAt = 101;
             public static int Calls;
             public override string ReplayIdentity => "test:guid-prefix:v1";
+            public override bool IsImmutable => true;
+            public override bool IsDeterministic => true;
             public override string ToStorage(Guid value)
             {
                 if (++Calls == InterruptAt && Interrupt)

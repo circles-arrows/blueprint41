@@ -1,0 +1,52 @@
+<#@ assembly name="System.Core" #>
+<#@ import namespace="System.Linq" #>
+<#
+	// The types Blueprint41 stores without a storage conversion. Both ListAndDictConverters templates render their mappings and converters from these lists.
+
+	// Types the database stores as themselves. CollectionItem: the type, and every type stored as it, can be a List item, a Dictionary value and,
+	// unless it is a nullable variant, a Dictionary key. Only set it for Scalar types: immutable, with a deterministic stored form.
+	var scalarTypes = new[]
+	{
+		new { Type = "bool",   Group = "b",  ValueType = true,  CollectionItem = true  },
+		new { Type = "long",   Group = "i",  ValueType = true,  CollectionItem = true  },
+		new { Type = "double", Group = "f",  ValueType = true,  CollectionItem = true  },
+		new { Type = "string", Group = "s",  ValueType = false, CollectionItem = true  },
+		new { Type = "byte[]", Group = "ba", ValueType = false, CollectionItem = false },
+	};
+
+	// CLR types stored as one of the scalar types. Group is the comparison group, which can differ from the one of the stored type.
+	var conversions = new[]
+	{
+		new { Type = "sbyte",            StoredAs = "long",   Group = "i",  ValueType = true  },
+		new { Type = "short",            StoredAs = "long",   Group = "i",  ValueType = true  },
+		new { Type = "int",              StoredAs = "long",   Group = "i",  ValueType = true  },
+		new { Type = "float",            StoredAs = "double", Group = "f",  ValueType = true  },
+		new { Type = "char",             StoredAs = "string", Group = "s",  ValueType = true  },
+		new { Type = "DateTime",         StoredAs = "long",   Group = "dt", ValueType = true  },
+		new { Type = "Guid",             StoredAs = "string", Group = "s",  ValueType = true  },
+		new { Type = "decimal",          StoredAs = "long",   Group = "d",  ValueType = true  },
+		new { Type = "CompressedString", StoredAs = "byte[]", Group = "cs", ValueType = false },
+	};
+
+	// Every supported type, plus a nullable variant of each value type. AcceptsNull and StoredAcceptsNull: the model and stored type accept null.
+	var supportedTypes = scalarTypes
+		.Select(scalar => new { scalar.Type, StoredAs = scalar.Type, scalar.Group, scalar.ValueType })
+		.Concat(conversions)
+		.SelectMany(item =>
+		{
+			var stored = scalarTypes.Single(scalar => scalar.Type == item.StoredAs);
+			var type = new { item.Type, item.StoredAs, item.Group, AcceptsNull = !item.ValueType, StoredAcceptsNull = !stored.ValueType, NullableVariant = false, stored.CollectionItem };
+			if (!item.ValueType)
+				return new[] { type };
+
+			var nullable = new { Type = item.Type + "?", StoredAs = stored.ValueType ? item.StoredAs + "?" : item.StoredAs, item.Group, AcceptsNull = true, StoredAcceptsNull = true, NullableVariant = true, stored.CollectionItem };
+			return new[] { type, nullable };
+		})
+		.ToArray();
+
+	// List items and Dictionary values.
+	var collectionItemTypes = supportedTypes.Where(item => item.CollectionItem).ToArray();
+
+	// Dictionary keys: collection items that aren't a nullable variant.
+	var dictionaryKeyTypes = collectionItemTypes.Where(item => !item.NullableVariant).ToArray();
+#>

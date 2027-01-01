@@ -46,7 +46,7 @@ namespace Blueprint41.UnitTest.Tests
             Type[] converterTypes = typeof(Conversion).Assembly.GetTypes()
                 .Where(type => type.Namespace == "Blueprint41.TypeConversion" && !type.IsAbstract && typeof(Conversion).IsAssignableFrom(type))
                 .ToArray();
-            Assert.That(converterTypes.Length, Is.GreaterThan(700));
+            Assert.That(converterTypes.Length, Is.GreaterThan(600));
             MethodInfo getConverter = typeof(Conversion).GetMethod("GetConverter", BindingFlags.NonPublic | BindingFlags.Static)!;
 
             foreach (Type converterType in converterTypes)

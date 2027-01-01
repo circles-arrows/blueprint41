@@ -79,7 +79,6 @@ namespace Blueprint41.UnitTest.Tests
                 .AddProperty("Ratings", typeof(List<RatingComponent>))
                 .AddProperty("Tags", typeof(List<string>))
                 .AddProperty("Settings", typeof(Dictionary<string, string>))
-                .AddProperty("Bytes", typeof(byte[]))
                 .AddProperty("Moment", typeof(DateTime)).WithStorageConversion(new DateTimeToLongStorageConversion())
                 .AddProperty("Amount", typeof(decimal)).WithStorageConversion(new DecimalToStringStorageConversion())
                 .AddProperty("Id", typeof(Guid)).WithStorageConversion(new GuidToStringStorageConversion(GuidStorage.CanonicalLower))
@@ -89,6 +88,9 @@ namespace Blueprint41.UnitTest.Tests
                 .AddProperty("DeterministicOnly", typeof(Uri)).WithStorageConversion(new DeterministicOnlyStorageConversion())
                 .AddProperty("Lines", typeof(List<string>)).WithStorageConversion(new TestCollectionStorageConversion.LinesStorageConversion())
                 .AddProperty("RatingText", typeof(List<RatingComponent>)).WithStorageConversion(new RatingListStorageConversion());
+            // Memgraph doesn't store byte arrays.
+            if (!model.PersistenceProvider.IsMemgraph)
+                entity.AddProperty("Bytes", typeof(byte[]));
 
             var expected = new Dictionary<string, PropertyValueKind>
             {
@@ -99,7 +101,6 @@ namespace Blueprint41.UnitTest.Tests
                 ["Ratings"] = PropertyValueKind.List,
                 ["Tags"] = PropertyValueKind.List,
                 ["Settings"] = PropertyValueKind.Blob,
-                ["Bytes"] = PropertyValueKind.Blob,
                 ["Moment"] = PropertyValueKind.Scalar,
                 ["Amount"] = PropertyValueKind.Scalar,
                 ["Id"] = PropertyValueKind.Scalar,
@@ -110,6 +111,8 @@ namespace Blueprint41.UnitTest.Tests
                 ["Lines"] = PropertyValueKind.Blob,
                 ["RatingText"] = PropertyValueKind.Blob,
             };
+            if (!model.PersistenceProvider.IsMemgraph)
+                expected["Bytes"] = PropertyValueKind.Blob;
             Assert.That(expected.ToDictionary(item => item.Key, item => entity.Properties[item.Key].ValueKind), Is.EqualTo(expected));
 
             StorageConversion defaults = new TestStorageConversion.UriToStringStorageConversion();

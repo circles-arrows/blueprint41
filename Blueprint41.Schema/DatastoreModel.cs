@@ -502,6 +502,7 @@ namespace Blueprint41
                 datamigration = script.IsDataMigration;
                 script.Method.Invoke();
                 EnsureAddedPropertiesCanBeStored();
+                EnsureIndexedPropertiesAreScalar();
             }
             catch (Exception e)
             {
@@ -579,6 +580,29 @@ namespace Blueprint41
                         throw new NotSupportedException($"Property '{property.Parent.Name}.{property.Name}' cannot be stored as text: {error.Message}", error);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Only a <see cref="PropertyValueKind.Scalar"/> property can have an index or a unique constraint or be a key: comparing lists or opaque values in
+        /// the database isn't meaningful. Runs when the script finishes because an index and a storage conversion can be set in any order.
+        /// </summary>
+        private void EnsureIndexedPropertiesAreScalar()
+        {
+            IEnumerable<Property> properties = Entities.SelectMany(entity => entity.Properties.Cast<Property>())
+                .Concat(Relations.SelectMany(relationship => relationship.Properties.Cast<Property>()));
+            foreach (Property property in properties)
+            {
+                if (property.PropertyType != PropertyType.Attribute || property.SystemReturnType is null || (!property.IsKey && property.IndexType == IndexType.None))
+                    continue;
+                PropertyValueKind kind = property.ValueKind;
+                if (kind == PropertyValueKind.Scalar)
+                    continue;
+
+                string usage = property.IsKey ? "a key" : property.IndexType == IndexType.Unique ? "unique" : "indexed";
+                throw new NotSupportedException($"Property '{property.Parent.Name}.{property.Name}' is stored as {kind}, so it can't be {usage}. " +
+                    $"Only {nameof(PropertyValueKind.Scalar)} properties can have an index or a unique constraint or be a key. A property with a storage conversion is " +
+                    $"{nameof(PropertyValueKind.Scalar)} only when the conversion stores a single value and is both {nameof(StorageConversion.IsImmutable)} and {nameof(StorageConversion.IsDeterministic)}.");
             }
         }
 

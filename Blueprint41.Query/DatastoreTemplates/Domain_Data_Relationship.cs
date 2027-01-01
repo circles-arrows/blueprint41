@@ -826,7 +826,7 @@ namespace ");
             this.Write(" = new ");
             
             #line 211 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Relationship.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr)));
             
             #line default
             #line hidden
@@ -942,7 +942,7 @@ namespace ");
             this.Write("        public ");
             
             #line 236 "C:\_CirclesArrows\blueprint41\Blueprint41.Query\DatastoreTemplates\Domain_Data_Relationship.tt"
-            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr.SystemReturnType)));
+            this.Write(this.ToStringHelper.ToStringWithCulture(GetResultType(attr)));
             
             #line default
             #line hidden

@@ -257,6 +257,20 @@ namespace Blueprint41.DatastoreTemplates
             );
         }
 
+        /// <summary>
+        /// The query result type for an attribute property. A property stored as a native list gets a list result for its stored items, also when a
+        /// storage conversion produces the list; a <c>List</c> that a conversion stores as a single value, such as JSON, gets <c>MiscResult</c>.
+        /// </summary>
+        protected string GetResultType(Property property)
+        {
+            Type type = property.SystemReturnType ?? throw new InvalidOperationException($"Property '{property.Parent.Name}.{property.Name}' has no CLR type.");
+            if (property.ValueKind == PropertyValueKind.List)
+                return GetResultType(property.Parent.Parent.PersistenceProvider.GetStorageConversion(property)?.StorageType ?? type);
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))
+                return "MiscResult";
+            return GetResultType(type);
+        }
+
         protected string GetResultType(Type type)
         {
             switch (type.Name)

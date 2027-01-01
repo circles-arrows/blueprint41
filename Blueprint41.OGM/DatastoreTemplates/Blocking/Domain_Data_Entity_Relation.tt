@@ -298,7 +298,7 @@ namespace <#= Settings.FullCRUDNamespace #>
     foreach (var attr in DALRelation.Properties)
     {
 #>
-            public <#= GetResultType(attr.SystemReturnType) #> <#= attr.Name #>
+            public <#= GetResultType(attr) #> <#= attr.Name #>
             {
                 get
                 {
@@ -308,7 +308,7 @@ namespace <#= Settings.FullCRUDNamespace #>
                     return _<#= attr.Name.ToCamelCase() #>;
                 }
             }
-            private <#= GetResultType(attr.SystemReturnType) #> _<#= attr.Name.ToCamelCase() #> = null;
+            private <#= GetResultType(attr) #> _<#= attr.Name.ToCamelCase() #> = null;
 <#
     }
 #>

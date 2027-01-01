@@ -365,7 +365,7 @@ namespace <#= Settings.FullQueryNamespace #>
         if (property.PropertyType != PropertyType.Attribute)
             continue;
 #>
-                        { "<#= property.Name #>", new <#= GetResultType(property.SystemReturnType) #>(this, "<#= property.Name #>", <#= Datastore.GetType().FullName.Replace("+", ".") #>.Model.Entities["<#= DALModel.Name #>"], <#= Datastore.GetType().FullName #>.Model.Entities["<#= property.Parent.Name #>"].Properties["<#= property.Name #>"]) },
+                        { "<#= property.Name #>", new <#= GetResultType(property) #>(this, "<#= property.Name #>", <#= Datastore.GetType().FullName.Replace("+", ".") #>.Model.Entities["<#= DALModel.Name #>"], <#= Datastore.GetType().FullName #>.Model.Entities["<#= property.Parent.Name #>"].Properties["<#= property.Name #>"]) },
 <#
     }
 #>
@@ -404,17 +404,17 @@ namespace <#= Settings.FullQueryNamespace #>
             continue;
 
 #>
-        public <#= GetResultType(property.SystemReturnType) #> <#= property.Name #>
+        public <#= GetResultType(property) #> <#= property.Name #>
         {
             get
             {
                 if (m_<#= property.Name #> is null)
-                    m_<#= property.Name #> = (<#= GetResultType(property.SystemReturnType) #>)AliasFields["<#= property.Name #>"];
+                    m_<#= property.Name #> = (<#= GetResultType(property) #>)AliasFields["<#= property.Name #>"];
 
                 return m_<#= property.Name #>;
             }
         }
-        private <#= GetResultType(property.SystemReturnType) #> m_<#= property.Name #> = null;
+        private <#= GetResultType(property) #> m_<#= property.Name #> = null;
 <#
     }
 
